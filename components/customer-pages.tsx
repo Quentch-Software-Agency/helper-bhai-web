@@ -23,7 +23,11 @@ export function HomePage() {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [district, setDistrict] = useState("All areas");
+  const [showCategories, setShowCategories] = useState(false);
   const copy = (key: Parameters<typeof t>[1]) => t(store.locale, key);
+  const activeCategories = store.categories.filter((category) => category.active);
+  const featuredCategories = activeCategories.slice(0, 6);
+  const selectedCategory = activeCategories.find((category) => category.id === categoryId);
   const tasks = useMemo(() => store.tasks.filter((task) => {
     if (!task.isActive || task.status !== "open") return false;
     if (categoryId !== "all" && task.categoryId !== categoryId) return false;
@@ -31,30 +35,31 @@ export function HomePage() {
     const haystack = `${task.title} ${task.titleBn} ${task.description} ${task.area} ${task.district}`.toLowerCase();
     return haystack.includes(search.trim().toLowerCase());
   }), [categoryId, district, search, store.tasks]);
+  const chooseCategory = (id: string) => {
+    setCategoryId(categoryId === id ? "all" : id);
+    setShowCategories(false);
+    window.setTimeout(() => document.getElementById("task-feed")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
   return <div className="page-wrap home-page">
     <section className="home-hero rise-in">
-      <div className="home-hero__copy"><div className="hero-kicker"><span className="hero-kicker__dot" />{user ? `${copy("hello")}, ${user.name.split(" ")[0]}` : "A little help goes a long way"}</div><h1>{copy("homeHeadline")}</h1><p>{copy("homeSub")}</p>
-        <label className="hero-search"><Icon name="search" size={20} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={copy("search")} /><span className="hero-search__shortcut">⌘ K</span></label>
-        <div className="hero-trust"><span><Icon name="badge_check" size={16} />Trusted local helpers</span><span><Icon name="lock" size={15} />Escrow protected</span></div>
+      <div className="home-hero__copy"><div className="hero-kicker"><span className="hero-kicker__dot" />{user ? `${copy("hello")}, ${user.name.split(" ")[0]}` : "HelperBhai marketplace"}</div><h1>{copy("homeHeadline")}</h1><p>{copy("homeSub")}</p>
+        <label className="hero-search"><Icon name="search" size={20} /><input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") document.getElementById("task-feed")?.scrollIntoView({ behavior: "smooth" }); }} placeholder={copy("search")} /><span className="hero-search__shortcut">⌕</span></label>
+        <div className="hero-actions"><Link href="/post" className="button button--primary">Post a task <Icon name="arrow_right" size={16} /></Link><a className="button button--light" href="#task-feed">Explore open tasks <Icon name="arrow_right" size={16} /></a></div>
+        <div className="hero-trust"><span><Icon name="badge_check" size={16} />Trusted local helpers</span><span><Icon name="lock" size={15} />Protected payments</span></div>
       </div>
       <div className="home-hero__visual"><div className="hero-orbit hero-orbit--one" /><div className="hero-orbit hero-orbit--two" /><div className="hero-illustration"><LottieIllustration name="nearby" /></div><div className="hero-float-card"><span className="hero-float-card__badge"><Icon name="check_circle" size={18} /></span><span><b>Local. Helpful. Trusted.</b><small>Good people are right around the corner.</small></span></div><div className="hero-sparkle hero-sparkle--one">✦</div><div className="hero-sparkle hero-sparkle--two">✦</div></div>
-      <div className="hero-bottom"><span><b>01</b> Everyday help, made easier</span><span><b>02</b> Work that fits your skills</span><span><b>03</b> Payments kept safe</span></div>
     </section>
-
-    <section className="section-block">
-      <div className="section-heading"><div><div className="eyebrow">Find your kind of help</div><h2>{copy("categories")}</h2></div><Link href="/post" className="subtle-link">Need a different task? Post it <Icon name="arrow_right" size={16} /></Link></div>
-      <div className="category-grid">
-        {store.categories.filter((category) => category.active).slice(0, 8).map((category, index) => <button key={category.id} className={`category-tile${categoryId === category.id ? " selected" : ""}`} style={{ "--cat-color": category.color, "--stagger": index } as CSSProperties} onClick={() => { setCategoryId(categoryId === category.id ? "all" : category.id); document.getElementById("task-feed")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><span className="category-tile__icon"><CategoryIcon name={category.icon} size={26} color="var(--cat-color)" /></span><b>{store.locale === "bn" ? category.nameBn : category.nameEn}</b><span className="category-tile__arrow"><Icon name="arrow_right" size={14} /></span></button>)}
-      </div>
+    <section className="section-block category-section">
+      <div className="section-heading"><div><div className="eyebrow">Find your kind of help</div><h2>{copy("categories")}</h2></div><button className="subtle-link category-all-trigger" onClick={() => setShowCategories(true)}>All categories <Icon name="arrow_right" size={16} /></button></div>
+      <div className="category-rail"><button className={`category-rail__item${categoryId === "all" ? " selected" : ""}`} onClick={() => chooseCategory("all")}><span className="category-rail__icon"><Icon name="grid" size={22} /></span><b>All work</b></button>{featuredCategories.map((category) => <button key={category.id} className={`category-rail__item${categoryId === category.id ? " selected" : ""}`} style={{ "--cat-color": category.color } as CSSProperties} onClick={() => chooseCategory(category.id)}><span className="category-rail__icon"><CategoryIcon name={category.icon} size={23} color="var(--cat-color)" /></span><b>{store.locale === "bn" ? category.nameBn : category.nameEn}</b></button>)}</div>
     </section>
-
     <section id="task-feed" className="section-block task-feed">
-      <div className="section-heading"><div><div className="eyebrow">Small jobs, real people</div><h2>{copy("openTasks")}</h2><p className="section-subtitle">Choose a task, compare offers, and agree on the details.</p></div><div className="feed-controls"><label className="select-wrap"><Icon name="map" size={16} /><select value={district} onChange={(event) => setDistrict(event.target.value)}>{districts.map((item) => <option key={item}>{item === "All areas" ? copy("allAreas") : item}</option>)}</select><Icon name="chevron_down" size={15} /></label><Link href="/my-tasks" className="subtle-link">{copy("allTasks")} <Icon name="arrow_right" size={16} /></Link></div></div>
-      {categoryId !== "all" && <button className="active-filter" onClick={() => setCategoryId("all")}><span>{store.categories.find((category) => category.id === categoryId)?.nameEn}</span> ×</button>}
+      <div className="section-heading"><div><div className="eyebrow">Small jobs, real people</div><h2>{copy("openTasks")}</h2><p className="section-subtitle">Choose a task, compare offers, and agree on the details.</p></div><div className="feed-controls"><label className="select-wrap"><Icon name="map" size={16} /><select value={district} onChange={(event) => setDistrict(event.target.value)}>{districts.map((item) => <option key={item}>{item === "All areas" ? copy("allAreas") : item}</option>)}</select><Icon name="chevron_down" size={15} /></label></div></div>
+      {(selectedCategory || search) && <div className="active-filter-row">{selectedCategory && <button className="active-filter" onClick={() => setCategoryId("all")}>{store.locale === "bn" ? selectedCategory.nameBn : selectedCategory.nameEn} ×</button>}{search && <button className="active-filter" onClick={() => setSearch("")}>Search: {search} ×</button>}</div>}
       {tasks.length ? <div className="task-grid">{tasks.map((task, index) => <div className="rise-in" style={{ "--stagger": index } as CSSProperties} key={task.id}><TaskCard task={task} category={store.categories.find((item) => item.id === task.categoryId)} /></div>)}</div> : <EmptyState title={copy("noTasks")} body="Try another category or district to see more local work." illustration="searching" />}
     </section>
-
-    <section className="trust-banner"><div className="trust-banner__icon"><Icon name="lock" size={24} /></div><div><div className="eyebrow">A little peace of mind</div><h2>Your payment stays protected.</h2><p>With wallet payments, money is held safely until the work is complete.</p></div><Link href="/wallet" className="button button--light">How it works <Icon name="arrow_right" size={16} /></Link><div className="trust-banner__rings" /></section>
+    <section className="how-section"><div><div className="eyebrow">A better way to get things done</div><h2>Good help, made simple.</h2></div><div className="how-steps"><article><span>01</span><b>Post what you need</b><p>Share the task, location, and budget.</p></article><article><span>02</span><b>Compare local offers</b><p>Choose the helper and offer that fit.</p></article><article><span>03</span><b>Get it done with confidence</b><p>Wallet payments stay protected until completion.</p></article></div><div className="home-bottom-cta"><Link href="/post" className="button button--primary">Post a task <Icon name="arrow_right" size={16} /></Link><a href="#task-feed" className="subtle-link">Browse available work <Icon name="arrow_right" size={16} /></a></div></section>
+    {showCategories && <div className="category-dialog-backdrop" role="presentation" onClick={() => setShowCategories(false)}><section className="category-dialog" role="dialog" aria-modal="true" aria-labelledby="category-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") setShowCategories(false); }} onClick={(event) => event.stopPropagation()}><div className="category-dialog__heading"><div><div className="eyebrow">Browse the marketplace</div><h2 id="category-dialog-title">All categories</h2></div><button className="icon-button" aria-label="Close categories" onClick={() => setShowCategories(false)}>×</button></div><div className="category-dialog__grid"><button className="category-dialog__item" onClick={() => chooseCategory("all")}><Icon name="grid" size={22} />All work</button>{activeCategories.map((category) => <button key={category.id} className="category-dialog__item" onClick={() => chooseCategory(category.id)}><CategoryIcon name={category.icon} size={22} color={category.color} />{store.locale === "bn" ? category.nameBn : category.nameEn}</button>)}</div></section></div>}
   </div>;
 }
 

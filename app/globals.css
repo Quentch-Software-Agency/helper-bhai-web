@@ -854,3 +854,47 @@ html[data-theme="dark"] .category-pick .category-svg { background-color: #f8fafc
 .category-icon-select select { max-width: 90px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 12px; text-transform: capitalize; }
 .category-admin-icon .category-svg { background-color: var(--cat-color); }
 @media (max-width: 600px) { .category-icon-picker { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* Homepage browse flow */
+.home-hero { min-height: 390px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 19px; }
+.hero-actions .button--light { color: #fff; border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.08); }
+.category-rail { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: thin; }
+.category-rail__item { min-width: 126px; min-height: 105px; padding: 13px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; transition: .2s ease; }
+.category-rail__item:hover, .category-rail__item.selected { border-color: color-mix(in srgb, var(--cat-color, var(--brand)) 55%, white); background: color-mix(in srgb, var(--cat-color, var(--brand)) 7%, var(--surface)); transform: translateY(-2px); }
+.category-rail__icon { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--cat-color, var(--brand)) 13%, var(--surface)); }
+.category-rail__item b { max-width: 100%; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.category-all-trigger { border: 0; background: transparent; cursor: pointer; }
+.active-filter-row { display: flex; gap: 8px; margin: -4px 0 14px; }
+.how-section { margin-top: 58px; padding: 30px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+.how-section h2 { margin: 5px 0 22px; font-size: 24px; letter-spacing: -.6px; }
+.how-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.how-steps article { padding: 18px; border-radius: 15px; background: var(--surface-soft, var(--brand-soft)); }
+.how-steps article > span { display: block; margin-bottom: 13px; color: var(--brand); font-weight: 800; }
+.how-steps b { color: var(--ink); }
+.how-steps p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+.home-bottom-cta { display: flex; align-items: center; gap: 18px; margin-top: 21px; }
+.category-dialog-backdrop { position: fixed; z-index: 100; inset: 0; padding: 20px; display: grid; place-items: center; background: rgba(12, 20, 34, .55); backdrop-filter: blur(4px); }
+.category-dialog { width: min(620px, 100%); max-height: min(75vh, 620px); overflow-y: auto; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 25px 70px rgba(0,0,0,.24); }
+.category-dialog__heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.category-dialog__heading h2 { margin: 4px 0 0; }
+.category-dialog__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.category-dialog__item { min-height: 55px; padding: 10px; display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; }
+.category-dialog__item:hover { border-color: var(--brand); background: var(--brand-soft); }
+@media (max-width: 760px) {
+  .home-hero { min-height: auto; }
+  .hero-actions { margin-top: 14px; }
+  .hero-actions .button { min-height: 39px; padding: 0 11px; font-size: 14px; }
+  .category-rail { gap: 8px; margin-right: -15px; padding-right: 15px; }
+  .category-rail__item { min-width: 108px; min-height: 88px; padding: 9px; gap: 7px; }
+  .category-rail__icon { width: 33px; height: 33px; }
+  .category-rail__item b { font-size: 14px; }
+  .how-section { margin-top: 32px; padding: 18px; }
+  .how-steps { grid-template-columns: 1fr; gap: 8px; }
+  .how-steps article { padding: 13px; }
+  .how-steps article > span { margin-bottom: 5px; }
+  .home-bottom-cta { gap: 12px; flex-wrap: wrap; }
+  .category-dialog-backdrop { align-items: end; padding: 0; }
+  .category-dialog { width: 100%; max-height: 82vh; padding: 20px 15px max(20px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+  .category-dialog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
