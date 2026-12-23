@@ -47,7 +47,7 @@ export function StatusPill({ status }: { status: Task["status"] }) {
 export function TaskCard({ task, category, showStatus = false }: { task: Task; category?: Category; showStatus?: boolean }) {
   const { store } = useApp();
   const isBn = store.locale === "bn";
-  const bidCount = store.bids.filter((bid) => bid.taskId === task.id && bid.status !== "withdrawn").length;
+  const bidCount = task.bidsCount;
   return (
     <Link className="task-card" href={`/tasks/${task.id}`}>
       <div className="task-card__top">

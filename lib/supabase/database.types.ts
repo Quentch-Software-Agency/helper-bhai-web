@@ -24,7 +24,7 @@ export type Database = {
         category_id: string; budget: number; payment_type: "wallet" | "cash"; district: string;
         area: string | null; show_area: boolean; status: "open" | "assigned" | "in_progress" | "completed" | "cancelled";
         poster_id: string; poster_name: string; helper_id: string | null; accepted_bid_id: string | null;
-        agreed_amount: number | null; work_done: boolean; is_active: boolean; created_at: string;
+        agreed_amount: number | null; bids_count: number; work_done: boolean; is_active: boolean; photos: Json; created_at: string;
       }>;
       bids: Table<{
         id: string; task_id: string; helper_id: string; helper_name: string; amount: number;
@@ -52,6 +52,8 @@ export type Database = {
       accept_task_bid: { Args: { p_bid_id: string }; Returns: string };
       mark_task_work_done: { Args: { p_task_id: string }; Returns: undefined };
       release_task_escrow: { Args: { p_task_id: string }; Returns: undefined };
+      start_task_work: { Args: { p_task_id: string }; Returns: undefined };
+      review_task: { Args: { p_task_id: string; p_rating: number; p_comment?: string }; Returns: undefined };
       set_default_payment_method: { Args: { p_payment_method_id: string }; Returns: undefined };
     };
     Enums: Record<string, never>;

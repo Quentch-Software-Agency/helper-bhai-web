@@ -64,6 +64,7 @@ export type Task = {
   helperId?: string;
   acceptedBidId?: string;
   agreedAmount?: number;
+  bidsCount: number;
   workDone: boolean;
   posterReviewed?: boolean;
   helperReviewed?: boolean;

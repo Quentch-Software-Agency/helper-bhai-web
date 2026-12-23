@@ -28,7 +28,7 @@ type RemoteTaskRow = {
   category_id: string; budget: number; payment_type: Task["paymentType"]; district: string;
   area: string | null; show_area: boolean; status: Task["status"]; poster_id: string;
   poster_name: string; helper_id: string | null; accepted_bid_id: string | null;
-  agreed_amount: number | null; work_done: boolean; is_active: boolean; created_at: string;
+  agreed_amount: number | null; bids_count: number; work_done: boolean; is_active: boolean; created_at: string;
 };
 
 type AppContextValue = {
@@ -50,7 +50,7 @@ type AppContextValue = {
   toggleTheme: () => void;
   switchRole: (role: User["role"]) => Promise<void>;
   updateProfile: (values: Partial<Pick<User, "name" | "phone" | "district">>) => Promise<void>;
-  postTask: (draft: Pick<Task, "title" | "titleBn" | "description" | "descriptionBn" | "categoryId" | "budget" | "paymentType" | "district" | "area" | "showArea">) => Promise<Task | null>;
+  postTask: (draft: Pick<Task, "title" | "titleBn" | "description" | "descriptionBn" | "categoryId" | "budget" | "paymentType" | "district" | "area" | "showArea"> & { photos?: string[] }) => Promise<Task | null>;
   placeBid: (taskId: string, amount: number, deliveryHours: number, message: string) => Promise<boolean>;
   updateBid: (bidId: string, amount: number, deliveryHours: number, message: string) => Promise<boolean>;
   withdrawBid: (bidId: string) => Promise<boolean>;
@@ -108,6 +108,7 @@ function mapTask(row: RemoteTaskRow): Task {
     helperId: row.helper_id ?? undefined,
     acceptedBidId: row.accepted_bid_id ?? undefined,
     agreedAmount: row.agreed_amount ?? undefined,
+    bidsCount: row.bids_count ?? 0,
     workDone: row.work_done,
     isActive: row.is_active,
     createdAt: row.created_at,
@@ -349,7 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const postTask = useCallback(async (draft: Pick<Task, "title" | "titleBn" | "description" | "descriptionBn" | "categoryId" | "budget" | "paymentType" | "district" | "area" | "showArea"> & { photos?: string[] }) => {
     if (!user || user.isSuspended || Boolean(store.settings.maintenance_mode)) return null;
     const createdAt = new Date().toISOString();
-    let task: Task = { ...draft, id: `task_${Date.now()}`, status: "open", posterId: user.id, posterName: user.name, workDone: false, isActive: true, createdAt };
+    let task: Task = { ...draft, id: `task_${Date.now()}`, status: "open", posterId: user.id, posterName: user.name, bidsCount: 0, workDone: false, isActive: true, createdAt };
     if (supabase) {
       const { data, error: insertError } = await supabase.from("tasks").insert({
         title: draft.title, title_bn: draft.titleBn, description: draft.description,
@@ -381,6 +382,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStore((current) => ({
       ...current,
       bids: [...current.bids, bid],
+      tasks: current.tasks.map((item) => item.id === taskId ? { ...item, bidsCount: item.bidsCount + (supabase ? 0 : 1) } : item),
       notifications: supabase ? current.notifications : [...current.notifications, {
         id: `notice_${Date.now()}`, userId: task.posterId, title: "New bid on your task",
         body: `${user.name} sent a ৳${amount.toLocaleString()} offer for ${task.title}.`, type: "bid", read: false, createdAt,
@@ -410,7 +412,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (updateError) { setError(updateError.message); return false; }
       await refreshRemoteData(); return true;
     }
-    setStore((current) => ({ ...current, bids: current.bids.map((item) => item.id === bidId ? { ...item, status: "withdrawn" } : item) }));
+    setStore((current) => ({
+      ...current,
+      bids: current.bids.map((item) => item.id === bidId ? { ...item, status: "withdrawn" } : item),
+      tasks: current.tasks.map((item) => item.id === bid.taskId ? { ...item, bidsCount: Math.max(0, item.bidsCount - 1) } : item),
+    }));
     return true;
   }, [refreshRemoteData, store.bids, supabase, user]);
 

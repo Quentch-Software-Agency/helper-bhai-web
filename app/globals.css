@@ -248,6 +248,10 @@ h1, h2, h3, p { margin-top: 0; }
 .already-bid span { display: flex; flex-direction: column; }
 .already-bid b { font-size: 14px; }
 .already-bid small { color: var(--muted); font-size: 14px; }
+.private-bids-note { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); color: var(--muted); }
+.private-bids-note span { display: flex; flex-direction: column; gap: 3px; }
+.private-bids-note b { color: var(--ink); font-size: 14px; }
+.private-bids-note small { font-size: 13px; }
 .help-card { margin-top: 12px; padding: 13px; display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
 .help-card__icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 10px; background: var(--brand-soft); }
 .help-card > div { min-width: 0; display: flex; flex-direction: column; }
