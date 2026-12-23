@@ -10,6 +10,11 @@ export function Icon({ name, size = 20, className = "" }: { name: string; size?:
   return <Image src={`/icons/${name}.svg`} width={size} height={size} alt="" aria-hidden className={className} />;
 }
 
+export function CategoryIcon({ name, size = 20, className = "", color }: { name: string; size?: number; className?: string; color?: string }) {
+  const style = { width: size, height: size, backgroundColor: color ?? "var(--cat-icon-color, var(--cat-color, var(--muted)))", WebkitMask: `url(/icons/${name}.svg) center / contain no-repeat`, mask: `url(/icons/${name}.svg) center / contain no-repeat` } as CSSProperties;
+  return <span aria-hidden="true" className={`category-svg${className ? ` ${className}` : ""}`} style={style} />;
+}
+
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <Link className={`brand-mark${compact ? " brand-mark--compact" : ""}`} href="/" aria-label="HelperBhai home">
@@ -47,7 +52,7 @@ export function TaskCard({ task, category, showStatus = false }: { task: Task; c
     <Link className="task-card" href={`/tasks/${task.id}`}>
       <div className="task-card__top">
         <span className="task-card__icon" style={{ "--cat-color": category?.color ?? "#f36b16" } as CSSProperties}>
-          <Icon name={category?.icon ?? "cat_other"} size={23} />
+          <CategoryIcon name={category?.icon ?? "cat_other"} size={23} color="var(--cat-color)" />
         </span>
         <span className="task-card__category">{isBn ? category?.nameBn : category?.nameEn}</span>
         {showStatus && <StatusPill status={task.status} />}
