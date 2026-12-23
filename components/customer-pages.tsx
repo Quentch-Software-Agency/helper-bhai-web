@@ -64,7 +64,7 @@ export function HomePage() {
 }
 
 export function TaskDetailPage({ taskId }: { taskId: string }) {
-  const { store, user, placeBid, acceptBid, markWorkDone, releaseEscrow, cancelTask } = useApp();
+  const { store, user, placeBid, updateBid, withdrawBid, startWork, reviewTask, acceptBid, markWorkDone, releaseEscrow, cancelTask } = useApp();
   const task = store.tasks.find((item) => item.id === taskId);
   const category = task && store.categories.find((item) => item.id === task.categoryId);
   const bids = store.bids.filter((item) => item.taskId === taskId && item.status !== "withdrawn");
@@ -73,6 +73,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   const [amount, setAmount] = useState(task?.budget ? String(task.budget - 100) : "");
   const [hours, setHours] = useState("8");
   const [message, setMessage] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const isOwner = Boolean(user && task?.posterId === user.id);
@@ -81,7 +82,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   async function onBid(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    const ok = await placeBid(taskId, Number(amount), Number(hours), message);
+    const ok = ownBid ? await updateBid(ownBid.id, Number(amount), Number(hours), message) : await placeBid(taskId, Number(amount), Number(hours), message);
     setBusy(false);
     if (ok) { setShowBid(false); setNotice("Your offer is on its way to the task owner."); }
     else setNotice("Could not send your bid. Check your account and try again.");
@@ -101,9 +102,11 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
       </div>
       <aside className="detail-aside"><div className="price-card"><div className="eyebrow">Task budget</div><div className="detail-price">৳{task.budget.toLocaleString()}</div><p>Helpers can share their own offer. You choose who feels right.</p><div className="price-line"><span><Icon name="map" size={15} />Location</span><b>{task.district}</b></div><div className="price-line"><span><Icon name="bid" size={15} />Offers</span><b>{bids.length}</b></div>
           {isOwner && task.status === "open" && <Button className="full-width" onClick={() => void cancelTask(task.id).then(() => setNotice("This task has been cancelled."))}>{t(store.locale, "cancel")}</Button>}
-          {!isOwner && task.status === "open" && (user ? ownBid ? <div className="already-bid"><Icon name="check_circle" size={18} /><span><b>Offer sent</b><small>Your offer: ৳{ownBid.amount.toLocaleString()}</small></span></div> : <Button className="full-width" onClick={() => setShowBid(true)}>{t(store.locale, "bid")} <Icon name="arrow_right" size={17} /></Button> : <Link className="button button--primary full-width" href="/login">{t(store.locale, "signInNeeded")}</Link>)}
-          {isHelper && task.status === "assigned" && <Button className="full-width" disabled={busy} onClick={() => void action(() => markWorkDone(task.id), "Marked complete. The task owner can now release payment.")}>{t(store.locale, "workDone")}</Button>}
+          {!isOwner && task.status === "open" && (user ? ownBid ? <div className="already-bid"><Icon name="check_circle" size={18} /><span><b>Offer sent · ৳{ownBid.amount.toLocaleString()}</b><small>{ownBid.status === "pending" ? "You can edit or withdraw this offer." : ownBid.status}</small></span>{ownBid.status === "pending" && <><Button onClick={() => { setAmount(String(ownBid.amount)); setHours(String(ownBid.deliveryHours)); setMessage(ownBid.message); setShowBid(true); }}>Edit</Button><Button variant="ghost" onClick={() => void withdrawBid(ownBid.id)}>Withdraw</Button></>}</div> : <Button className="full-width" onClick={() => setShowBid(true)}>{t(store.locale, "bid")} <Icon name="arrow_right" size={17} /></Button> : <Link className="button button--primary full-width" href="/login">{t(store.locale, "signInNeeded")}</Link>)}
+          {isHelper && task.status === "assigned" && <Button className="full-width" disabled={busy} onClick={() => void action(() => startWork(task.id), "Work started.")}>Start work</Button>}
+          {isHelper && task.status === "in_progress" && !task.workDone && <Button className="full-width" disabled={busy} onClick={() => void action(() => markWorkDone(task.id), "Marked complete. The task owner can now release payment.")}>{t(store.locale, "workDone")}</Button>}
           {isOwner && task.status === "in_progress" && task.workDone && <Button className="full-width" disabled={busy} onClick={() => void action(() => releaseEscrow(task.id), "Payment released and task completed.")}>{t(store.locale, "release")}</Button>}
+          {task.status === "completed" && ((isOwner && !task.posterReviewed) || (isHelper && !task.helperReviewed)) && <div><label className="field"><span>Rating · {reviewRating}/5</span><input type="range" min="1" max="5" value={reviewRating} onChange={(e) => setReviewRating(Number(e.target.value))}/></label><Button className="full-width" onClick={() => void reviewTask(task.id, reviewRating, "")}>Submit review</Button></div>}
           {task.status === "assigned" && <p className="escrow-note"><Icon name="lock" size={16} />Payment stays protected until you release it.</p>}
         </div><div className="help-card"><span className="help-card__icon"><Icon name="support" size={18} /></span><div><b>Need a hand?</b><small>Our team is here to help you get started.</small></div><Icon name="arrow_right" size={15} /></div></aside>
     </div>
@@ -122,6 +125,7 @@ export function PostTaskPage() {
   const [area, setArea] = useState("");
   const [paymentType, setPaymentType] = useState<Task["paymentType"]>("wallet");
   const [showArea, setShowArea] = useState(true);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -129,7 +133,8 @@ export function PostTaskPage() {
     if (!user) return;
     if (user.role === "helper") { setError("Switch your account type to Both or I need help before posting."); return; }
     setBusy(true); setError("");
-    const result = await postTask({ title: title.trim(), titleBn: title.trim(), description: description.trim(), descriptionBn: description.trim(), categoryId, budget: Number(budget), paymentType, district, area: area.trim(), showArea });
+    const photoUrls = await Promise.all(photos.map((file) => new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); })));
+    const result = await postTask({ title: title.trim(), titleBn: title.trim(), description: description.trim(), descriptionBn: description.trim(), categoryId, budget: Number(budget), paymentType, district, area: area.trim(), showArea, photos: photoUrls });
     setBusy(false);
     if (!result) { setError("Could not post this task. Please try again."); return; }
     router.push(`/tasks/${result.id}`);
@@ -138,7 +143,8 @@ export function PostTaskPage() {
   if (store.settings.maintenance_mode) return <div className="page-wrap narrow-wrap"><PageHeading title={t(store.locale, "postTask")} body="We’re making a few improvements. Please try posting again soon."/><div className="sign-in-panel"><span><Icon name="settings" size={23}/></span><h2>Marketplace maintenance</h2><p>Task posting is paused for a short while.</p><Link className="button button--secondary" href="/">Browse available tasks</Link></div></div>;
   return <div className="page-wrap narrow-wrap"><PageHeading eyebrow="Good work starts with a clear ask" title={t(store.locale, "postTask")} body="A few details help the right people send you a useful offer." /><form className="post-form surface-card rise-in" onSubmit={submit}>
     <div className="form-section"><div className="form-section__number">01</div><div className="form-section__body"><h2>Describe the task</h2><p>Clear details make better offers.</p><label className="field"><span>{t(store.locale, "title")}</span><input required maxLength={100} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t(store.locale, "titleHint")} /></label><label className="field"><span>{t(store.locale, "description")}</span><textarea required minLength={12} rows={5} maxLength={1500} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Add the details a helper should know…" /><small className="field-help">Include what needs doing, any important details, and when you need it.</small></label></div></div>
-    <div className="form-section"><div className="form-section__number">02</div><div className="form-section__body"><h2>Choose a category</h2><p>We’ll show this task to the right helpers.</p><div className="category-picker">{store.categories.filter((item) => item.active).map((category) => <button key={category.id} type="button" className={categoryId === category.id ? "category-pick selected" : "category-pick"} onClick={() => setCategoryId(category.id)}><CategoryIcon name={category.icon} size={20} color="var(--brand)" /><span>{store.locale === "bn" ? category.nameBn : category.nameEn}</span></button>)}</div></div></div>
+    <div className="form-section"><div className="form-section__number">02</div><div className="form-section__body"><h2>Task photos</h2><label className="field"><span>Add up to five photos</span><input type="file" accept="image/*" multiple onChange={(event) => setPhotos(Array.from(event.target.files ?? []).slice(0, 5))} /></label><small className="field-help">{photos.length}/5 selected</small></div></div>
+    <div className="form-section"><div className="form-section__number">03</div><div className="form-section__body"><h2>Choose a category</h2><p>We’ll show this task to the right helpers.</p><div className="category-picker">{store.categories.filter((item) => item.active).map((category) => <button key={category.id} type="button" className={categoryId === category.id ? "category-pick selected" : "category-pick"} onClick={() => setCategoryId(category.id)}><CategoryIcon name={category.icon} size={20} color="var(--brand)" /><span>{store.locale === "bn" ? category.nameBn : category.nameEn}</span></button>)}</div></div></div>
     <div className="form-section"><div className="form-section__number">03</div><div className="form-section__body"><h2>Set the budget and place</h2><p>Keep the exact area private if you prefer.</p><div className="form-two-col"><label className="field"><span>Budget · ৳</span><input required type="number" min="100" value={budget} onChange={(event) => setBudget(event.target.value)} placeholder="e.g. 2000" /></label><label className="field"><span>{t(store.locale, "district")}</span><select value={district} onChange={(event) => setDistrict(event.target.value)}>{districts.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label></div><label className="field"><span>{t(store.locale, "area")}</span><input value={area} onChange={(event) => setArea(event.target.value)} placeholder="e.g. Dhanmondi" /></label><label className="check-row"><input type="checkbox" checked={showArea} onChange={(event) => setShowArea(event.target.checked)} /><span><b>Show my area to helpers</b><small>They’ll see it after the task is posted.</small></span></label></div></div>
     <div className="form-section"><div className="form-section__number">04</div><div className="form-section__body"><h2>How would you like to pay?</h2><p>You can choose a helper before any payment happens.</p><div className="payment-options"><button type="button" className={paymentType === "wallet" ? "payment-option selected" : "payment-option"} onClick={() => setPaymentType("wallet")}><span className="payment-option__icon"><Icon name="wallet" size={21} /></span><span><b>{t(store.locale, "walletProtected")}</b><small>Funds are held safely until the job is done.</small></span>{paymentType === "wallet" && <Icon name="check_circle" size={18} />}</button>{store.settings.cash_payments_enabled && <button type="button" className={paymentType === "cash" ? "payment-option selected" : "payment-option"} onClick={() => setPaymentType("cash")}><span className="payment-option__icon"><Icon name="cash" size={21} /></span><span><b>{t(store.locale, "cash")}</b><small>Pay your helper directly after the work.</small></span>{paymentType === "cash" && <Icon name="check_circle" size={18} />}</button>}</div></div></div>
     {error && <div className="form-error"><Icon name="alert_octagon" size={17} />{error}</div>}<div className="post-submit"><span><Icon name="lock" size={15} />Your task is visible to the HelperBhai community.</span><Button disabled={busy || !title || Number(budget) < 100}>{busy ? "Posting…" : t(store.locale, "postTask")}<Icon name="arrow_right" size={17} /></Button></div>

@@ -52,6 +52,10 @@ type AppContextValue = {
   updateProfile: (values: Partial<Pick<User, "name" | "phone" | "district">>) => Promise<void>;
   postTask: (draft: Pick<Task, "title" | "titleBn" | "description" | "descriptionBn" | "categoryId" | "budget" | "paymentType" | "district" | "area" | "showArea">) => Promise<Task | null>;
   placeBid: (taskId: string, amount: number, deliveryHours: number, message: string) => Promise<boolean>;
+  updateBid: (bidId: string, amount: number, deliveryHours: number, message: string) => Promise<boolean>;
+  withdrawBid: (bidId: string) => Promise<boolean>;
+  startWork: (taskId: string) => Promise<boolean>;
+  reviewTask: (taskId: string, rating: number, comment: string) => Promise<boolean>;
   acceptBid: (bidId: string) => Promise<boolean>;
   markWorkDone: (taskId: string) => Promise<boolean>;
   releaseEscrow: (taskId: string) => Promise<boolean>;
@@ -342,7 +346,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStore((current) => ({ ...current, users: current.users.map((item) => item.id === user.id ? { ...item, ...values } : item) }));
   }, [supabase, user]);
 
-  const postTask = useCallback(async (draft: Pick<Task, "title" | "titleBn" | "description" | "descriptionBn" | "categoryId" | "budget" | "paymentType" | "district" | "area" | "showArea">) => {
+  const postTask = useCallback(async (draft: Pick<Task, "title" | "titleBn" | "description" | "descriptionBn" | "categoryId" | "budget" | "paymentType" | "district" | "area" | "showArea"> & { photos?: string[] }) => {
     if (!user || user.isSuspended || Boolean(store.settings.maintenance_mode)) return null;
     const createdAt = new Date().toISOString();
     let task: Task = { ...draft, id: `task_${Date.now()}`, status: "open", posterId: user.id, posterName: user.name, workDone: false, isActive: true, createdAt };
@@ -351,7 +355,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         title: draft.title, title_bn: draft.titleBn, description: draft.description,
         description_bn: draft.descriptionBn, category_id: draft.categoryId, budget: draft.budget,
         payment_type: draft.paymentType, district: draft.district, area: draft.area || null,
-        show_area: draft.showArea, poster_id: user.id, poster_name: user.name,
+        show_area: draft.showArea, poster_id: user.id, poster_name: user.name, photos: draft.photos ?? [],
       }).select("*").single();
       if (insertError || !data) { setError(insertError?.message ?? "Task could not be posted."); return null; }
       task = mapTask(data);
@@ -384,6 +388,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }));
     if (supabase) await refreshRemoteData();
     return true;
+  }, [refreshRemoteData, store.tasks, supabase, user]);
+
+  const updateBid = useCallback(async (bidId: string, amount: number, deliveryHours: number, message: string) => {
+    const bid = store.bids.find((item) => item.id === bidId);
+    if (!user || !bid || bid.helperId !== user.id || bid.status !== "pending") return false;
+    if (supabase) {
+      const { error: updateError } = await supabase.from("bids").update({ amount, delivery_hours: deliveryHours, message }).eq("id", bidId).eq("helper_id", user.id);
+      if (updateError) { setError(updateError.message); return false; }
+      await refreshRemoteData(); return true;
+    }
+    setStore((current) => ({ ...current, bids: current.bids.map((item) => item.id === bidId ? { ...item, amount, deliveryHours, message } : item) }));
+    return true;
+  }, [refreshRemoteData, store.bids, supabase, user]);
+
+  const withdrawBid = useCallback(async (bidId: string) => {
+    const bid = store.bids.find((item) => item.id === bidId);
+    if (!user || !bid || bid.helperId !== user.id || bid.status !== "pending") return false;
+    if (supabase) {
+      const { error: updateError } = await supabase.from("bids").update({ status: "withdrawn" }).eq("id", bidId).eq("helper_id", user.id);
+      if (updateError) { setError(updateError.message); return false; }
+      await refreshRemoteData(); return true;
+    }
+    setStore((current) => ({ ...current, bids: current.bids.map((item) => item.id === bidId ? { ...item, status: "withdrawn" } : item) }));
+    return true;
+  }, [refreshRemoteData, store.bids, supabase, user]);
+
+  const startWork = useCallback(async (taskId: string) => {
+    const task = store.tasks.find((item) => item.id === taskId);
+    if (!user || !task || task.helperId !== user.id || task.status !== "assigned") return false;
+    if (supabase) { const { error: rpcError } = await supabase.rpc("start_task_work", { p_task_id: taskId }); if (rpcError) { setError(rpcError.message); return false; } await refreshRemoteData(); return true; }
+    setStore((current) => ({ ...current, tasks: current.tasks.map((item) => item.id === taskId ? { ...item, status: "in_progress" } : item) })); return true;
+  }, [refreshRemoteData, store.tasks, supabase, user]);
+
+  const reviewTask = useCallback(async (taskId: string, rating: number, comment: string) => {
+    const task = store.tasks.find((item) => item.id === taskId);
+    if (!user || !task || task.status !== "completed" || (task.posterId !== user.id && task.helperId !== user.id)) return false;
+    const byPoster = task.posterId === user.id;
+    if ((byPoster && task.posterReviewed) || (!byPoster && task.helperReviewed)) return false;
+    if (supabase) { const { error: rpcError } = await supabase.rpc("review_task", { p_task_id: taskId, p_rating: rating, p_comment: comment }); if (rpcError) { setError(rpcError.message); return false; } await refreshRemoteData(); return true; }
+    const review = { id: `review_${Date.now()}`, taskId, reviewerId: user.id, revieweeId: byPoster ? task.helperId! : task.posterId, rating, comment, createdAt: new Date().toISOString() };
+    setStore((current) => ({ ...current, reviews: [...(current.reviews ?? []), review], tasks: current.tasks.map((item) => item.id === taskId ? { ...item, [byPoster ? "posterReviewed" : "helperReviewed"]: true } : item) })); return true;
   }, [refreshRemoteData, store.tasks, supabase, user]);
 
   const acceptBid = useCallback(async (bidId: string) => {
@@ -538,10 +583,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     walletBalance, unreadCount, signInDemo, signUpDemo, signInAdminDemo, setRemoteSession, signOut,
     setLocale, toggleTheme, switchRole, updateProfile, postTask, placeBid, acceptBid, markWorkDone,
     releaseEscrow, cancelTask, walletAction, addPaymentMethod, removePaymentMethod, setDefaultPaymentMethod, markNotificationRead, toggleTaskActive, toggleUserSuspended,
+    updateBid, withdrawBid, startWork, reviewTask,
     saveCategory, toggleSetting, refreshRemoteData,
   }), [store, user, isAdmin, loading, error, walletBalance, unreadCount, signInDemo, signUpDemo,
     signInAdminDemo, setRemoteSession, signOut, setLocale, toggleTheme, clearError, switchRole, updateProfile,
-    postTask, placeBid, acceptBid, markWorkDone, releaseEscrow, cancelTask, walletAction,
+    postTask, placeBid, updateBid, withdrawBid, startWork, reviewTask, acceptBid, markWorkDone, releaseEscrow, cancelTask, walletAction,
     addPaymentMethod, removePaymentMethod, setDefaultPaymentMethod, markNotificationRead, toggleTaskActive, toggleUserSuspended, saveCategory, toggleSetting, refreshRemoteData]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

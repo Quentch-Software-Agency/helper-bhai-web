@@ -12,6 +12,9 @@ export type User = {
   phone: string;
   role: AccountRole;
   district: string;
+  email?: string;
+  address?: string;
+  avatarUrl?: string;
   rating: number;
   jobsDone: number;
   isSuspended?: boolean;
@@ -41,6 +44,8 @@ export type Bid = {
   createdAt: string;
 };
 
+export type TaskReview = { id: string; taskId: string; reviewerId: string; revieweeId: string; rating: number; comment: string; createdAt: string };
+
 export type Task = {
   id: string;
   title: string;
@@ -60,6 +65,9 @@ export type Task = {
   acceptedBidId?: string;
   agreedAmount?: number;
   workDone: boolean;
+  posterReviewed?: boolean;
+  helperReviewed?: boolean;
+  photos?: string[];
   isActive: boolean;
   createdAt: string;
 };
@@ -92,6 +100,7 @@ export type AppNotification = {
   body: string;
   type: "bid" | "task" | "payment" | "system";
   read: boolean;
+  taskId?: string;
   createdAt: string;
 };
 
@@ -103,6 +112,7 @@ export type AppStore = {
   transactions: WalletTransaction[];
   paymentMethods: PaymentMethod[];
   notifications: AppNotification[];
+  reviews?: TaskReview[];
   settings: Record<string, boolean | string>;
   sessionUserId: string | null;
   adminAuthenticated: boolean;
