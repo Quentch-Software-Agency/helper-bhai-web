@@ -13,7 +13,7 @@ export function Icon({ name, size = 20, className = "" }: { name: string; size?:
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <Link className={`brand-mark${compact ? " brand-mark--compact" : ""}`} href="/" aria-label="HelperBhai home">
-      <span className="brand-symbol">H<span>+</span></span>
+      <Image src="/brand-logo.svg" width={42} height={42} alt="" aria-hidden className="brand-symbol-image" />
       {!compact && <span className="brand-name">Helper<span>Bhai</span><small>help made simple</small></span>}
     </Link>
   );

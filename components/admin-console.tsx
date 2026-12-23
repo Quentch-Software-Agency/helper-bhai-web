@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/components/app-provider";
 import { Button, EmptyState, Icon, LoadingState, PageHeading, StatusPill } from "@/components/ui";
@@ -33,7 +34,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
   return <div className="admin-app">
     <aside className={`admin-sidebar${mobileOpen ? " open" : ""}`}>
-      <Link href="/admin" className="admin-brand"><span className="brand-symbol brand-symbol--white">H<span>+</span></span><span>HelperBhai<small>OPERATIONS</small></span></Link>
+      <Link href="/admin" className="admin-brand"><Image src="/brand-logo.svg" width={36} height={36} alt="" aria-hidden className="brand-symbol-image"/><span>HelperBhai<small>OPERATIONS</small></span></Link>
       <div className="admin-nav-caption">WORKSPACE</div>
       <nav>{adminNav.map((item) => <Link key={item.href} href={item.href} className={pathname === item.href ? "active" : ""} onClick={() => setMobileOpen(false)}><Icon name={item.icon} size={18} /><span>{item.label}</span>{item.href === "/admin/tasks" && <i>{store.tasks.filter((task) => !task.isActive).length || ""}</i>}</Link>)}</nav>
       <div className="admin-sidebar__bottom"><div className="admin-help"><span><Icon name="support" size={18} /></span><b>Need a hand?</b><small>Help center for operators</small></div><Link href="/" className="admin-back"><Icon name="arrow_right" size={16} />View customer site</Link></div>
