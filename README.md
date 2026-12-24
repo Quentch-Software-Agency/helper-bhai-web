@@ -60,6 +60,14 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 
 Pages render in the browser (the session, language and theme live there). The `/admin` layout also checks the role on the server.
 
+## Phone layout
+
+Below Tailwind's `md` (768px) the customer site follows the Flutter app: per-screen headers, a bottom bar, sheets and a sticky main action.
+
+- Small differences are `max-md:` classes. Where the structure differs, components read `usePhone()` from `components/providers.tsx`; state and mutations stay in the parent so both layouts share them.
+- Wrap a new screen in `Screen` (`components/shell/shell.tsx`). It draws `PageHeader` on wide screens and the app's header on phones.
+- The admin console keeps its own look: `usePhone()` is false under `/admin`, and `data-ui="admin"` in `app/globals.css` resets the button, chip, badge and card variables.
+
 ## Checks
 
 ```bash

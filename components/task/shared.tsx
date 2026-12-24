@@ -31,33 +31,47 @@ export function taskStatus(task: Task): [Key, Tone] {
 export function TaskStatus({ task }: { task: Task }) {
   const { t } = useT();
   const [label, tone] = taskStatus(task);
-  return <Badge tone={tone}>{t(label)}</Badge>;
+  return <Badge tone={tone} dot>{t(label)}</Badge>;
 }
 export const bidStatus: Record<Enum<"bid_status">, [Key, Tone]> = {
   pending: ["bidPending", "warning"], accepted: ["bidAccepted", "success"], rejected: ["bidRejected", "neutral"], withdrawn: ["bidRejected", "neutral"],
 };
 
+/** The app's card: category and status, title, place and time, then money. */
 export function TaskCard({ task, note }: { task: Task; note?: React.ReactNode }) {
   const { t, lang } = useT();
   const category = useCategories().data?.find((c) => c.id === task.category_id);
   return (
-    <Link href={`/tasks/${task.id}`} className="card group flex flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-pop">
-      <div className="flex items-start gap-3">
-        <CategoryIcon category={category} />
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-semibold">{task.title}</h3>
-          <p className="truncate text-[12.5px] text-muted">{categoryName(category, lang)} · {timeAgo(task.created_at, t)}</p>
-        </div>
-        <span className="text-lg font-extrabold whitespace-nowrap">{taka(task.agreed_amount ?? task.budget)}</span>
+    <Link href={`/tasks/${task.id}`} className="card press group flex flex-col p-4 transition hover:border-brand/40 md:hover:-translate-y-0.5 md:hover:shadow-pop">
+      <div className="flex items-center gap-2">
+        <CategoryIcon category={category} className="h-8 w-8 text-[13px]" />
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-muted">{categoryName(category, lang)}</span>
+        <TaskStatus task={task} />
       </div>
-      <p className="line-clamp-2 text-muted">{task.description}</p>
-      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[12.5px] text-muted">
-        <span className="flex items-center gap-1"><Icon name="pin" />{place(task)}</span>
-        <span className="flex items-center gap-1"><Icon name="bid" />{t("bidsCount", { count: task.bids_count })}</span>
-        {task.payment_type === "cash" && <Badge>{t("cashPayment")}</Badge>}
-        <span className="ml-auto"><TaskStatus task={task} /></span>
+      <h3 className="mt-3 line-clamp-2 text-base font-semibold break-words">{task.title}</h3>
+      <div className="mt-2 mb-3 flex items-center gap-3 text-[12.5px] text-muted">
+        <span className="flex min-w-0 items-center gap-1"><Icon name="pin" className="text-hint" /><span className="truncate">{place(task)}</span></span>
+        <span className="flex shrink-0 items-center gap-1"><Icon name="clock" className="text-hint" />{timeAgo(task.created_at, t)}</span>
       </div>
-      {note}
+      <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
+        <span className="text-xl font-bold whitespace-nowrap text-brand-ink">{taka(task.agreed_amount ?? task.budget)}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-muted"><Icon name="bid" /><span className="truncate">{t("bidsCount", { count: task.bids_count })}</span></span>
+        {task.payment_type === "cash" ? (
+          <Badge><Icon name="cash" />{t("cashPayment")}</Badge>
+        ) : (
+          <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>
+        )}
+      </div>
+      {note && <div className="mt-3">{note}</div>}
     </Link>
   );
 }
+
+export const TaskCardSkeleton = () => (
+  <div className="card space-y-3 p-4" aria-hidden="true">
+    <div className="flex items-center gap-2"><div className="skeleton h-8 w-8" /><div className="skeleton h-3 w-28" /></div>
+    <div className="skeleton h-4" />
+    <div className="skeleton h-3 w-44" />
+    <div className="skeleton h-4 w-28" />
+  </div>
+);

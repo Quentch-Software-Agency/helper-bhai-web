@@ -4,8 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useShowError, useT, useToast } from "@/components/providers";
 import { OtpForm } from "@/components/auth/otp";
-import { RequireAuth } from "@/components/shell/shell";
-import { Badge, Button, Confirm, Empty, Field, Icon, Input, Loaded, Modal, PageHeader } from "@/components/ui";
+import { RequireAuth, Screen } from "@/components/shell/shell";
+import { Badge, Button, Confirm, Empty, Field, Icon, Input, Loaded, Modal } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me, PaymentMethod } from "@/lib/api/types";
 import { isValidPhone } from "@/lib/rules";
@@ -19,25 +19,27 @@ function Methods({ me }: { me: Me }) {
   const [adding, setAdding] = useState<"bkash" | "bank" | null>(null);
   const methods = useQuery({ queryKey: ["wallet", "methods", me.id], queryFn: () => api.paymentMethods() });
   return (
-    <div className="shell max-w-3xl py-8">
-      <PageHeader title={t("walletAndPayments")} subtitle={t("walletAndPaymentsHint")} back="/wallet" />
-      <h2 className="mb-3 font-semibold">{t("savedMethods")}</h2>
+    <Screen title={t("walletAndPayments")} subtitle={t("walletAndPaymentsHint")} back="/wallet" wideBack="/wallet" className="max-w-3xl">
+      <h2 className="eyebrow mb-3 font-semibold max-md:mt-4 max-md:mb-2">{t("savedMethods")}</h2>
       <Loaded query={methods}>
         {(rows) => rows.length ? <ul className="space-y-3">{rows.map((m) => <MethodRow key={m.id} method={m} />)}</ul> : <Empty animation="wallet" title={t("noSavedMethods")} />}
       </Loaded>
-      <h2 className="mt-8 mb-3 font-semibold">{t("addMethod")}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <h2 className="eyebrow mt-8 mb-3 font-semibold max-md:mt-6 max-md:mb-2">{t("addMethod")}</h2>
+      <div className="grid gap-3 max-md:gap-2 sm:grid-cols-2">
         {([["bkash", "smartphone", "addBkash", "addBkashBody"], ["bank", "bank", "addBank", "addBankBody"]] as const).map(([kind, icon, title, body]) => (
-          <button key={kind} type="button" onClick={() => setAdding(kind)} className="card p-5 text-left transition hover:border-brand/40">
-            <span className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-xl text-brand-ink"><Icon name={icon} /></span>
-            <span className="block font-semibold">{t(title)}</span>
-            <span className="block text-[13px] text-muted">{t(body)}</span>
+          <button key={kind} type="button" onClick={() => setAdding(kind)} className="card press p-5 text-left transition hover:border-brand/40 max-md:flex max-md:items-center max-md:gap-3 max-md:border-brand/30 max-md:bg-brand-soft max-md:p-3 max-md:shadow-none">
+            <span className="mb-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-xl text-brand-ink max-md:mb-0 max-md:h-6 max-md:w-6 max-md:text-[19px]"><Icon name={icon} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold max-md:text-[12.5px] max-md:text-brand-ink">{t(title)}</span>
+              <span className="block text-[13px] text-muted max-md:text-[12.5px]">{t(body)}</span>
+            </span>
+            <Icon name="plus" className="text-brand-ink md:!hidden" />
           </button>
         ))}
       </div>
       {adding === "bkash" && <AddBkash onClose={() => setAdding(null)} />}
       {adding === "bank" && <AddBank onClose={() => setAdding(null)} />}
-    </div>
+    </Screen>
   );
 }
 
@@ -50,8 +52,8 @@ function MethodRow({ method }: { method: PaymentMethod }) {
   const remove = useMutation({ mutationFn: () => api.removeMethod(method.id), onSuccess: () => toast(t("methodRemoved")), onError: showError });
   const title = method.kind === "bkash" ? "bKash" : method.bank_name || t("bankAccount");
   return (
-    <li className="card flex flex-wrap items-center gap-3 p-4">
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface-alt text-xl"><Icon name={method.kind === "bkash" ? "smartphone" : "bank"} /></span>
+    <li className={`card flex flex-wrap items-center gap-3 p-4 max-md:p-3 max-md:text-[12.5px] max-md:shadow-none ${method.is_default ? "max-md:border-brand" : ""}`}>
+      <span className={`grid h-11 w-11 place-items-center rounded-xl bg-surface-alt text-xl max-md:h-10 max-md:w-10 max-md:rounded-full max-md:text-[13px] ${method.kind === "bkash" ? "max-md:bg-accent/12 max-md:text-accent-ink" : "max-md:bg-info/12 max-md:text-info"}`}><Icon name={method.kind === "bkash" ? "smartphone" : "bank"} /></span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 font-semibold">
           {title}
@@ -60,7 +62,7 @@ function MethodRow({ method }: { method: PaymentMethod }) {
         </span>
         <span className="block truncate text-muted">{[method.account, method.holder_name, method.branch].filter(Boolean).join(" · ")}</span>
       </span>
-      <span className="flex gap-2">
+      <span className="flex gap-2 max-md:w-full max-md:justify-end">
         {!method.is_default && <Button small variant="secondary" busy={makeDefault.isPending} onClick={() => makeDefault.mutate()}>{t("makeDefault")}</Button>}
         <Button small variant="danger" onClick={() => setRemoving(true)}>{t("removeMethod")}</Button>
       </span>

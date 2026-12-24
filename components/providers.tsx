@@ -1,6 +1,7 @@
 "use client";
 
 import { MutationCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { api } from "@/lib/api";
@@ -33,6 +34,22 @@ export function useT() {
   const { lang } = usePrefs();
   const t: T = useCallback((key, vars) => translate(lang, key, vars), [lang]);
   return { t, lang };
+}
+
+// ---- Screen size
+
+const phoneQuery = "(max-width: 767px)";
+const subscribePhone = (listener: () => void) => {
+  const query = window.matchMedia(phoneQuery);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+};
+
+/** True below the `md` breakpoint, where the site looks like the app. The admin console keeps one layout. */
+export function usePhone() {
+  const path = usePathname();
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(phoneQuery).matches, () => false);
+  return phone && !path.startsWith("/admin");
 }
 
 // ---- Toasts

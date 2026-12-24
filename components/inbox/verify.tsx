@@ -3,8 +3,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useShowError, useT } from "@/components/providers";
-import { RequireAuth } from "@/components/shell/shell";
-import { Animation, Button, Icon, Loaded, PageHeader, PhotoPicker } from "@/components/ui";
+import { RequireAuth, Screen } from "@/components/shell/shell";
+import { Animation, Button, Icon, Loaded, PhotoPicker } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 
@@ -17,8 +17,8 @@ function Verify({ me }: { me: Me }) {
   // Identity checks are not in the live feed, so check on a timer too.
   const request = useQuery({ queryKey: ["other", "identity", me.id], queryFn: () => api.identity(), refetchInterval: 30_000 });
   return (
-    <div className="shell max-w-2xl py-8">
-      <PageHeader title={t("verifyTitle")} subtitle={t("verifyIntro")} back="/profile" />
+    <Screen title={t("verifyTitle")} subtitle={t("verifyIntro")} back="/profile" wideBack="/profile" className="max-w-2xl">
+      <div className="max-md:pt-3">
       <Loaded query={request}>
         {(data) =>
           me.profile.verified || data?.status === "approved" ? (
@@ -38,7 +38,8 @@ function Verify({ me }: { me: Me }) {
           )
         }
       </Loaded>
-    </div>
+      </div>
+    </Screen>
   );
 }
 

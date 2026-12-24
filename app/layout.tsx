@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: "HelperBhai · Help made simple",
   description: "Find trusted local helpers, post a task, and make everyday work easier with HelperBhai.",
 };
-export const viewport: Viewport = { themeColor: "#101d32" };
+export const viewport: Viewport = { themeColor: "#101d32", viewportFit: "cover" };
 
 // Applies the saved language and theme before the first paint.
 const prefs = `try{var d=document.documentElement,l=localStorage.getItem("hb.lang"),t=localStorage.getItem("hb.theme");if(l==="en"||l==="bn")d.lang=l;d.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}`;

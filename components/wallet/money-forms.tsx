@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { useMe, useSettings, useShowError, useT, useToast } from "@/components/providers";
-import { Button, Field, Input, Modal } from "@/components/ui";
+import { Button, Field, Icon, Input, Modal } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Enum } from "@/lib/api/types";
 import { amount, taka } from "@/lib/format";
@@ -44,7 +44,8 @@ export function TopUpModal({ open, onClose, suggested }: { open: boolean; onClos
           <Field label={t("amountLabel")} error={shown && !valid ? t("topUpRange", { min: amount(min), max: amount(max) }) : undefined}>
             <Input inputMode="numeric" value={shown} onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))} />
           </Field>
-          <Button type="submit" className="w-full" busy={topUp.isPending} disabled={!valid}>{t("payWithShurjoPay")}</Button>
+          <p className="flex items-center gap-1 text-[12.5px] text-muted md:hidden"><Icon name="shield_check" className="text-success" />{t("footerPayments")}</p>
+          <Button type="submit" className="w-full" busy={topUp.isPending} disabled={!valid}><Icon name="card" />{t("payWithShurjoPay")}</Button>
         </form>
       )}
     </Modal>

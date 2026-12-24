@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useT } from "@/components/providers";
-import { Icon, PageHeader } from "@/components/ui";
+import { Screen } from "@/components/shell/shell";
+import { Icon } from "@/components/ui";
 import { date } from "@/lib/format";
 import legal from "@/lib/legal.json";
 
@@ -30,8 +31,7 @@ export function PolicyPage({ slug }: { slug: PolicySlug }) {
   const { t, lang } = useT();
   const policy = legal.documents[slug] as Policy;
   return (
-    <div className="shell max-w-3xl py-8">
-      <PageHeader title={policy.title[lang]} subtitle={t("policyVersion", { date: date(legal.version, lang) })} />
+    <Screen title={policy.title[lang]} subtitle={t("policyVersion", { date: date(legal.version, lang) })} back="/" className="max-w-3xl">
       <nav className="no-scrollbar mb-5 flex gap-2 overflow-x-auto" aria-label={t("policiesTitle")}>
         {Object.values(legal.documents).map((d) => (
           <Link key={d.slug} href={`/${d.slug}`} className={`chip ${d.slug === slug ? "chip-on" : ""}`}>{d.title[lang]}</Link>
@@ -55,6 +55,6 @@ export function PolicyPage({ slug }: { slug: PolicySlug }) {
           </details>
         ))}
       </div>
-    </div>
+    </Screen>
   );
 }

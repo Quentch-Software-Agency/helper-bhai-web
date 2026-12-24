@@ -3,8 +3,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSettings, useShowError, useT } from "@/components/providers";
-import { RequireAuth } from "@/components/shell/shell";
-import { Animation, Icon, PageHeader } from "@/components/ui";
+import { HeaderAction, RequireAuth, Screen } from "@/components/shell/shell";
+import { Animation, Icon } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 import { Chat } from "./chat";
@@ -26,15 +26,21 @@ function Support({ me }: { me: Me }) {
   }, [unread]);
 
   return (
-    <div className="shell max-w-3xl py-8">
-      <PageHeader title={t("supportTitle")} subtitle={t("supportIntro")}>
-        {whatsapp && (
+    <Screen
+      title={t("supportTitle")}
+      subtitle={t("supportIntro")}
+      back="/profile"
+      className="max-w-3xl max-md:!px-0 max-md:!py-0"
+      actions={whatsapp && <HeaderAction external icon="whatsapp" label={t("whatsappChat")} href={`https://wa.me/${whatsapp.replace("+", "")}`} />}
+      wideActions={
+        whatsapp && (
           <a className="btn btn-secondary btn-sm" href={`https://wa.me/${whatsapp.replace("+", "")}`} target="_blank" rel="noreferrer">
             <Icon name="whatsapp" className="text-success" />{t("whatsappChat")}
           </a>
-        )}
-      </PageHeader>
-      <section className="card flex h-[62dvh] min-h-96 flex-col overflow-hidden">
+        )
+      }
+    >
+      <section className="card flex h-[62dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-64px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
         {!messages.length && (
           <div className="m-auto p-6 text-center"><Animation name="chat" /><p className="text-muted">{t("supportEmpty")}</p></div>
         )}
@@ -42,6 +48,6 @@ function Support({ me }: { me: Me }) {
           <Chat messages={messages} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
         </div>
       </section>
-    </div>
+    </Screen>
   );
 }

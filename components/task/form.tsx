@@ -3,9 +3,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { RequireAuth } from "@/components/shell/shell";
-import { useCategories, useSettings, useShowError, useT, useToast } from "@/components/providers";
-import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, PageHeader, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
+import { RequireAuth, Screen } from "@/components/shell/shell";
+import { useCategories, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Enum, Me, Task } from "@/lib/api/types";
 import { amount } from "@/lib/format";
@@ -17,10 +17,9 @@ export function PostPage() {
   return (
     <RequireAuth>
       {() => (
-        <div className="shell max-w-3xl py-8">
-          <PageHeader title={t("postTaskTitle")} subtitle={t("postTaskSubtitle")} />
+        <Screen title={t("postTaskTitle")} subtitle={t("postTaskSubtitle")} className="max-w-3xl">
           <TaskForm />
-        </div>
+        </Screen>
       )}
     </RequireAuth>
   );
@@ -34,8 +33,7 @@ function Editor({ me }: { me: Me }) {
   const { t } = useT();
   const task = useQuery({ queryKey: ["tasks", "one", taskId, me.id], queryFn: () => api.task(taskId) });
   return (
-    <div className="shell max-w-3xl py-8">
-      <PageHeader title={t("editTask")} back={`/tasks/${taskId}`} />
+    <Screen title={t("editTask")} back={`/tasks/${taskId}`} wideBack={`/tasks/${taskId}`} className="max-w-3xl">
       <Loaded query={task}>
         {(data) =>
           data && data.poster_id === me.id && data.status === "open" && data.bids_count === 0 ? (
@@ -47,7 +45,7 @@ function Editor({ me }: { me: Me }) {
           )
         }
       </Loaded>
-    </div>
+    </Screen>
   );
 }
 
@@ -98,16 +96,95 @@ function TaskForm({ task }: { task?: Task }) {
     onError: showError,
   });
 
+  const phone = usePhone();
+  const [picking, setPicking] = useState(false);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    if (!Object.values(errors).some(Boolean)) save.mutate();
+  };
+  const payments = (["wallet", "cash"] as const).filter((p) => p === "wallet" || cash || task?.payment_type === "cash");
+  const photos = (
+    <PhotoPicker
+      files={files}
+      onChange={setFiles}
+      max={rules.maxPhotos}
+      keep={keep.map((p) => api.photoUrl("task-photos", p)!)}
+      onRemoveKept={(src) => setKeep(keep.filter((p) => api.photoUrl("task-photos", p) !== src))}
+    />
+  );
+  const problem = (text?: string) => tried && text && <p className="mt-2 text-[12.5px] font-medium text-error">{text}</p>;
+
+  if (phone) {
+    const chosen = (on: boolean) => `chip ${on ? "chip-on" : ""}`;
+    return (
+      <form noValidate className="space-y-4 pt-2" onSubmit={submit}>
+        <Card title={t("taskTitleLabel")} index={0}>
+          <Input value={title} maxLength={rules.titleMax} onChange={(e) => setTitle(e.target.value)} placeholder={t("taskTitleHint")} aria-label={t("taskTitleLabel")} />
+          {show(errors.title, title) && <p className="mt-1 text-[12.5px] font-medium text-error">{show(errors.title, title)}</p>}
+          <label className="mt-4 block">
+            <span className="mb-2 block text-[12.5px] font-semibold">{t("taskDescriptionLabel")}</span>
+            <Textarea value={description} maxLength={rules.descriptionMax} onChange={(e) => setDescription(e.target.value)} placeholder={t("taskDescriptionHint")} />
+          </label>
+          {show(errors.description, description) && <p className="mt-1 text-[12.5px] font-medium text-error">{show(errors.description, description)}</p>}
+          <p className="mt-2 flex items-start gap-1 text-[12.5px] text-muted"><Icon name="shield_check" className="mt-0.5 text-success" />{t("noContactHint")}</p>
+        </Card>
+        <Card title={t("categoryLabel")} index={1}>
+          <div className="flex flex-wrap gap-2">
+            {categories.map((c) => (
+              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={chosen(category === c.id)}>
+                <span className="flex" style={category === c.id ? undefined : { color: c.color }}><Icon name={c.icon} /></span>
+                {categoryName(c, lang)}
+              </button>
+            ))}
+          </div>
+          {problem(errors.category)}
+        </Card>
+        <Card title={t("locationLabel")} index={2}>
+          <div className="flex flex-wrap gap-2">
+            {districts.map((d) => (
+              <button key={d} type="button" aria-pressed={district === d} onClick={() => setDistrict(d)} className={chosen(district === d)}>
+                <Icon name="pin" />{d}
+              </button>
+            ))}
+          </div>
+          {problem(errors.district)}
+          {district === "Dhaka" && (
+            <button type="button" onClick={() => setPicking(true)} className="press mt-3 flex w-full items-center gap-3 rounded-xl bg-surface-alt p-3 text-left">
+              <Icon name="map" className="text-[19px] text-brand-ink" />
+              <span className="flex-1"><span className="block text-[12.5px] text-muted">{t("areaLabel")}</span><span className="block text-[12.5px] font-semibold">{area || t("pickArea")}</span></span>
+              <Icon name="chevron_right" className="text-muted" />
+            </button>
+          )}
+          <div className="mt-4 text-[12.5px]"><Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} /></div>
+        </Card>
+        <Card title={t("photosLabel")} hint={t("photosHint", { max: rules.maxPhotos })} index={3}>{photos}</Card>
+        <Card title={t("budgetLabel")} index={4}>
+          <label className="relative block">
+            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xl font-bold text-brand-ink">৳</span>
+            <Input inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))} placeholder="1,000" aria-label={t("budgetLabel")} className="!pl-10 !text-xl font-bold" />
+          </label>
+          {problem(errors.budget)}
+        </Card>
+        <Card title={t("paymentTypeLabel")} index={5}>
+          <div className="space-y-2">
+            {payments.map((p) => (
+              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`press flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${payment === p ? "border-brand bg-brand-soft" : "border-line bg-surface-alt"}`}>
+                <Icon name={p === "wallet" ? "shield_check" : "cash"} className={`text-[19px] ${payment === p ? "text-brand-ink" : "text-muted"}`} />
+                <span className="flex-1 text-[12.5px]"><span className="block font-semibold">{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span><span className="block text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span></span>
+                <Icon name={payment === p ? "check_circle" : "circle"} className={`text-[19px] ${payment === p ? "text-brand" : "text-hint"}`} />
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Button type="submit" className="w-full" busy={save.isPending}><Icon name={task ? "check" : "send"} />{t(task ? "save" : "postNow")}</Button>
+        {picking && <AreaPicker selected={area} onPick={(a) => { setArea(a); setPicking(false); }} onClose={() => setPicking(false)} />}
+      </form>
+    );
+  }
+
   return (
-    <form
-      noValidate
-      className="space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setTried(true);
-        if (!Object.values(errors).some(Boolean)) save.mutate();
-      }}
-    >
+    <form noValidate className="space-y-5" onSubmit={submit}>
       <section className="card space-y-4 p-5 sm:p-6">
         <Field label={t("taskTitleLabel")} error={show(errors.title, title)}>
           <Input value={title} maxLength={rules.titleMax} onChange={(e) => setTitle(e.target.value)} placeholder={t("taskTitleHint")} />
@@ -128,13 +205,7 @@ function TaskForm({ task }: { task?: Task }) {
         </div>
         <div>
           <span className="mb-1.5 block text-[13px] font-semibold">{t("photosLabel")} <span className="font-normal text-muted">· {t("photosHint", { max: rules.maxPhotos })}</span></span>
-          <PhotoPicker
-            files={files}
-            onChange={setFiles}
-            max={rules.maxPhotos}
-            keep={keep.map((p) => api.photoUrl("task-photos", p)!)}
-            onRemoveKept={(src) => setKeep(keep.filter((p) => api.photoUrl("task-photos", p) !== src))}
-          />
+          {photos}
         </div>
       </section>
 
@@ -163,7 +234,7 @@ function TaskForm({ task }: { task?: Task }) {
         <div>
           <span className="mb-1.5 block text-[13px] font-semibold">{t("paymentTypeLabel")}</span>
           <div className="grid gap-3 sm:grid-cols-2">
-            {(["wallet", "cash"] as const).filter((p) => p === "wallet" || cash || task?.payment_type === "cash").map((p) => (
+            {payments.map((p) => (
               <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`rounded-xl border p-4 text-left ${payment === p ? "border-brand bg-brand-soft" : "border-line"}`}>
                 <span className="flex items-center gap-2 font-semibold"><Icon name={p === "wallet" ? "shield_check" : "cash"} />{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span>
                 <span className="mt-1 block text-[12.5px] text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span>
@@ -175,5 +246,45 @@ function TaskForm({ task }: { task?: Task }) {
 
       <Button type="submit" className="w-full" busy={save.isPending}>{t(task ? "save" : "postNow")}</Button>
     </form>
+  );
+}
+
+/** One part of the phone form. */
+function Card({ title, hint, index, children }: { title: string; hint?: string; index: number; children: React.ReactNode }) {
+  return (
+    <section className="rise rounded-3xl border border-line bg-surface p-4" style={{ "--i": index } as React.CSSProperties}>
+      <h2 className="mb-3 flex items-baseline gap-2 text-base font-semibold">
+        {title}
+        {hint && <span className="text-[12.5px] font-normal text-muted">{hint}</span>}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function AreaPicker({ selected, onPick, onClose }: { selected: string; onPick: (area: string) => void; onClose: () => void }) {
+  const { t } = useT();
+  const [query, setQuery] = useState("");
+  const typed = query.trim();
+  const areas = dhakaAreas.filter((a) => a.toLowerCase().includes(typed.toLowerCase()));
+  // Wide screens take any area, so a typed one can be chosen here too.
+  if (typed && !areas.some((a) => a.toLowerCase() === typed.toLowerCase())) areas.push(typed);
+  return (
+    <Modal open onClose={onClose} title={t("pickArea")}>
+      <label className="relative mb-2 block">
+        <Icon name="search" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
+        <Input autoFocus value={query} maxLength={80} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchArea")} aria-label={t("searchArea")} className="!pl-11" />
+      </label>
+      <ul className="h-[50dvh] overflow-y-auto">
+        {areas.map((a) => (
+          <li key={a}>
+            <button type="button" onClick={() => onPick(a)} className="flex h-12 w-full items-center justify-between text-left">
+              {a}
+              {a === selected && <Icon name="check" className="text-brand" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }

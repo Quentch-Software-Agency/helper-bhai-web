@@ -2,9 +2,9 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useShowError, useT } from "@/components/providers";
-import { RequireAuth } from "@/components/shell/shell";
-import { Button, Empty, Icon, Loaded, PageHeader } from "@/components/ui";
+import { usePhone, useShowError, useT } from "@/components/providers";
+import { HeaderAction, RequireAuth, Screen } from "@/components/shell/shell";
+import { Button, Empty, Icon, Loaded } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me, Notification } from "@/lib/api/types";
 import { amount, timeAgo } from "@/lib/format";
@@ -33,6 +33,13 @@ function describe(n: Notification, t: T): { icon: string; title: Key; body: stri
   }
 }
 
+const kindTint: Partial<Record<Notification["kind"], string>> = {
+  bid_accepted: "!bg-success/12 !text-success",
+  payment_released: "!bg-success/12 !text-success",
+  top_up: "!bg-info/12 !text-info",
+  work_done: "!bg-accent-soft !text-accent-ink",
+};
+
 export function NotificationsPage() {
   return <RequireAuth>{(me) => <List me={me} />}</RequireAuth>;
 }
@@ -45,12 +52,17 @@ function List({ me }: { me: Me }) {
   const read = useMutation({ mutationFn: (id?: string) => api.markRead(id), onError: showError });
   const unread = query.data?.filter((n) => !n.read).length ?? 0;
   const today = new Date().toDateString();
+  const phone = usePhone();
 
   return (
-    <div className="shell max-w-3xl py-8">
-      <PageHeader title={t("notificationsTitle")} subtitle={unread ? t("unreadCount", { count: unread }) : t("notificationsSubtitle")}>
-        {unread > 0 && <Button small variant="secondary" busy={read.isPending} onClick={() => read.mutate(undefined)}>{t("markAllRead")}</Button>}
-      </PageHeader>
+    <Screen
+      title={t("notificationsTitle")}
+      subtitle={unread ? t("unreadCount", { count: unread }) : t("notificationsSubtitle")}
+      back="/"
+      className="max-w-3xl"
+      actions={unread > 0 && <HeaderAction icon="check_circle" label={t("markAllRead")} onClick={() => read.mutate(undefined)} />}
+      wideActions={unread > 0 && <Button small variant="secondary" busy={read.isPending} onClick={() => read.mutate(undefined)}>{t("markAllRead")}</Button>}
+    >
       <Loaded query={query}>
         {(rows) => {
           if (!rows.length) return <Empty title={t("noNotificationsTitle")} body={t("noNotificationsBody")} />;
@@ -59,22 +71,22 @@ function List({ me }: { me: Me }) {
             ["notifEarlier", rows.filter((n) => new Date(n.created_at).toDateString() !== today)],
           ];
           return groups.map(([label, list]) => list.length > 0 && (
-            <section key={label} className="mb-6">
-              <h2 className="mb-2 text-[13px] font-semibold text-muted">{t(label)}</h2>
-              <ul className="card divide-y divide-line overflow-hidden">
+            <section key={label} className="mb-6 max-md:mb-0 max-md:pt-4">
+              <h2 className="eyebrow mb-2 text-[13px] font-semibold text-muted">{t(label)}</h2>
+              <ul className="card rows divide-y divide-line overflow-hidden">
                 {list.map((n) => {
                   const item = describe(n, t);
                   return (
                     <li key={n.id}>
                       <button
                         type="button"
-                        className={`flex w-full items-start gap-3 p-4 text-left hover:bg-surface-alt ${n.read ? "" : "bg-brand-soft/40"}`}
+                        className={`press flex w-full items-start gap-3 p-4 text-left hover:bg-surface-alt max-md:p-3 ${n.read ? "" : "bg-brand-soft/40 max-md:bg-brand-soft/55"}`}
                         onClick={() => {
                           if (!n.read) read.mutate(n.id);
                           router.push(item.href);
                         }}
                       >
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg text-brand-ink"><Icon name={item.icon} /></span>
+                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg text-brand-ink max-md:h-12 max-md:w-12 max-md:rounded-full max-md:text-[19px] ${phone ? kindTint[n.kind] ?? "" : ""}`}><Icon name={item.icon} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold">{t(item.title)}</span>
                           <span className="line-clamp-2 text-muted">{item.body}</span>
@@ -90,6 +102,6 @@ function List({ me }: { me: Me }) {
           ));
         }}
       </Loaded>
-    </div>
+    </Screen>
   );
 }

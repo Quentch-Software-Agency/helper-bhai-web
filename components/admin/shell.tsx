@@ -44,7 +44,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+    <div data-ui="admin" className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-navy px-4 text-white lg:hidden">
         <Logo light />
         <button type="button" className="p-2 text-xl" aria-expanded={open} aria-label={t("menu")} onClick={() => setOpen(!open)}><Icon name={open ? "close" : "list"} /></button>

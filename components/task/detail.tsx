@@ -4,7 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useCategories, useMe, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { Screen } from "@/components/shell/shell";
 import { Animation, Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, SkeletonList, Stars, Textarea } from "@/components/ui";
 import { TopUpModal } from "@/components/wallet/money-forms";
 import { api } from "@/lib/api";
@@ -21,7 +22,7 @@ export function TaskPage() {
   const me = useMe();
   const task = useQuery({ queryKey: ["tasks", "one", taskId, me.data?.id], queryFn: () => api.task(taskId), enabled: !me.isPending });
   return (
-    <div className="shell py-6 sm:py-8">
+    <Screen title={t("taskDetailTitle")} back="/" plain>
       <Loaded query={task}>
         {(data) =>
           data ? (
@@ -33,7 +34,7 @@ export function TaskPage() {
           )
         }
       </Loaded>
-    </div>
+    </Screen>
   );
 }
 
@@ -46,6 +47,9 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
   const bids = useQuery({ queryKey: ["tasks", "bids", task.id, me?.id], queryFn: () => api.bids(task.id), enabled: !!me });
   const mine = bids.data?.find((b) => b.helper_id === me?.id);
   const photos = task.photos.map((p) => api.photoUrl("task-photos", p)!);
+  const phone = usePhone();
+
+  if (phone) return <PhoneDetail task={task} me={me} mine={mine} bids={bids} photos={photos} />;
 
   return (
     <>
@@ -118,6 +122,208 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
   );
 }
 
+type BidsQuery = { data: Bid[] | undefined; isError: boolean; refetch: () => unknown };
+
+/** The app's task page: one column, with the next step pinned to the bottom. */
+function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | null; mine?: Bid; bids: BidsQuery; photos: string[] }) {
+  const { t, lang } = useT();
+  const category = useCategories().data?.find((c) => c.id === task.category_id);
+  const percent = useSettings().data?.commission_percent ?? 10;
+  const showError = useShowError();
+  const step = useMutation({ mutationFn: (run: () => Promise<void>) => run(), onError: showError });
+  const [bidding, setBidding] = useState(false);
+  const [rating, setRating] = useState(false);
+
+  const isPoster = me?.id === task.poster_id;
+  const isHelper = !!me && me.id === task.helper_id;
+  const visitor = !isPoster && !isHelper;
+  const frozen = task.disputed;
+  const price = task.agreed_amount ?? task.budget;
+  const net = price - (task.payment_type === "wallet" ? commissionOn(price, percent) : 0);
+  const helperName = task.helper?.full_name ?? "";
+  const posterName = task.poster?.full_name ?? "";
+  const reviewed = isPoster ? task.poster_reviewed : task.helper_reviewed;
+  const rateTitle = isPoster ? t("rateHelper", { name: helperName }) : t("ratePoster");
+
+  // The one main action, if this viewer has one now.
+  let action: ReactNode = null;
+  if (visitor && task.status === "open" && !mine) {
+    action = me ? (
+      <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
+    ) : (
+      <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}><Icon name="bid" />{t("signInToBid")}</LinkButton>
+    );
+  } else if (isHelper && task.status === "assigned" && !frozen) {
+    action = <Button className="w-full" busy={step.isPending} onClick={() => step.mutate(() => api.startWork(task.id))}><Icon name="zap" />{t("startWork")}</Button>;
+  } else if (isHelper && task.status === "in_progress" && !task.work_done && !frozen) {
+    action = <Button className="w-full" busy={step.isPending} onClick={() => step.mutate(() => api.markDone(task.id))}><Icon name="check_circle" />{t("markDone")}</Button>;
+  } else if (isPoster && task.status === "in_progress" && task.work_done && !frozen) {
+    action = (
+      <ConfirmAction
+        icon="hand_coins"
+        label={task.payment_type === "wallet" ? t("releasePayment", { amount: amount(price) }) : t("releaseCash")}
+        title={t("releaseTitle")}
+        body={task.payment_type === "wallet" ? t("releaseBodyFee", { amount: amount(price), name: helperName, net: amount(net), percent }) : t("releaseBodyCash", { name: helperName, amount: amount(price) })}
+        run={() => api.releasePayment(task.id)}
+        done={t("paymentReleasedToast")}
+      />
+    );
+  } else if (!visitor && task.status === "completed" && !reviewed) {
+    action = <Button className="w-full" onClick={() => setRating(true)}><Icon name="star_filled" />{rateTitle}</Button>;
+  }
+
+  const note =
+    isPoster && task.status === "assigned" ? t("waitingForHelper", { name: helperName })
+    : isPoster && task.status === "in_progress" && !task.work_done ? t("helperWorking", { name: helperName })
+    : isHelper && task.status === "in_progress" && task.work_done ? t("waitingForPayment")
+    : null;
+
+  return (
+    <div className="space-y-5 pt-2">
+      <div className="rise">
+        <div className="flex items-center gap-2">
+          <CategoryIcon category={category} className="h-8 w-8 text-[13px]" />
+          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-muted">{categoryName(category, lang)}</span>
+          <TaskStatus task={task} />
+        </div>
+        <h2 className="mt-3 text-2xl leading-tight font-extrabold break-words">{task.title}</h2>
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted">
+          <span className="flex items-center gap-1"><Icon name="pin" />{place(task)}</span>
+          <span className="flex items-center gap-1"><Icon name="clock" />{timeAgo(task.created_at, t)}</span>
+        </p>
+        <Person id={task.poster_id} name={posterName} caption={t("postedBy", { name: posterName })} />
+      </div>
+
+      {photos.length > 0 && (
+        <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6">
+          {photos.map((src) => (
+            <a key={src} href={src} target="_blank" rel="noreferrer" className="shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt={task.title} className="h-[200px] w-[280px] rounded-3xl object-cover" />
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div className="rise flex items-center gap-3 rounded-3xl border border-brand/30 bg-linear-to-r from-brand-soft to-surface p-4" style={{ "--i": 1 } as React.CSSProperties}>
+        <div className="flex-1">
+          <p className="text-[12.5px] text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
+          <p className="text-[30px] leading-tight font-extrabold text-brand-ink">{taka(price)}</p>
+        </div>
+        {task.payment_type === "cash" ? <Badge><Icon name="cash" />{t("cashPayment")}</Badge> : <Badge tone="brand"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
+      </div>
+
+      <Block title={t("descriptionTitle")}>
+        <p className="break-words whitespace-pre-line">{task.description}</p>
+      </Block>
+
+      {task.status !== "open" && task.status !== "cancelled" && (
+        <Block title={t("progressTitle")}>
+          <Progress task={task} />
+        </Block>
+      )}
+
+      {task.helper_id && !isHelper && isPoster && (
+        <Block title={t("hiredHelper")}>
+          <Person id={task.helper_id} name={helperName} />
+        </Block>
+      )}
+
+      {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
+
+      {isPoster && task.status === "open" && (
+        <Block title={t("bidsTitle", { count: task.bids_count })}>
+          <Loaded query={bids} skeleton={<SkeletonList rows={2} />}>
+            {(list) =>
+              list.length ? (
+                <ul className="space-y-3">{list.map((bid) => <BidRow key={bid.id} bid={bid} task={task} lowest={list.length > 1 && bid.amount === list[0].amount} />)}</ul>
+              ) : (
+                <Note icon="hourglass">{t("noBidsYet")}</Note>
+              )
+            }
+          </Loaded>
+        </Block>
+      )}
+
+      {note && !frozen && <Note icon="hourglass">{note}</Note>}
+      {isHelper && task.status !== "completed" && task.status !== "cancelled" && task.payment_type === "wallet" && <Note icon="hand_coins">{t("youReceive", { amount: amount(net), percent })}</Note>}
+      {!visitor && task.status === "completed" && reviewed && <Note icon="check_circle">{t("reviewed")}</Note>}
+
+      {visitor && mine && (
+        <section>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">{t("yourBid")}</h2>
+            <Badge tone={bidStatus[mine.status][1]} dot>{t(bidStatus[mine.status][0])}</Badge>
+          </div>
+          <BidSummary bid={mine} />
+          {mine.status === "pending" && task.status === "open" && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button variant="soft" small onClick={() => setBidding(true)}><Icon name="edit" />{t("editBid")}</Button>
+              <ConfirmAction small icon="trash" label={t("withdrawBid")} variant="danger" danger title={t("withdrawBidTitle")} body={t("withdrawBidBody")} run={() => api.withdrawBid(mine.id)} done={t("bidWithdrawn")} />
+            </div>
+          )}
+        </section>
+      )}
+      {visitor && !mine && task.status === "open" && <Note icon="lock">{t("bidsPrivate", { count: task.bids_count })}</Note>}
+
+      {isPoster && task.status === "open" && task.bids_count === 0 && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
+      {isPoster && (task.status === "open" || task.status === "assigned") && !frozen && (
+        <ConfirmAction icon="trash" label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
+      )}
+
+      {action && (
+        <>
+          <div className="h-14" />
+          <div className="fixed inset-x-0 bottom-0 z-30 bg-bg px-6 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))]">{action}</div>
+        </>
+      )}
+      {bidding && <BidForm task={task} bid={mine} onClose={() => setBidding(false)} />}
+      {rating && !reviewed && (
+        <Modal open onClose={() => setRating(false)} title={rateTitle}>
+          <ReviewForm bare task={task} title={rateTitle} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+const Block = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section>
+    <h2 className="mb-2 text-base font-semibold">{title}</h2>
+    {children}
+  </section>
+);
+
+const Note = ({ icon, children }: { icon: string; children: ReactNode }) => (
+  <p className="flex items-center gap-3 rounded-2xl bg-surface-alt p-3">
+    <Icon name={icon} className="text-[19px] text-brand-ink" />
+    <span className="flex-1">{children}</span>
+  </p>
+);
+
+function Person({ id, name, caption }: { id: string; name: string; caption?: string }) {
+  return (
+    <Link href={`/people/${id}`} className="press mt-3 flex items-center gap-2 first:mt-0">
+      <Avatar name={name} className="h-9 w-9" />
+      <span className="flex-1 text-[12.5px] font-semibold">{caption ?? name}</span>
+      <Icon name="chevron_right" className="text-muted" />
+    </Link>
+  );
+}
+
+function BidSummary({ bid }: { bid: Bid }) {
+  const { t } = useT();
+  return (
+    <>
+      <p className="flex items-center gap-3">
+        <span className="text-xl font-bold text-brand-ink">{taka(bid.amount)}</span>
+        <span className="flex items-center gap-1 text-[12.5px] text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</span>
+      </p>
+      {bid.message && <p className="mt-1 break-words text-muted">{bid.message}</p>}
+    </>
+  );
+}
+
 function Progress({ task }: { task: Task }) {
   const { t } = useT();
   const steps = ["stepPosted", "stepAssigned", "stepWorking", "stepDone", "stepPaid"] as const;
@@ -147,7 +353,7 @@ function Panel({ children, title }: { children?: ReactNode; title?: ReactNode })
 }
 
 /** A button that asks first, then runs the change. */
-function ConfirmAction({ label, variant = "primary", title, body, run, done, danger }: { label: ReactNode; variant?: "primary" | "secondary" | "danger"; title: string; body: ReactNode; run: () => Promise<void>; done?: string; danger?: boolean }) {
+function ConfirmAction({ label, variant = "primary", title, body, run, done, danger, icon, small }: { label: ReactNode; variant?: "primary" | "secondary" | "danger"; title: string; body: ReactNode; run: () => Promise<void>; done?: string; danger?: boolean; icon?: string; small?: boolean }) {
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const showError = useShowError();
@@ -161,8 +367,8 @@ function ConfirmAction({ label, variant = "primary", title, body, run, done, dan
   });
   return (
     <>
-      <Button className="w-full" variant={variant} onClick={() => setOpen(true)}>{label}</Button>
-      <Confirm open={open} onClose={() => setOpen(false)} title={title} body={body} danger={danger} busy={change.isPending} onConfirm={() => change.mutate()} />
+      <Button className="w-full" variant={variant} small={small} onClick={() => setOpen(true)}>{icon && <Icon name={icon} />}{label}</Button>
+      <Confirm icon={icon} open={open} onClose={() => setOpen(false)} title={title} body={body} danger={danger} busy={change.isPending} onConfirm={() => change.mutate()} />
     </>
   );
 }
@@ -330,6 +536,41 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
       setShortfall(Math.max(1, bid.amount - (await api.wallet()).balance));
     },
   });
+  const phone = usePhone();
+  const dialogs = (
+    <>
+      <Confirm icon="shield_check" open={confirming} onClose={() => setConfirming(false)} title={t("acceptBidTitle", { name })} body={t(task.payment_type === "wallet" ? "acceptBidEscrow" : "acceptBidCash", { amount: amount(bid.amount) })} busy={accept.isPending} onConfirm={() => accept.mutate()} />
+      {shortfall > 0 && (
+        <>
+          <p className="mt-3 rounded-xl bg-warning/10 p-3 text-[13px]">{t("needMoreBalance", { amount: amount(shortfall) })}</p>
+          <TopUpModal open suggested={shortfall} onClose={() => setShortfall(0)} />
+        </>
+      )}
+    </>
+  );
+  if (phone) {
+    return (
+      <li className={`rounded-2xl border bg-surface p-4 ${lowest ? "border-brand" : "border-line"}`}>
+        <div className="flex items-center gap-2">
+          <Link href={`/people/${bid.helper_id}`} className="flex min-w-0 flex-1 items-center gap-2">
+            <Avatar name={name} src={api.photoUrl("avatars", bid.helper?.photo_path)} className="h-9 w-9" />
+            <span className="min-w-0 text-[12.5px]">
+              <span className="flex items-center gap-1 font-semibold">{name}{bid.helper?.verified && <Icon name="badge_check" className="text-info" label={t("verifiedBadge")} />}</span>
+              <span className="block text-muted">{bid.helper?.rating ? t("helperStats", { rating: bid.helper.rating, jobs: bid.helper.completed_jobs }) : t("newHelper")}</span>
+            </span>
+          </Link>
+          {lowest && <Badge tone="success">{t("lowestBid")}</Badge>}
+        </div>
+        <div className="my-3"><BidSummary bid={bid} /></div>
+        {bid.status === "pending" ? (
+          <Button small className="w-full" onClick={() => setConfirming(true)}><Icon name="check" />{t("acceptBid")}</Button>
+        ) : (
+          <Badge tone={bidStatus[bid.status][1]} dot>{t(bidStatus[bid.status][0])}</Badge>
+        )}
+        {dialogs}
+      </li>
+    );
+  }
   return (
     <li className={`rounded-2xl border p-4 ${bid.status === "accepted" ? "border-success/40 bg-success/5" : "border-line"}`}>
       <div className="flex items-start gap-3">
@@ -357,31 +598,28 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
           <Badge tone={bidStatus[bid.status][1]}>{t(bidStatus[bid.status][0])}</Badge>
         )}
       </div>
-      <Confirm open={confirming} onClose={() => setConfirming(false)} title={t("acceptBidTitle", { name })} body={t(task.payment_type === "wallet" ? "acceptBidEscrow" : "acceptBidCash", { amount: amount(bid.amount) })} busy={accept.isPending} onConfirm={() => accept.mutate()} />
-      {shortfall > 0 && (
-        <>
-          <p className="mt-3 rounded-xl bg-warning/10 p-3 text-[13px]">{t("needMoreBalance", { amount: amount(shortfall) })}</p>
-          <TopUpModal open suggested={shortfall} onClose={() => setShortfall(0)} />
-        </>
-      )}
+      {dialogs}
     </li>
   );
 }
 
-function ReviewForm({ task, title }: { task: Task; title: string }) {
+function ReviewForm({ task, title, bare }: { task: Task; title: string; bare?: boolean }) {
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const send = useMutation({ mutationFn: () => api.review(task.id, rating, comment), onSuccess: () => toast(t("reviewThanks")), onError: showError });
+  const Wrap = bare ? Bare : Panel;
   return (
-    <Panel title={title}>
+    <Wrap title={title}>
       <Animation name="success" className="h-24 w-24" loop={false} />
       <p className="text-center text-muted">{t("reviewTitle")}</p>
       <div className="text-center"><Stars value={rating} onChange={setRating} /></div>
       <Textarea maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t("reviewCommentHint")} aria-label={t("reviewCommentHint")} />
       <Button className="w-full" busy={send.isPending} disabled={!rating} onClick={() => send.mutate()}>{t("submitReview")}</Button>
-    </Panel>
+    </Wrap>
   );
 }
+
+const Bare = ({ children }: { children?: ReactNode; title?: ReactNode }) => <div className="space-y-3">{children}</div>;
