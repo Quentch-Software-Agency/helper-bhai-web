@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
     useTypeScriptCli: false,
   },
+  // The admin console now shares the customer sign-in.
+  redirects: async () => [{ source: "/admin/login", destination: "/login?next=/admin", permanent: false }],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

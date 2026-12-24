@@ -1,6 +1,5 @@
-import { AdminContent } from "@/components/admin-console";
+import { SettingsPage } from "@/components/admin/config";
 
 export default function Page() {
-  return <AdminContent section="settings" />;
+  return <SettingsPage />;
 }
-

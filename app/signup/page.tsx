@@ -1,6 +1,5 @@
-import { AuthPage } from "@/components/auth-pages";
+import { SignUpPage } from "@/components/auth/pages";
 
 export default function Page() {
-  return <AuthPage kind="signup" />;
+  return <SignUpPage />;
 }
-

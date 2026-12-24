@@ -1,6 +1,5 @@
-import { PostTaskPage } from "@/components/customer-pages";
+import { PostPage } from "@/components/task/form";
 
 export default function Page() {
-  return <PostTaskPage />;
+  return <PostPage />;
 }
-

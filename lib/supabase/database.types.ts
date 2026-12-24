@@ -1,63 +1,1802 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-type Table<Row, Insert = Partial<Row>, Update = Partial<Insert>> = {
-  Row: Row;
-  Insert: Insert;
-  Update: Update;
-  Relationships: [];
-};
-
 export type Database = {
   public: {
     Tables: {
-      profiles: Table<{
-        id: string; full_name: string; username: string | null; phone: string | null;
-        role: "seeker" | "helper" | "both"; avatar_url: string | null; locale: "bn" | "en";
-        district: string | null; rating: number; jobs_done: number; is_suspended: boolean; created_at: string;
-      }>;
-      categories: Table<{
-        id: string; name_en: string; name_bn: string; icon: string; color: string;
-        is_active: boolean; sort_order: number; created_at: string;
-      }>;
-      tasks: Table<{
-        id: string; title: string; title_bn: string; description: string; description_bn: string;
-        category_id: string; budget: number; payment_type: "wallet" | "cash"; district: string;
-        area: string | null; show_area: boolean; status: "open" | "assigned" | "in_progress" | "completed" | "cancelled";
-        poster_id: string; poster_name: string; helper_id: string | null; accepted_bid_id: string | null;
-        agreed_amount: number | null; bids_count: number; work_done: boolean; is_active: boolean; photos: Json; created_at: string;
-      }>;
-      bids: Table<{
-        id: string; task_id: string; helper_id: string; helper_name: string; amount: number;
-        delivery_hours: number; message: string; status: "pending" | "accepted" | "rejected" | "withdrawn";
-        helper_rating: number; helper_jobs: number; created_at: string;
-      }>;
-      wallet_transactions: Table<{
-        id: string; user_id: string; task_id: string | null;
-        type: "top_up" | "withdrawal" | "escrow_hold" | "escrow_release" | "payment"; amount: number;
-        status: "completed" | "pending" | "held"; description: string; created_at: string;
-      }>;
-      payment_methods: Table<{
-        id: string; user_id: string; provider: "bkash" | "nagad" | "bank"; account_name: string; masked_account: string;
-        is_default: boolean; is_verified: boolean; created_at: string;
-      }>;
-      notifications: Table<{
-        id: string; user_id: string; title: string; body: string; type: "bid" | "task" | "payment" | "system"; is_read: boolean;
-        data: Json; created_at: string;
-      }>;
-      app_settings: Table<{ key: string; value: Json; updated_at: string }>;
+      app_settings: {
+        Row: {
+          allow_dev_top_up: boolean;
+          cash_enabled: boolean;
+          commission_percent: number;
+          id: boolean;
+          show_test_otp: boolean;
+          support_whatsapp: string | null;
+          top_up_max: number;
+          top_up_min: number;
+          updated_at: string;
+          withdraw_min: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          allow_dev_top_up?: boolean;
+          cash_enabled?: boolean;
+          commission_percent?: number;
+          id?: boolean;
+          show_test_otp?: boolean;
+          support_whatsapp?: string | null;
+          top_up_max?: number;
+          top_up_min?: number;
+          updated_at?: string;
+          withdraw_min?: number;
+        };
+        Update: {
+          allow_dev_top_up?: boolean;
+          cash_enabled?: boolean;
+          commission_percent?: number;
+          id?: boolean;
+          show_test_otp?: boolean;
+          support_whatsapp?: string | null;
+          top_up_max?: number;
+          top_up_min?: number;
+          updated_at?: string;
+          withdraw_min?: number;
+        };
+        Relationships: [];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          id: number;
+          target: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          id?: never;
+          target: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          id?: never;
+          target?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bids: {
+        Row: {
+          amount: number;
+          created_at: string;
+          delivery_hours: number;
+          helper_id: string;
+          id: string;
+          message: string;
+          status: Database["public"]["Enums"]["bid_status"];
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          delivery_hours: number;
+          helper_id: string;
+          id?: string;
+          message?: string;
+          status?: Database["public"]["Enums"]["bid_status"];
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          delivery_hours?: number;
+          helper_id?: string;
+          id?: string;
+          message?: string;
+          status?: Database["public"]["Enums"]["bid_status"];
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bids_helper_id_fkey";
+            columns: ["helper_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bids_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      categories: {
+        Row: {
+          active: boolean;
+          color: string;
+          icon: string;
+          id: string;
+          name_bn: string;
+          name_en: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          color: string;
+          icon: string;
+          id: string;
+          name_bn: string;
+          name_en: string;
+          sort_order?: number;
+        };
+        Update: {
+          active?: boolean;
+          color?: string;
+          icon?: string;
+          id?: string;
+          name_bn?: string;
+          name_en?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      device_tokens: {
+        Row: {
+          created_at: string;
+          last_seen_at: string;
+          platform: string;
+          token: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          last_seen_at?: string;
+          platform: string;
+          token: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          last_seen_at?: string;
+          platform?: string;
+          token?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      disputes: {
+        Row: {
+          admin_note: string | null;
+          created_at: string;
+          evidence: string[];
+          id: string;
+          opened_by: string;
+          reason: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          response: string | null;
+          response_evidence: string[];
+          status: Database["public"]["Enums"]["dispute_status"];
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_note?: string | null;
+          created_at?: string;
+          evidence?: string[];
+          id?: string;
+          opened_by: string;
+          reason: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          response?: string | null;
+          response_evidence?: string[];
+          status?: Database["public"]["Enums"]["dispute_status"];
+          task_id: string;
+        };
+        Update: {
+          admin_note?: string | null;
+          created_at?: string;
+          evidence?: string[];
+          id?: string;
+          opened_by?: string;
+          reason?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          response?: string | null;
+          response_evidence?: string[];
+          status?: Database["public"]["Enums"]["dispute_status"];
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "disputes_opened_by_fkey";
+            columns: ["opened_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "disputes_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "disputes_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      identity_verifications: {
+        Row: {
+          created_at: string;
+          id: string;
+          id_back_path: string | null;
+          id_front_path: string;
+          reject_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          selfie_path: string;
+          status: Database["public"]["Enums"]["verification_status"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          id_back_path?: string | null;
+          id_front_path: string;
+          reject_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          selfie_path: string;
+          status?: Database["public"]["Enums"]["verification_status"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          id_back_path?: string | null;
+          id_front_path?: string;
+          reject_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          selfie_path?: string;
+          status?: Database["public"]["Enums"]["verification_status"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "identity_verifications_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "identity_verifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          kind: Database["public"]["Enums"]["notification_kind"];
+          push_sent_at: string | null;
+          read: boolean;
+          task_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind: Database["public"]["Enums"]["notification_kind"];
+          push_sent_at?: string | null;
+          read?: boolean;
+          task_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind?: Database["public"]["Enums"]["notification_kind"];
+          push_sent_at?: string | null;
+          read?: boolean;
+          task_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payment_methods: {
+        Row: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          account: string;
+          bank_name?: string | null;
+          branch?: string | null;
+          created_at?: string;
+          holder_name?: string | null;
+          id?: string;
+          is_default?: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified?: boolean;
+        };
+        Update: {
+          account?: string;
+          bank_name?: string | null;
+          branch?: string | null;
+          created_at?: string;
+          holder_name?: string | null;
+          id?: string;
+          is_default?: boolean;
+          kind?: Database["public"]["Enums"]["payment_method_kind"];
+          user_id?: string;
+          verified?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_methods_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      platform_earnings: {
+        Row: {
+          commission: number;
+          created_at: string;
+          gross: number;
+          id: number;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commission: number;
+          created_at?: string;
+          gross: number;
+          id?: never;
+          task_id: string;
+        };
+        Update: {
+          commission?: number;
+          created_at?: string;
+          gross?: number;
+          id?: never;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "platform_earnings_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: true;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profile_private: {
+        Row: {
+          address: string | null;
+          deleted_at: string | null;
+          email: string | null;
+          id: string;
+          is_admin: boolean;
+          is_staff: boolean;
+          phone: string | null;
+          signed_up_at: string | null;
+          suspended_at: string | null;
+          suspended_reason: string | null;
+          updated_at: string;
+          withdraw_blocked: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          deleted_at?: string | null;
+          email?: string | null;
+          id: string;
+          is_admin?: boolean;
+          is_staff?: boolean;
+          phone?: string | null;
+          signed_up_at?: string | null;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
+          updated_at?: string;
+          withdraw_blocked?: boolean;
+        };
+        Update: {
+          address?: string | null;
+          deleted_at?: string | null;
+          email?: string | null;
+          id?: string;
+          is_admin?: boolean;
+          is_staff?: boolean;
+          phone?: string | null;
+          signed_up_at?: string | null;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
+          updated_at?: string;
+          withdraw_blocked?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_private_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          completed_jobs: number;
+          created_at: string;
+          deleted: boolean;
+          full_name: string;
+          id: string;
+          photo_path: string | null;
+          rating: number | null;
+          reviews_count: number;
+          role: Database["public"]["Enums"]["user_role"];
+          updated_at: string;
+          username: string | null;
+          verified: boolean;
+          verified_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_jobs?: number;
+          created_at?: string;
+          deleted?: boolean;
+          full_name: string;
+          id: string;
+          photo_path?: string | null;
+          rating?: number | null;
+          reviews_count?: number;
+          role?: Database["public"]["Enums"]["user_role"];
+          updated_at?: string;
+          username?: string | null;
+          verified?: boolean;
+          verified_at?: string | null;
+        };
+        Update: {
+          completed_jobs?: number;
+          created_at?: string;
+          deleted?: boolean;
+          full_name?: string;
+          id?: string;
+          photo_path?: string | null;
+          rating?: number | null;
+          reviews_count?: number;
+          role?: Database["public"]["Enums"]["user_role"];
+          updated_at?: string;
+          username?: string | null;
+          verified?: boolean;
+          verified_at?: string | null;
+        };
+        Relationships: [];
+      };
+      reviews: {
+        Row: {
+          comment: string;
+          created_at: string;
+          id: string;
+          rating: number;
+          reviewee_id: string;
+          reviewer_id: string;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment?: string;
+          created_at?: string;
+          id?: string;
+          rating: number;
+          reviewee_id: string;
+          reviewer_id: string;
+          task_id: string;
+        };
+        Update: {
+          comment?: string;
+          created_at?: string;
+          id?: string;
+          rating?: number;
+          reviewee_id?: string;
+          reviewer_id?: string;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reviews_reviewee_id_fkey";
+            columns: ["reviewee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_reviewer_id_fkey";
+            columns: ["reviewer_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      support_conversations: {
+        Row: {
+          assigned_to: string | null;
+          created_at: string;
+          id: string;
+          last_message: string | null;
+          last_message_at: string;
+          staff_unread: number;
+          status: Database["public"]["Enums"]["support_status"];
+          user_id: string;
+          user_unread: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_to?: string | null;
+          created_at?: string;
+          id?: string;
+          last_message?: string | null;
+          last_message_at?: string;
+          staff_unread?: number;
+          status?: Database["public"]["Enums"]["support_status"];
+          user_id: string;
+          user_unread?: number;
+        };
+        Update: {
+          assigned_to?: string | null;
+          created_at?: string;
+          id?: string;
+          last_message?: string | null;
+          last_message_at?: string;
+          staff_unread?: number;
+          status?: Database["public"]["Enums"]["support_status"];
+          user_id?: string;
+          user_unread?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "support_conversations_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "support_conversations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      support_messages: {
+        Row: {
+          body: string;
+          conversation_id: string;
+          created_at: string;
+          from_staff: boolean;
+          id: number;
+          sender_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          conversation_id: string;
+          created_at?: string;
+          from_staff: boolean;
+          id?: never;
+          sender_id?: string | null;
+        };
+        Update: {
+          body?: string;
+          conversation_id?: string;
+          created_at?: string;
+          from_staff?: boolean;
+          id?: never;
+          sender_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "support_conversations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "support_messages_sender_id_fkey";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_bid_id?: string | null;
+          agreed_amount?: number | null;
+          area?: string | null;
+          bids_count?: number;
+          budget: number;
+          category_id: string;
+          created_at?: string;
+          description: string;
+          disputed?: boolean;
+          district: string;
+          helper_id?: string | null;
+          helper_reviewed?: boolean;
+          id?: string;
+          payment_type?: Database["public"]["Enums"]["payment_type"];
+          photos?: string[];
+          poster_id: string;
+          poster_reviewed?: boolean;
+          show_area?: boolean;
+          status?: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at?: string;
+          work_done?: boolean;
+        };
+        Update: {
+          accepted_bid_id?: string | null;
+          agreed_amount?: number | null;
+          area?: string | null;
+          bids_count?: number;
+          budget?: number;
+          category_id?: string;
+          created_at?: string;
+          description?: string;
+          disputed?: boolean;
+          district?: string;
+          helper_id?: string | null;
+          helper_reviewed?: boolean;
+          id?: string;
+          payment_type?: Database["public"]["Enums"]["payment_type"];
+          photos?: string[];
+          poster_id?: string;
+          poster_reviewed?: boolean;
+          show_area?: boolean;
+          status?: Database["public"]["Enums"]["task_status"];
+          title?: string;
+          updated_at?: string;
+          work_done?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_accepted_bid_fk";
+            columns: ["accepted_bid_id"];
+            isOneToOne: false;
+            referencedRelation: "bids";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasks_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasks_helper_id_fkey";
+            columns: ["helper_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasks_poster_id_fkey";
+            columns: ["poster_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      wallet_transactions: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["transaction_kind"];
+          note: string | null;
+          task_id: string | null;
+          task_title: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["transaction_kind"];
+          note?: string | null;
+          task_id?: string | null;
+          task_title?: string | null;
+          user_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["transaction_kind"];
+          note?: string | null;
+          task_id?: string | null;
+          task_title?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wallet_transactions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      wallets: {
+        Row: {
+          balance: number;
+          locked: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          balance?: number;
+          locked?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          balance?: number;
+          locked?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wallets_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      withdrawals: {
+        Row: {
+          account: string;
+          admin_note: string | null;
+          amount: number;
+          created_at: string;
+          id: string;
+          method: Database["public"]["Enums"]["payout_method"];
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: Database["public"]["Enums"]["withdrawal_status"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account: string;
+          admin_note?: string | null;
+          amount: number;
+          created_at?: string;
+          id?: string;
+          method: Database["public"]["Enums"]["payout_method"];
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: Database["public"]["Enums"]["withdrawal_status"];
+          user_id: string;
+        };
+        Update: {
+          account?: string;
+          admin_note?: string | null;
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          method?: Database["public"]["Enums"]["payout_method"];
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: Database["public"]["Enums"]["withdrawal_status"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "withdrawals_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "withdrawals_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
-    Views: Record<string, never>;
+    Views: {
+      [_ in never]: never;
+    };
     Functions: {
-      cancel_task: { Args: { p_task_id: string }; Returns: undefined };
-      accept_task_bid: { Args: { p_bid_id: string }; Returns: string };
-      mark_task_work_done: { Args: { p_task_id: string }; Returns: undefined };
-      release_task_escrow: { Args: { p_task_id: string }; Returns: undefined };
-      start_task_work: { Args: { p_task_id: string }; Returns: undefined };
-      review_task: { Args: { p_task_id: string; p_rating: number; p_comment?: string }; Returns: undefined };
-      set_default_payment_method: { Args: { p_payment_method_id: string }; Returns: undefined };
+      _can_view_evidence: { Args: { p_path: string }; Returns: boolean };
+      _delete_account: { Args: { p_user: string }; Returns: undefined };
+      _fail: { Args: { code: string }; Returns: undefined };
+      _has_bid_on: { Args: { p_task_id: string }; Returns: boolean };
+      _has_contact_info: { Args: { t: string }; Returns: boolean };
+      _me: { Args: Record<PropertyKey, never>; Returns: string };
+      _notify: {
+        Args: {
+          p_data: Json;
+          p_kind: Database["public"]["Enums"]["notification_kind"];
+          p_task?: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      _record: {
+        Args: {
+          p_amount: number;
+          p_kind: Database["public"]["Enums"]["transaction_kind"];
+          p_note?: string;
+          p_task?: string;
+          p_title?: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      _require_admin: { Args: Record<PropertyKey, never>; Returns: string };
+      accept_bid: {
+        Args: { p_bid_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      add_bkash: {
+        Args: { p_code: string; p_phone: string };
+        Returns: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_methods";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      add_payment_method: {
+        Args: {
+          p_account: string;
+          p_bank_name?: string;
+          p_branch?: string;
+          p_holder_name?: string;
+          p_kind: Database["public"]["Enums"]["payment_method_kind"];
+        };
+        Returns: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_methods";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_block_withdrawals: {
+        Args: { p_blocked: boolean; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_cancel_task: {
+        Args: { p_reason?: string; p_task_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_complete_withdrawal: {
+        Args: { p_id: string; p_reference?: string };
+        Returns: {
+          account: string;
+          admin_note: string | null;
+          amount: number;
+          created_at: string;
+          id: string;
+          method: Database["public"]["Enums"]["payout_method"];
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: Database["public"]["Enums"]["withdrawal_status"];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "withdrawals";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_decide_withdrawal: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string };
+        Returns: {
+          account: string;
+          admin_note: string | null;
+          amount: number;
+          created_at: string;
+          id: string;
+          method: Database["public"]["Enums"]["payout_method"];
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: Database["public"]["Enums"]["withdrawal_status"];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "withdrawals";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
+      admin_set_roles: {
+        Args: { p_is_admin: boolean; p_is_staff: boolean; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_suspend_user: {
+        Args: { p_reason?: string; p_suspend: boolean; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_verify_payment_method: {
+        Args: { p_id: string; p_verified: boolean };
+        Returns: undefined;
+      };
+      cancel_task: {
+        Args: { p_task_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      check_sign_up: { Args: { p_phone: string; p_username?: string }; Returns: Json };
+      claim_sms: {
+        Args: { p_id: number };
+        Returns: {
+          otp: string;
+          phone: string;
+        }[];
+      };
+      complete_sign_up: {
+        Args: {
+          p_full_name: string;
+          p_role: Database["public"]["Enums"]["user_role"];
+          p_username?: string;
+        };
+        Returns: {
+          completed_jobs: number;
+          created_at: string;
+          deleted: boolean;
+          full_name: string;
+          id: string;
+          photo_path: string | null;
+          rating: number | null;
+          reviews_count: number;
+          role: Database["public"]["Enums"]["user_role"];
+          updated_at: string;
+          username: string | null;
+          verified: boolean;
+          verified_at: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "profiles";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      dev_top_up: {
+        Args: { p_amount: number };
+        Returns: {
+          balance: number;
+          locked: number;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "wallets";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      finish_sms: { Args: { p_error?: string; p_id: number; p_ok: boolean }; Returns: undefined };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_suspended: { Args: Record<PropertyKey, never>; Returns: boolean };
+      mark_all_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined };
+      mark_done: {
+        Args: { p_task_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mark_support_read: { Args: { p_conversation_id?: string }; Returns: undefined };
+      open_dispute: {
+        Args: { p_evidence?: string[]; p_reason: string; p_task_id: string };
+        Returns: {
+          admin_note: string | null;
+          created_at: string;
+          evidence: string[];
+          id: string;
+          opened_by: string;
+          reason: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          response: string | null;
+          response_evidence: string[];
+          status: Database["public"]["Enums"]["dispute_status"];
+          task_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "disputes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      phone_for_username: { Args: { p_username: string }; Returns: Json };
+      place_bid: {
+        Args: { p_amount: number; p_delivery_hours: number; p_message?: string; p_task_id: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          delivery_hours: number;
+          helper_id: string;
+          id: string;
+          message: string;
+          status: Database["public"]["Enums"]["bid_status"];
+          task_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "bids";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_username_failure: { Args: { p_username: string }; Returns: undefined };
+      register_device: { Args: { p_platform?: string; p_token: string }; Returns: undefined };
+      release_payment: {
+        Args: { p_task_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      remove_payment_method: { Args: { p_method_id: string }; Returns: undefined };
+      reply_support: {
+        Args: { p_body: string; p_conversation_id: string };
+        Returns: {
+          body: string;
+          conversation_id: string;
+          created_at: string;
+          from_staff: boolean;
+          id: number;
+          sender_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "support_messages";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      request_bkash_code: { Args: { p_phone: string }; Returns: undefined };
+      request_withdrawal: {
+        Args: {
+          p_account: string;
+          p_amount: number;
+          p_method: Database["public"]["Enums"]["payout_method"];
+        };
+        Returns: {
+          account: string;
+          admin_note: string | null;
+          amount: number;
+          created_at: string;
+          id: string;
+          method: Database["public"]["Enums"]["payout_method"];
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: Database["public"]["Enums"]["withdrawal_status"];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "withdrawals";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      resolve_dispute: {
+        Args: {
+          p_decision: Database["public"]["Enums"]["dispute_status"];
+          p_dispute_id: string;
+          p_note?: string;
+        };
+        Returns: {
+          admin_note: string | null;
+          created_at: string;
+          evidence: string[];
+          id: string;
+          opened_by: string;
+          reason: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          response: string | null;
+          response_evidence: string[];
+          status: Database["public"]["Enums"]["dispute_status"];
+          task_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "disputes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      respond_dispute: {
+        Args: { p_dispute_id: string; p_evidence?: string[]; p_response: string };
+        Returns: {
+          admin_note: string | null;
+          created_at: string;
+          evidence: string[];
+          id: string;
+          opened_by: string;
+          reason: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          response: string | null;
+          response_evidence: string[];
+          status: Database["public"]["Enums"]["dispute_status"];
+          task_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "disputes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      review_identity_verification: {
+        Args: { p_approve: boolean; p_id: string; p_reason?: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          id_back_path: string | null;
+          id_front_path: string;
+          reject_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          selfie_path: string;
+          status: Database["public"]["Enums"]["verification_status"];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "identity_verifications";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      send_support_message: {
+        Args: { p_body: string };
+        Returns: {
+          body: string;
+          conversation_id: string;
+          created_at: string;
+          from_staff: boolean;
+          id: number;
+          sender_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "support_messages";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_default_payment_method: { Args: { p_method_id: string }; Returns: undefined };
+      start_work: {
+        Args: { p_task_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      submit_identity_verification: {
+        Args: { p_id_back_path?: string; p_id_front_path: string; p_selfie_path: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          id_back_path: string | null;
+          id_front_path: string;
+          reject_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          selfie_path: string;
+          status: Database["public"]["Enums"]["verification_status"];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "identity_verifications";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      submit_review: {
+        Args: { p_comment?: string; p_rating: number; p_task_id: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      test_otp: { Args: { p_phone: string }; Returns: string };
+      unregister_device: { Args: { p_token: string }; Returns: undefined };
+      update_bid: {
+        Args: { p_amount: number; p_bid_id: string; p_delivery_hours: number; p_message?: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          delivery_hours: number;
+          helper_id: string;
+          id: string;
+          message: string;
+          status: Database["public"]["Enums"]["bid_status"];
+          task_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "bids";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      update_support_conversation: {
+        Args: {
+          p_assigned_to?: string;
+          p_conversation_id: string;
+          p_status: Database["public"]["Enums"]["support_status"];
+        };
+        Returns: {
+          assigned_to: string | null;
+          created_at: string;
+          id: string;
+          last_message: string | null;
+          last_message_at: string;
+          staff_unread: number;
+          status: Database["public"]["Enums"]["support_status"];
+          user_id: string;
+          user_unread: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "support_conversations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      user_stats: {
+        Args: { p_user_id: string };
+        Returns: {
+          rating: number;
+          reviews: number;
+          tasks_done: number;
+        }[];
+      };
+      withdraw_bid: { Args: { p_bid_id: string }; Returns: undefined };
     };
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
+    Enums: {
+      bid_status: "pending" | "accepted" | "rejected" | "withdrawn";
+      dispute_status: "open" | "refund_poster" | "pay_helper" | "dismissed";
+      notification_kind:
+        | "new_bid"
+        | "bid_accepted"
+        | "payment_released"
+        | "top_up"
+        | "work_done"
+        | "welcome"
+        | "dispute_opened"
+        | "dispute_resolved"
+        | "support_reply"
+        | "identity_reviewed";
+      payment_method_kind: "bkash" | "bank";
+      payment_type: "wallet" | "cash";
+      payout_method: "bkash" | "nagad" | "rocket" | "card" | "bank";
+      support_status: "open" | "closed";
+      task_status: "open" | "assigned" | "in_progress" | "completed" | "cancelled";
+      transaction_kind:
+        | "top_up"
+        | "escrow_hold"
+        | "escrow_release"
+        | "earning"
+        | "withdrawal"
+        | "refund";
+      user_role: "helper" | "seeker" | "both";
+      verification_status: "pending" | "approved" | "rejected";
+      withdrawal_status: "pending" | "approved" | "rejected" | "completed";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 };
 
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      bid_status: ["pending", "accepted", "rejected", "withdrawn"],
+      dispute_status: ["open", "refund_poster", "pay_helper", "dismissed"],
+      notification_kind: [
+        "new_bid",
+        "bid_accepted",
+        "payment_released",
+        "top_up",
+        "work_done",
+        "welcome",
+        "dispute_opened",
+        "dispute_resolved",
+        "support_reply",
+        "identity_reviewed",
+      ],
+      payment_method_kind: ["bkash", "bank"],
+      payment_type: ["wallet", "cash"],
+      payout_method: ["bkash", "nagad", "rocket", "card", "bank"],
+      support_status: ["open", "closed"],
+      task_status: ["open", "assigned", "in_progress", "completed", "cancelled"],
+      transaction_kind: [
+        "top_up",
+        "escrow_hold",
+        "escrow_release",
+        "earning",
+        "withdrawal",
+        "refund",
+      ],
+      user_role: ["helper", "seeker", "both"],
+      verification_status: ["pending", "approved", "rejected"],
+      withdrawal_status: ["pending", "approved", "rejected", "completed"],
+    },
+  },
+} as const;

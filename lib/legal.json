@@ -1,0 +1,740 @@
+{
+ "version": "2026-09-18",
+ "contact": {
+  "email": "bdhelperbhai@gmail.com",
+  "phone": "+880 1350-556824",
+  "address": "376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong",
+  "tradeLicense": "TRADICHTG/028086/2025"
+ },
+ "documents": {
+  "about": {
+   "slug": "about",
+   "title": {
+    "en": "About HelperBhai",
+    "bn": "হেল্পারভাই সম্পর্কে"
+   },
+   "intro": {
+    "en": "HelperBhai is a Bangladesh task marketplace connecting people who need work done (Posters) with people offering their time and skills (Helpers).",
+    "bn": "হেল্পারভাই বাংলাদেশের একটি টাস্ক মার্কেটপ্লেস, যা কাজ করাতে চান এমন ব্যক্তি (পোস্টার) এবং সময় ও দক্ষতা দিয়ে কাজ করতে চান এমন ব্যক্তি (হেল্পার)-কে সংযুক্ত করে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Business information",
+      "bn": "ব্যবসার তথ্য"
+     },
+     "bullets": [
+      {
+       "en": "Trade licence: TRADICHTG/028086/2025",
+       "bn": "ট্রেড লাইসেন্স: TRADICHTG/028086/2025"
+      },
+      {
+       "en": "Office: 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong",
+       "bn": "অফিস: 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong"
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "How it works",
+      "bn": "এটি যেভাবে কাজ করে"
+     },
+     "body": {
+      "en": "A Poster describes a task, location and budget. Helpers can review it and submit bids. The Poster compares the bids, communicates through the platform and chooses a Helper. The agreed task is then completed and both sides may review their experience.",
+      "bn": "পোস্টার কাজ, স্থান ও বাজেটের বিবরণ দেন। হেল্পাররা তা দেখে বিড দিতে পারেন। পোস্টার বিড তুলনা করেন, প্ল্যাটফর্মে যোগাযোগ করেন এবং একজন হেল্পার বেছে নেন। এরপর সম্মত কাজ সম্পন্ন হয় এবং উভয় পক্ষ অভিজ্ঞতা সম্পর্কে রিভিউ দিতে পারেন।"
+     }
+    },
+    {
+     "title": {
+      "en": "Our purpose",
+      "bn": "আমাদের উদ্দেশ্য"
+     },
+     "body": {
+      "en": "We aim to make finding local help simpler and more transparent while helping skilled people discover earning opportunities. HelperBhai facilitates connections; Helpers are independent users and are not our employees.",
+      "bn": "আমরা স্থানীয় সহায়তা খোঁজা সহজ ও স্বচ্ছ করতে এবং দক্ষ ব্যক্তিদের আয়ের সুযোগ খুঁজতে সহায়তা করতে চাই। হেল্পারভাই সংযোগের সুবিধা দেয়; হেল্পাররা স্বাধীন ব্যবহারকারী, আমাদের কর্মচারী নন।"
+     }
+    }
+   ]
+  },
+  "terms": {
+   "slug": "terms",
+   "title": {
+    "en": "Terms & Conditions",
+    "bn": "শর্তাবলী"
+   },
+   "intro": {
+    "en": "These Terms govern access to and use of the HelperBhai website, app and related services. By registering, accessing or using the platform, you agree to them. If you do not agree, do not use the platform.",
+    "bn": "এই শর্তাবলী হেল্পারভাই ওয়েবসাইট, অ্যাপ ও সংশ্লিষ্ট সেবা ব্যবহার নিয়ন্ত্রণ করে। নিবন্ধন, প্রবেশ বা ব্যবহার করলে আপনি এগুলোতে সম্মত হন। সম্মত না হলে প্ল্যাটফর্ম ব্যবহার করবেন না।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "1. Marketplace role",
+      "bn": "১. মার্কেটপ্লেসের ভূমিকা"
+     },
+     "body": {
+      "en": "HelperBhai provides technology for Posters to publish tasks and for Helpers to bid, communicate and agree task terms. Unless expressly stated, HelperBhai does not perform or supervise tasks, employ Helpers, or become a party to the service agreement between users.",
+      "bn": "হেল্পারভাই পোস্টারকে কাজ প্রকাশ এবং হেল্পারকে বিড, যোগাযোগ ও কাজের শর্তে সম্মত হওয়ার প্রযুক্তি দেয়। স্পষ্টভাবে অন্যথা বলা না হলে হেল্পারভাই কাজ করে বা তদারক করে না, হেল্পারকে নিয়োগ দেয় না এবং ব্যবহারকারীদের সেবা চুক্তির পক্ষ নয়।"
+     }
+    },
+    {
+     "title": {
+      "en": "2. Eligibility and accounts",
+      "bn": "২. যোগ্যতা ও অ্যাকাউন্ট"
+     },
+     "bullets": [
+      {
+       "en": "Provide accurate information that belongs to you and keep it current.",
+       "bn": "নিজের সঠিক তথ্য দিন এবং তা হালনাগাদ রাখুন।"
+      },
+      {
+       "en": "Keep login credentials confidential and notify support promptly if the account may be compromised.",
+       "bn": "লগইন তথ্য গোপন রাখুন এবং অ্যাকাউন্ট ঝুঁকিতে পড়লে দ্রুত সাপোর্টকে জানান।"
+      },
+      {
+       "en": "You are responsible for activity through your account and must use the platform lawfully.",
+       "bn": "আপনার অ্যাকাউন্টের কার্যকলাপের দায় আপনার এবং প্ল্যাটফর্ম আইনসম্মতভাবে ব্যবহার করতে হবে।"
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "3. Tasks, bids and agreed delivery",
+      "bn": "৩. কাজ, বিড ও সম্মত ডেলিভারি"
+     },
+     "body": {
+      "en": "Posters must describe tasks honestly, including location, scope and relevant risks. Helpers must bid only when reasonably able and qualified to perform the task. Each bid states its task-specific completion time in hours; this exact timeframe is shown before acceptance and starts when the bid is accepted. Users must promptly report delays through support or the dispute process.",
+      "bn": "পোস্টারকে স্থান, পরিধি ও প্রাসঙ্গিক ঝুঁকিসহ কাজ সঠিকভাবে বর্ণনা করতে হবে। হেল্পার যুক্তিসঙ্গতভাবে সক্ষম ও যোগ্য হলেই বিড দেবেন। প্রতিটি বিডে কাজটির নির্দিষ্ট সমাপ্তির সময় ঘণ্টায় উল্লেখ থাকে; গ্রহণের আগে এই সময় দেখানো হয় এবং বিড গ্রহণের পর থেকে গণনা শুরু হয়। বিলম্ব হলে দ্রুত সাপোর্ট বা বিরোধ প্রক্রিয়ায় জানাতে হবে।"
+     }
+    },
+    {
+     "title": {
+      "en": "4. User responsibilities and safety",
+      "bn": "৪. ব্যবহারকারীর দায়িত্ব ও নিরাপত্তা"
+     },
+     "bullets": [
+      {
+       "en": "Users arrange tasks with each other and should verify identity, skills, licences, equipment and the work environment as appropriate.",
+       "bn": "ব্যবহারকারীরা পরস্পরের সঙ্গে কাজের ব্যবস্থা করেন এবং প্রযোজ্য ক্ষেত্রে পরিচয়, দক্ষতা, লাইসেন্স, সরঞ্জাম ও কাজের পরিবেশ যাচাই করবেন।"
+      },
+      {
+       "en": "Treat people and property respectfully, communicate clearly and follow applicable law.",
+       "bn": "মানুষ ও সম্পত্তির প্রতি সম্মান দেখান, স্পষ্টভাবে যোগাযোগ করুন এবং প্রযোজ্য আইন মানুন।"
+      },
+      {
+       "en": "Do not post or perform illegal, dangerous, fraudulent, exploitative or harmful tasks.",
+       "bn": "অবৈধ, বিপজ্জনক, প্রতারণামূলক, শোষণমূলক বা ক্ষতিকর কাজ পোস্ট বা সম্পাদন করবেন না।"
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "5. Payments, fees and withdrawals",
+      "bn": "৫. পেমেন্ট, ফি ও উত্তোলন"
+     },
+     "body": {
+      "en": "Enabled checkout methods, including ShurjoPay where displayed, are processed by third parties under their terms. Applicable prices, platform fees or commission are shown where relevant. Payment availability and bank/provider processing times are not guaranteed. A payment is held or released only when the relevant task and transaction status in the app says so; funds are not automatically held merely because a task exists. Available Helper balances may be withdrawn using offered methods, subject to verification, provider fees and processing requirements.",
+      "bn": "প্রদর্শিত হলে শুর্জোপেসহ সক্রিয় চেকআউট পদ্ধতি তৃতীয় পক্ষ তাদের শর্তে প্রক্রিয়া করে। প্রযোজ্য মূল্য, প্ল্যাটফর্ম ফি বা কমিশন প্রাসঙ্গিক স্থানে দেখানো হয়। পেমেন্টের প্রাপ্যতা বা ব্যাংক/প্রদানকারীর সময় নিশ্চিত নয়। অ্যাপে সংশ্লিষ্ট কাজ ও লেনদেনের স্ট্যাটাসে দেখানো হলেই অর্থ ধরে রাখা বা ছাড়া হয়; শুধু কাজ তৈরি হলেই অর্থ স্বয়ংক্রিয়ভাবে ধরে রাখা হয় না। হেল্পারের উপলভ্য ব্যালেন্স প্রদত্ত পদ্ধতিতে যাচাই, প্রদানকারী ফি ও প্রক্রিয়াকরণের শর্তসাপেক্ষে উত্তোলন করা যায়।"
+     }
+    },
+    {
+     "title": {
+      "en": "6. Cancellation, disputes and refunds",
+      "bn": "৬. বাতিল, বিরোধ ও রিফান্ড"
+     },
+     "body": {
+      "en": "Tell the other party promptly if cancellation is needed. Refund eligibility depends on payment status, work performed, the reason for cancellation and available evidence. Users should first communicate in good faith, then contact support if unresolved. HelperBhai may review platform records and evidence but does not guarantee a particular outcome. The Refund & Cancellation Policy forms part of these Terms.",
+      "bn": "বাতিলের প্রয়োজন হলে অপর পক্ষকে দ্রুত জানান। রিফান্ডের যোগ্যতা পেমেন্টের অবস্থা, সম্পন্ন কাজ, বাতিলের কারণ ও প্রমাণের ওপর নির্ভর করে। প্রথমে সদিচ্ছায় যোগাযোগ করুন, সমাধান না হলে সাপোর্টে জানান। হেল্পারভাই প্ল্যাটফর্ম রেকর্ড ও প্রমাণ পর্যালোচনা করতে পারে, তবে নির্দিষ্ট ফল নিশ্চিত করে না। রিফান্ড ও বাতিল নীতি এই শর্তের অংশ।"
+     }
+    },
+    {
+     "title": {
+      "en": "7. Fraud and payment verification",
+      "bn": "৭. জালিয়াতি ও পেমেন্ট যাচাই"
+     },
+     "body": {
+      "en": "ShurjoMukhi Limited (shurjoPay) detects suspicious transactions and may hold payment pending verification, notifying the merchant to provide evidence. Its verification may require photo identity (such as a passport or driving licence) and a masked copy of the transacted card showing only the first six and last four digits. Insufficient documents may result in reversal to the cardholder without further notice under provider policy. Send such evidence only through a provider-approved secure channel, with all other card digits concealed. Never send a full card number, PIN, CVV or OTP in app chat or ordinary email.",
+      "bn": "ShurjoMukhi Limited (shurjoPay) সন্দেহজনক লেনদেন শনাক্ত করে যাচাই পর্যন্ত পেমেন্ট ধরে রাখতে এবং মার্চেন্টকে প্রমাণ দিতে জানাতে পারে। যাচাইয়ে ছবিযুক্ত পরিচয়পত্র (যেমন পাসপোর্ট বা ড্রাইভিং লাইসেন্স) ও ব্যবহৃত কার্ডের শুধু প্রথম ছয় ও শেষ চার সংখ্যা দৃশ্যমান এমন মাস্ক করা কপি লাগতে পারে। পর্যাপ্ত নথি না দিলে প্রদানকারীর নীতি অনুযায়ী আর নোটিশ ছাড়াই অর্থ কার্ডধারীকে ফেরত দেওয়া হতে পারে। অন্য সব কার্ড সংখ্যা ঢেকে কেবল প্রদানকারী-অনুমোদিত নিরাপদ চ্যানেলে প্রমাণ দিন। অ্যাপ চ্যাট বা সাধারণ ইমেইলে কখনো পূর্ণ কার্ড নম্বর, পিন, CVV বা OTP পাঠাবেন না।"
+     }
+    },
+    {
+     "title": {
+      "en": "8. Content, reviews and communications",
+      "bn": "৮. কনটেন্ট, রিভিউ ও যোগাযোগ"
+     },
+     "body": {
+      "en": "You retain responsibility for task descriptions, photos, messages and reviews you submit and confirm you have the right to submit them. Content must be genuine, relevant and lawful. Do not harass, threaten, spam, manipulate ratings, misuse personal data or evade platform safeguards. HelperBhai may remove violating content.",
+      "bn": "আপনার দেওয়া কাজের বিবরণ, ছবি, বার্তা ও রিভিউয়ের দায় আপনার এবং সেগুলো দেওয়ার অধিকার আপনার আছে বলে নিশ্চিত করেন। কনটেন্ট সত্য, প্রাসঙ্গিক ও আইনসম্মত হতে হবে। হয়রানি, হুমকি, স্প্যাম, রেটিং কারসাজি, ব্যক্তিগত তথ্যের অপব্যবহার বা প্ল্যাটফর্ম সুরক্ষা এড়ানো যাবে না। লঙ্ঘনকারী কনটেন্ট হেল্পারভাই সরাতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "9. Suspension and termination",
+      "bn": "৯. স্থগিত ও সমাপ্তি"
+     },
+     "body": {
+      "en": "We may restrict features, remove content, pause tasks, or suspend or terminate accounts where we reasonably suspect fraud, illegality, safety risk, false information, abuse, payment manipulation or a breach of these Terms. Where appropriate, verification or an explanation may be requested.",
+      "bn": "প্রতারণা, বেআইনি কাজ, নিরাপত্তা ঝুঁকি, মিথ্যা তথ্য, অপব্যবহার, পেমেন্ট কারসাজি বা শর্তভঙ্গ যুক্তিসঙ্গতভাবে সন্দেহ হলে আমরা ফিচার সীমিত, কনটেন্ট অপসারণ, কাজ স্থগিত বা অ্যাকাউন্ট স্থগিত/বন্ধ করতে পারি। উপযুক্ত ক্ষেত্রে যাচাই বা ব্যাখ্যা চাওয়া হতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "10. Disclaimers and liability",
+      "bn": "১০. দায় অস্বীকার ও সীমা"
+     },
+     "body": {
+      "en": "The platform and third-party services may be interrupted or contain errors. HelperBhai does not guarantee a user's identity, qualifications, conduct, task quality, completion, safety or outcome. To the extent permitted by law, HelperBhai is not liable for indirect loss or for user-to-user arrangements outside its reasonable control. Nothing in these Terms excludes liability or consumer rights that applicable law does not permit us to exclude.",
+      "bn": "প্ল্যাটফর্ম ও তৃতীয় পক্ষের সেবায় বিঘ্ন বা ত্রুটি হতে পারে। হেল্পারভাই কোনো ব্যবহারকারীর পরিচয়, যোগ্যতা, আচরণ, কাজের মান, সমাপ্তি, নিরাপত্তা বা ফল নিশ্চিত করে না। আইনে অনুমোদিত সীমায়, পরোক্ষ ক্ষতি বা যুক্তিসঙ্গত নিয়ন্ত্রণের বাইরে ব্যবহারকারীদের ব্যবস্থার জন্য হেল্পারভাই দায়ী নয়। প্রযোজ্য আইন যে দায় বা ভোক্তা অধিকার বাদ দিতে দেয় না, এই শর্ত তা বাদ দেয় না।"
+     }
+    },
+    {
+     "title": {
+      "en": "11. Intellectual property and third parties",
+      "bn": "১১. মেধাস্বত্ব ও তৃতীয় পক্ষ"
+     },
+     "body": {
+      "en": "HelperBhai branding, software and platform materials are owned by or licensed to HelperBhai and may not be commercially copied without permission. Payment, cloud, messaging, analytics and other providers may apply their own terms and policies.",
+      "bn": "হেল্পারভাই ব্র্যান্ডিং, সফটওয়্যার ও প্ল্যাটফর্ম উপকরণ হেল্পারভাইয়ের মালিকানাধীন বা লাইসেন্সপ্রাপ্ত এবং অনুমতি ছাড়া বাণিজ্যিকভাবে নকল করা যাবে না। পেমেন্ট, ক্লাউড, মেসেজিং, অ্যানালিটিক্স ও অন্যান্য প্রদানকারীর নিজস্ব শর্ত ও নীতি প্রযোজ্য হতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "12. Changes, law and contact",
+      "bn": "১২. পরিবর্তন, আইন ও যোগাযোগ"
+     },
+     "body": {
+      "en": "We may update these Terms and communicate material changes through the platform where appropriate. Continued use after an update means acceptance of the revised Terms. Applicable Bangladesh law and competent courts govern, subject to mandatory rights. Questions: bdhelperbhai@gmail.com, +880 1350-556824, 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong.",
+      "bn": "আমরা এই শর্ত হালনাগাদ করতে পারি এবং উপযুক্ত ক্ষেত্রে প্ল্যাটফর্মে গুরুত্বপূর্ণ পরিবর্তন জানাব। হালনাগাদের পর ব্যবহার চালিয়ে গেলে সংশোধিত শর্তে সম্মতি বোঝায়। বাধ্যতামূলক অধিকার সাপেক্ষে বাংলাদেশের প্রযোজ্য আইন ও এখতিয়ারসম্পন্ন আদালত প্রযোজ্য। প্রশ্ন: bdhelperbhai@gmail.com, +880 1350-556824, 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong।"
+     }
+    }
+   ],
+   "notice": {
+    "en": "HelperBhai facilitates a marketplace; it does not guarantee tasks or users. Mandatory legal and consumer rights remain unaffected.",
+    "bn": "হেল্পারভাই একটি মার্কেটপ্লেসের সুবিধা দেয়; কাজ বা ব্যবহারকারীর নিশ্চয়তা দেয় না। বাধ্যতামূলক আইনি ও ভোক্তা অধিকার অক্ষুণ্ণ থাকে।"
+   }
+  },
+  "privacy": {
+   "slug": "privacy",
+   "title": {
+    "en": "Privacy Policy",
+    "bn": "গোপনীয়তা নীতি"
+   },
+   "intro": {
+    "en": "This policy explains how HelperBhai collects, uses, shares, stores and protects information when you visit or use the marketplace.",
+    "bn": "আপনি মার্কেটপ্লেস ভিজিট বা ব্যবহার করলে হেল্পারভাই কীভাবে তথ্য সংগ্রহ, ব্যবহার, শেয়ার, সংরক্ষণ ও সুরক্ষা করে তা এই নীতিতে ব্যাখ্যা করা হয়েছে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "1. Information collected",
+      "bn": "১. সংগৃহীত তথ্য"
+     },
+     "bullets": [
+      {
+       "en": "Account and profile details such as name, phone number, password credentials, district, area, profile image and user role.",
+       "bn": "নাম, ফোন নম্বর, পাসওয়ার্ড ক্রেডেনশিয়াল, জেলা, এলাকা, প্রোফাইল ছবি ও ব্যবহারকারীর ভূমিকার মতো অ্যাকাউন্ট ও প্রোফাইল তথ্য।"
+      },
+      {
+       "en": "Optional identity-verification information, including National ID details or images when you choose or are asked to verify.",
+       "bn": "আপনি যাচাই বেছে নিলে বা যাচাই চাওয়া হলে জাতীয় পরিচয়পত্রের তথ্য বা ছবিসহ ঐচ্ছিক পরিচয়-যাচাই তথ্য।"
+      },
+      {
+       "en": "Task descriptions, locations, images, bids, agreed delivery time, messages, calls, reviews, disputes and support communications.",
+       "bn": "কাজের বিবরণ, স্থান, ছবি, বিড, সম্মত ডেলিভারি সময়, বার্তা, কল, রিভিউ, বিরোধ ও সাপোর্ট যোগাযোগ।"
+      },
+      {
+       "en": "Payment and wallet records such as amounts, transaction references, status and withdrawal details. Card credentials are handled by the payment provider, not requested in app chat.",
+       "bn": "পরিমাণ, লেনদেন রেফারেন্স, অবস্থা ও উত্তোলনের তথ্যের মতো পেমেন্ট ও ওয়ালেট রেকর্ড। কার্ড ক্রেডেনশিয়াল পেমেন্ট প্রদানকারী পরিচালনা করে; অ্যাপ চ্যাটে চাওয়া হয় না।"
+      },
+      {
+       "en": "Device, log, security and usage information, including IP address and app interactions where available.",
+       "bn": "প্রাপ্য ক্ষেত্রে IP ঠিকানা ও অ্যাপ ব্যবহারের তথ্যসহ ডিভাইস, লগ, নিরাপত্তা ও ব্যবহার তথ্য।"
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "2. How information is used",
+      "bn": "২. তথ্য যেভাবে ব্যবহার হয়"
+     },
+     "body": {
+      "en": "We use information to create and secure accounts; show relevant tasks; enable bids, messaging, calls and reviews; process and reconcile payments; provide support; investigate disputes, fraud and safety incidents; send service notifications; enforce policies; meet legal duties; and understand and improve platform performance.",
+      "bn": "অ্যাকাউন্ট তৈরি ও সুরক্ষা; প্রাসঙ্গিক কাজ দেখানো; বিড, বার্তা, কল ও রিভিউ চালু রাখা; পেমেন্ট প্রক্রিয়া ও মিলানো; সাপোর্ট; বিরোধ, জালিয়াতি ও নিরাপত্তা ঘটনা তদন্ত; সেবা বিজ্ঞপ্তি; নীতি প্রয়োগ; আইনি দায়িত্ব পালন; এবং প্ল্যাটফর্মের কার্যকারিতা বোঝা ও উন্নত করতে তথ্য ব্যবহার করি।"
+     }
+    },
+    {
+     "title": {
+      "en": "3. Visibility and sharing",
+      "bn": "৩. দৃশ্যমানতা ও শেয়ারিং"
+     },
+     "body": {
+      "en": "Information needed to arrange a task—such as display name, profile information, ratings, task or bid details—may be visible to relevant users. We may share necessary data with payment gateways such as ShurjoPay, banks, hosting/cloud, messaging/OTP, communications, analytics and support providers; with advisers; during a lawful business transfer; or with authorities when legally required. Providers process data under their own terms. We do not sell personal information.",
+      "bn": "কাজের ব্যবস্থা করতে প্রয়োজনীয় তথ্য—যেমন প্রদর্শিত নাম, প্রোফাইল তথ্য, রেটিং, কাজ বা বিডের বিবরণ—সংশ্লিষ্ট ব্যবহারকারীরা দেখতে পারেন। প্রয়োজনীয় তথ্য শুর্জোপের মতো পেমেন্ট গেটওয়ে, ব্যাংক, হোস্টিং/ক্লাউড, মেসেজিং/OTP, যোগাযোগ, অ্যানালিটিক্স ও সাপোর্ট প্রদানকারী; উপদেষ্টা; বৈধ ব্যবসা হস্তান্তর; বা আইনে প্রয়োজন হলে কর্তৃপক্ষের সঙ্গে শেয়ার হতে পারে। প্রদানকারীরা তাদের শর্তে তথ্য প্রক্রিয়া করে। আমরা ব্যক্তিগত তথ্য বিক্রি করি না।"
+     }
+    },
+    {
+     "title": {
+      "en": "4. Payment-data safety",
+      "bn": "৪. পেমেন্ট তথ্যের নিরাপত্তা"
+     },
+     "body": {
+      "en": "Use only the payment provider's approved secure page or channel for identity or masked-card verification. Never send a full card number, PIN, CVV or OTP to HelperBhai or another user through app chat, ordinary email or phone messages.",
+      "bn": "পরিচয় বা মাস্ক করা কার্ড যাচাইয়ের জন্য কেবল পেমেন্ট প্রদানকারীর অনুমোদিত নিরাপদ পেজ বা চ্যানেল ব্যবহার করুন। অ্যাপ চ্যাট, সাধারণ ইমেইল বা ফোন বার্তায় হেল্পারভাই বা অন্য ব্যবহারকারীকে কখনো পূর্ণ কার্ড নম্বর, পিন, CVV বা OTP পাঠাবেন না।"
+     }
+    },
+    {
+     "title": {
+      "en": "5. Retention",
+      "bn": "৫. সংরক্ষণ"
+     },
+     "body": {
+      "en": "We retain information for as long as reasonably needed to provide the service, keep transaction and dispute records, prevent fraud, enforce agreements and satisfy accounting or legal obligations. Retention periods vary by data type and applicable requirements. Data may be deleted or de-identified when no longer needed, unless preservation is legally required.",
+      "bn": "সেবা প্রদান, লেনদেন ও বিরোধের রেকর্ড রাখা, জালিয়াতি রোধ, চুক্তি কার্যকর এবং হিসাব বা আইনি বাধ্যবাধকতা পূরণে যুক্তিসঙ্গতভাবে যতদিন প্রয়োজন তথ্য রাখি। তথ্যের ধরন ও প্রযোজ্য শর্ত অনুযায়ী সময় ভিন্ন হয়। আর প্রয়োজন না হলে তথ্য মুছে ফেলা বা পরিচয়হীন করা হতে পারে, যদি আইনত সংরক্ষণ জরুরি না হয়।"
+     }
+    },
+    {
+     "title": {
+      "en": "6. Security",
+      "bn": "৬. নিরাপত্তা"
+     },
+     "body": {
+      "en": "We use reasonable technical and organisational measures such as access controls and protected credential storage. No internet or storage system is completely secure. Keep your password and OTP private, use official channels and report suspected account misuse promptly.",
+      "bn": "অ্যাক্সেস নিয়ন্ত্রণ ও সুরক্ষিত ক্রেডেনশিয়াল সংরক্ষণের মতো যুক্তিসঙ্গত প্রযুক্তিগত ও সাংগঠনিক ব্যবস্থা ব্যবহার করি। কোনো ইন্টারনেট বা সংরক্ষণ ব্যবস্থা সম্পূর্ণ নিরাপদ নয়। পাসওয়ার্ড ও OTP গোপন রাখুন, অফিসিয়াল চ্যানেল ব্যবহার করুন এবং সন্দেহজনক অপব্যবহার দ্রুত জানান।"
+     }
+    },
+    {
+     "title": {
+      "en": "7. Your rights and choices",
+      "bn": "৭. আপনার অধিকার ও পছন্দ"
+     },
+     "body": {
+      "en": "Subject to applicable law and necessary identity verification, you may ask to access, correct or delete your personal information, object to or restrict certain processing, or withdraw consent where processing relies on consent. You can update some profile data in the app. Some transaction, fraud or legal records may need to be retained even after account deletion.",
+      "bn": "প্রযোজ্য আইন ও প্রয়োজনীয় পরিচয় যাচাই সাপেক্ষে আপনি ব্যক্তিগত তথ্য দেখা, সংশোধন বা মুছে ফেলা, কিছু প্রক্রিয়াকরণে আপত্তি বা সীমা, অথবা সম্মতিনির্ভর প্রক্রিয়ায় সম্মতি প্রত্যাহারের অনুরোধ করতে পারেন। কিছু প্রোফাইল তথ্য অ্যাপে বদলানো যায়। অ্যাকাউন্ট মুছলেও কিছু লেনদেন, জালিয়াতি বা আইনি রেকর্ড রাখতে হতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "8. Children and policy changes",
+      "bn": "৮. শিশু ও নীতির পরিবর্তন"
+     },
+     "body": {
+      "en": "The marketplace is not intended for children who cannot lawfully enter the relevant agreement. We may update this policy as services or legal requirements change and will publish the revised version and communicate material changes where appropriate.",
+      "bn": "প্রাসঙ্গিক চুক্তি আইনত করতে অক্ষম শিশুদের জন্য এই মার্কেটপ্লেস নয়। সেবা বা আইনি শর্ত বদলালে আমরা এই নীতি হালনাগাদ করতে পারি এবং সংশোধিত সংস্করণ প্রকাশ ও উপযুক্ত ক্ষেত্রে গুরুত্বপূর্ণ পরিবর্তন জানাব।"
+     }
+    },
+    {
+     "title": {
+      "en": "9. Privacy contact",
+      "bn": "৯. গোপনীয়তা যোগাযোগ"
+     },
+     "body": {
+      "en": "To make a privacy request or ask a question, contact bdhelperbhai@gmail.com or +880 1350-556824. You may also write to 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong.",
+      "bn": "গোপনীয়তা অনুরোধ বা প্রশ্নের জন্য bdhelperbhai@gmail.com বা +880 1350-556824-এ যোগাযোগ করুন। লিখতে পারেন: 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong।"
+     }
+    }
+   ]
+  },
+  "refund": {
+   "slug": "refund",
+   "title": {
+    "en": "Refund & Cancellation Policy",
+    "bn": "রিফান্ড ও বাতিল নীতি"
+   },
+   "intro": {
+    "en": "HelperBhai is a service marketplace, not a retail seller. Physical-product return rules generally do not apply; cancellation and refund decisions concern task services and their payment status.",
+    "bn": "হেল্পারভাই একটি সেবা মার্কেটপ্লেস, খুচরা পণ্য বিক্রেতা নয়। সাধারণত পণ্য ফেরতের নিয়ম প্রযোজ্য নয়; বাতিল ও রিফান্ডের সিদ্ধান্ত কাজের সেবা ও পেমেন্ট অবস্থার সঙ্গে সম্পর্কিত।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "1. Eligibility",
+      "bn": "১. যোগ্যতা"
+     },
+     "body": {
+      "en": "A refund or payment return may be considered when a task is cancelled before work starts, both parties agree it will not be completed, a duplicate or incorrect payment is confirmed, a paid service is not delivered, fraud is substantiated, or a dispute is decided in the Poster's favour. Eligibility and amount depend on work already performed, cancellation timing, transaction status, evidence and applicable law/provider rules.",
+      "bn": "কাজ শুরুর আগে বাতিল, উভয় পক্ষ কাজ সম্পন্ন হবে না বলে সম্মত, ডুপ্লিকেট বা ভুল পেমেন্ট নিশ্চিত, পরিশোধিত সেবা সরবরাহ না হওয়া, জালিয়াতি প্রমাণিত, বা বিরোধ পোস্টারের পক্ষে নিষ্পত্তি হলে রিফান্ড বা অর্থ ফেরত বিবেচিত হতে পারে। যোগ্যতা ও পরিমাণ সম্পন্ন কাজ, বাতিলের সময়, লেনদেন অবস্থা, প্রমাণ এবং প্রযোজ্য আইন/প্রদানকারীর নিয়মের ওপর নির্ভর করে।"
+     }
+    },
+    {
+     "title": {
+      "en": "2. Cancellation",
+      "bn": "২. বাতিল"
+     },
+     "body": {
+      "en": "Request cancellation promptly and explain the reason. If work has begun, reasonable payment for agreed work already completed or documented costs may be considered. Repeated unreasonable cancellation or misuse may lead to account restrictions. Cash paid directly between users cannot be technically reversed by HelperBhai, though support may review related conduct.",
+      "bn": "দ্রুত বাতিলের অনুরোধ করুন এবং কারণ জানান। কাজ শুরু হলে ইতোমধ্যে সম্পন্ন সম্মত কাজ বা নথিভুক্ত খরচের যুক্তিসঙ্গত অর্থ বিবেচনা করা হতে পারে। বারবার অযৌক্তিক বাতিল বা অপব্যবহারে অ্যাকাউন্ট সীমিত হতে পারে। ব্যবহারকারীদের মধ্যে সরাসরি দেওয়া নগদ হেল্পারভাই প্রযুক্তিগতভাবে ফেরাতে পারে না, তবে সংশ্লিষ্ট আচরণ সাপোর্ট পর্যালোচনা করতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "3. Request process",
+      "bn": "৩. অনুরোধ প্রক্রিয়া"
+     },
+     "body": {
+      "en": "Contact support at bdhelperbhai@gmail.com or +880 1350-556824 as soon as possible. Include the account phone number, task and transaction reference, amount, reason and relevant platform messages or evidence. Never email or chat a full card number, PIN, CVV or OTP. We may ask for identity or masked-card evidence only through a payment-provider-approved secure channel.",
+      "bn": "যত দ্রুত সম্ভব bdhelperbhai@gmail.com বা +880 1350-556824-এ সাপোর্টে যোগাযোগ করুন। অ্যাকাউন্ট ফোন নম্বর, কাজ ও লেনদেন রেফারেন্স, পরিমাণ, কারণ এবং প্রাসঙ্গিক প্ল্যাটফর্ম বার্তা বা প্রমাণ দিন। কখনো ইমেইল বা চ্যাটে পূর্ণ কার্ড নম্বর, পিন, CVV বা OTP দেবেন না। কেবল পেমেন্ট-প্রদানকারী অনুমোদিত নিরাপদ চ্যানেলে পরিচয় বা মাস্ক করা কার্ডের প্রমাণ চাওয়া হতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "4. Wallet/escrow return",
+      "bn": "৪. ওয়ালেট/এস্ক্রো ফেরত"
+     },
+     "body": {
+      "en": "If the app shows that funds are still held for the task, an approved decision may return them to the Poster's in-app wallet or adjust the relevant platform balance. This is an internal ledger return, not necessarily a refund to the external payment method. Funds are held only when the app's transaction status says so; payment is not automatically escrowed for every task.",
+      "bn": "অ্যাপে কাজটির অর্থ এখনও ধরে রাখা দেখালে অনুমোদিত সিদ্ধান্তে তা পোস্টারের ইন-অ্যাপ ওয়ালেটে ফেরত বা সংশ্লিষ্ট প্ল্যাটফর্ম ব্যালেন্স সমন্বয় হতে পারে। এটি অভ্যন্তরীণ লেজার ফেরত, আবশ্যিকভাবে বাহ্যিক পেমেন্ট মাধ্যমে রিফান্ড নয়। অ্যাপের লেনদেন স্ট্যাটাসে দেখালেই অর্থ ধরে রাখা হয়; প্রতিটি কাজের অর্থ স্বয়ংক্রিয়ভাবে এস্ক্রো হয় না।"
+     }
+    },
+    {
+     "title": {
+      "en": "5. External ShurjoPay refund",
+      "bn": "৫. বাহ্যিক শুর্জোপে রিফান্ড"
+     },
+     "body": {
+      "en": "For an approved ShurjoPay refund to the original payment method, HelperBhai as merchant must manually submit the request in the ShurjoPay panel; the app does not automatically initiate it. Approval is not submission. For a payment already credited to the wallet, approval reserves the eligible amount from available wallet funds after reconciling prior returns, spending and external refunds; it does not create an additional wallet credit. The Gateway Refunds screen shows approval, recorded submission, completion or rejection separately. We notify you when actual submission is recorded, with the provider reference and submission date. ShurjoPay states that processing takes 7–10 working days from that submission date, not from approval or notification. The issuing bank may take additional time to post the credit. Provider or bank requirements may apply.",
+      "bn": "মূল পেমেন্ট মাধ্যমে অনুমোদিত শুর্জোপে রিফান্ডের জন্য মার্চেন্ট হিসেবে হেল্পারভাইকে শুর্জোপে প্যানেলে ম্যানুয়ালি অনুরোধ জমা দিতে হয়; অ্যাপ স্বয়ংক্রিয়ভাবে তা শুরু করে না। অনুমোদন মানেই জমা দেওয়া নয়। ওয়ালেটে ইতিমধ্যে যোগ হওয়া পেমেন্টের ক্ষেত্রে আগের অর্থ ফেরত, খরচ ও বাহ্যিক রিফান্ড মিলিয়ে উপলব্ধ ওয়ালেট ব্যালেন্স থেকে যোগ্য পরিমাণ সংরক্ষণ করা হয়; নতুন ওয়ালেট ক্রেডিট তৈরি হয় না। গেটওয়ে রিফান্ড স্ক্রিনে অনুমোদন, নথিভুক্ত জমা, সম্পন্ন বা প্রত্যাখ্যাত অবস্থা আলাদা দেখা যায়। প্রকৃত জমা নথিভুক্ত হলে প্রদানকারীর রেফারেন্স ও জমার তারিখসহ জানানো হয়। শুর্জোপে অনুযায়ী সেই জমার তারিখ থেকে প্রক্রিয়ায় ৭–১০ কর্মদিবস লাগে—অনুমোদন বা নোটিফিকেশনের তারিখ থেকে নয়। ইস্যুকারী ব্যাংক ক্রেডিট দেখাতে অতিরিক্ত সময় নিতে পারে। প্রদানকারী বা ব্যাংকের শর্ত প্রযোজ্য হতে পারে।"
+     }
+    },
+    {
+     "title": {
+      "en": "6. Released payments and consumer claims",
+      "bn": "৬. ছাড়া পেমেন্ট ও ভোক্তা দাবি"
+     },
+     "body": {
+      "en": "Release of funds to a Helper can limit an immediate wallet reversal, but it is not a blanket waiver of claims involving fraud, non-delivery or rights that cannot be excluded by law. We will review available evidence and may pursue recovery or provider remedies where appropriate. Completed-as-agreed services and change-of-mind requests are generally not refundable, subject to mandatory consumer rights.",
+      "bn": "হেল্পারকে অর্থ ছাড়া হলে তাৎক্ষণিক ওয়ালেট রিভার্সাল সীমিত হতে পারে, তবে জালিয়াতি, সেবা না দেওয়া বা আইনত বাদ দেওয়া যায় না এমন অধিকারের দাবি পুরোপুরি ত্যাগ হয় না। আমরা প্রমাণ পর্যালোচনা করব এবং উপযুক্ত হলে পুনরুদ্ধার বা প্রদানকারীর প্রতিকার চাইতে পারি। সম্মতি অনুযায়ী সম্পন্ন সেবা ও মত পরিবর্তনের অনুরোধ সাধারণত রিফান্ডযোগ্য নয়—বাধ্যতামূলক ভোক্তা অধিকার সাপেক্ষে।"
+     }
+    },
+    {
+     "title": {
+      "en": "7. Cardholder non-delivery claims",
+      "bn": "৭. কার্ডধারীর সেবা না-পাওয়ার দাবি"
+     },
+     "body": {
+      "en": "For local or international Visa/Mastercard payments, a cardholder may be able to raise a non-delivery claim with the issuing bank up to 120 days, subject to the bank's scheme rules, evidence requirements and calculation of the deadline. Contact the bank promptly; this information does not replace its instructions or limit consumer rights.",
+      "bn": "স্থানীয় বা আন্তর্জাতিক Visa/Mastercard পেমেন্টে কার্ডধারী ইস্যুকারী ব্যাংকে ১২০ দিন পর্যন্ত সেবা না-পাওয়ার দাবি করতে পারেন—ব্যাংকের স্কিম নিয়ম, প্রমাণের শর্ত ও সময়সীমা গণনা সাপেক্ষে। দ্রুত ব্যাংকে যোগাযোগ করুন; এই তথ্য ব্যাংকের নির্দেশনার বিকল্প নয় বা ভোক্তা অধিকার সীমিত করে না।"
+     }
+    },
+    {
+     "title": {
+      "en": "8. Suspicious or fraudulent payments",
+      "bn": "৮. সন্দেহজনক বা প্রতারণামূলক পেমেন্ট"
+     },
+     "body": {
+      "en": "ShurjoMukhi Limited (shurjoPay) may hold suspicious payments pending verification and notify the merchant to provide evidence through an approved secure channel. If sufficient documents are not supplied, the transaction may be reversed to the cardholder without further notice according to provider policy. See the Terms' fraud and payment verification section for document handling. Reviews and holds are protective measures and do not imply a finding of wrongdoing.",
+      "bn": "ShurjoMukhi Limited (shurjoPay) যাচাই পর্যন্ত সন্দেহজনক পেমেন্ট ধরে রাখতে এবং অনুমোদিত নিরাপদ চ্যানেলে প্রমাণ দিতে মার্চেন্টকে জানাতে পারে। পর্যাপ্ত নথি না দিলে প্রদানকারীর নীতি অনুযায়ী আর নোটিশ ছাড়াই অর্থ কার্ডধারীকে ফেরত দেওয়া হতে পারে। নথি ব্যবহারের জন্য শর্তাবলির জালিয়াতি ও পেমেন্ট যাচাই অংশ দেখুন। পর্যালোচনা ও হোল্ড সুরক্ষামূলক ব্যবস্থা; এগুলো অপরাধের সিদ্ধান্ত বোঝায় না।"
+     }
+    },
+    {
+     "title": {
+      "en": "9. Outcome and rights",
+      "bn": "৯. ফলাফল ও অধিকার"
+     },
+     "body": {
+      "en": "We may request information from both users and review task records, communications and payment status. We will communicate the decision or next step through available contact details. No outcome or bank posting date is guaranteed. Nothing in this policy removes rights or remedies available under applicable law.",
+      "bn": "আমরা উভয় ব্যবহারকারীর তথ্য এবং কাজের রেকর্ড, যোগাযোগ ও পেমেন্ট অবস্থা পর্যালোচনা করতে পারি। উপলভ্য যোগাযোগের মাধ্যমে সিদ্ধান্ত বা পরবর্তী পদক্ষেপ জানাব। কোনো ফল বা ব্যাংকে দেখানোর তারিখ নিশ্চিত নয়। এই নীতি প্রযোজ্য আইনের অধিকার বা প্রতিকার সরায় না।"
+     }
+    }
+   ]
+  },
+  "delivery": {
+   "slug": "delivery",
+   "title": {
+    "en": "Service Delivery Policy",
+    "bn": "সেবা ডেলিভারি নীতি"
+   },
+   "intro": {
+    "en": "HelperBhai coordinates delivery of task services by independent Helpers; it does not ship retail goods or promise one universal completion time.",
+    "bn": "হেল্পারভাই স্বাধীন হেল্পারদের কাজের সেবা ডেলিভারি সমন্বয় করে; এটি খুচরা পণ্য পাঠায় না বা সবার জন্য এক সমাপ্তির সময় প্রতিশ্রুতি দেয় না।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Task-specific timeframe",
+      "bn": "কাজভিত্তিক সময়সীমা"
+     },
+     "body": {
+      "en": "Each Helper bid records a proposed delivery time in hours after bid acceptance. The exact timeframe for that task is shown to the Poster before the bid/order is accepted. The countdown starts when the bid is accepted, not when it is submitted.",
+      "bn": "প্রতিটি হেল্পার বিডে বিড গ্রহণের পর প্রস্তাবিত ডেলিভারি সময় ঘণ্টায় রেকর্ড করা হয়। বিড/অর্ডার গ্রহণের আগে পোস্টারকে সেই কাজের সঠিক সময়সীমা দেখানো হয়। সময় গণনা বিড জমার সময় নয়, গ্রহণের সময় শুরু হয়।"
+     }
+    },
+    {
+     "title": {
+      "en": "Scope and completion",
+      "bn": "পরিধি ও সমাপ্তি"
+     },
+     "body": {
+      "en": "The Poster should provide timely access, accurate instructions and required information. The Helper should perform the agreed scope and communicate progress. A task is completed according to its agreed requirements and platform status; extra work or a changed scope should be agreed before proceeding.",
+      "bn": "পোস্টার সময়মতো প্রবেশাধিকার, সঠিক নির্দেশনা ও প্রয়োজনীয় তথ্য দেবেন। হেল্পার সম্মত পরিধিতে কাজ ও অগ্রগতি জানাবেন। সম্মত শর্ত ও প্ল্যাটফর্ম স্ট্যাটাস অনুযায়ী কাজ সম্পন্ন হয়; অতিরিক্ত কাজ বা পরিধি বদল আগে সম্মত হতে হবে।"
+     }
+    },
+    {
+     "title": {
+      "en": "Delay or non-delivery",
+      "bn": "বিলম্ব বা সেবা না পাওয়া"
+     },
+     "body": {
+      "en": "If delay is expected, users should communicate promptly. Report unresolved delay or non-delivery through the in-app support/dispute process, bdhelperbhai@gmail.com, or +880 1350-556824. Refund eligibility follows the Refund & Cancellation Policy.",
+      "bn": "বিলম্বের আশঙ্কা হলে দ্রুত যোগাযোগ করুন। অমীমাংসিত বিলম্ব বা সেবা না পাওয়া ইন-অ্যাপ সাপোর্ট/বিরোধ প্রক্রিয়া, bdhelperbhai@gmail.com, বা +880 1350-556824-এ জানান। রিফান্ডের যোগ্যতা রিফান্ড ও বাতিল নীতি অনুযায়ী।"
+     }
+    }
+   ]
+  },
+  "contact": {
+   "slug": "contact",
+   "title": {
+    "en": "Contact Us",
+    "bn": "যোগাযোগ করুন"
+   },
+   "intro": {
+    "en": "Contact HelperBhai for account, task, payment, privacy or policy support.",
+    "bn": "অ্যাকাউন্ট, কাজ, পেমেন্ট, গোপনীয়তা বা নীতি সহায়তার জন্য হেল্পারভাইয়ের সঙ্গে যোগাযোগ করুন।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Support channels",
+      "bn": "সাপোর্ট চ্যানেল"
+     },
+     "bullets": [
+      {
+       "en": "Email: bdhelperbhai@gmail.com",
+       "bn": "ইমেইল: bdhelperbhai@gmail.com"
+      },
+      {
+       "en": "Phone/WhatsApp: +880 1350-556824",
+       "bn": "ফোন/হোয়াটসঅ্যাপ: +880 1350-556824"
+      },
+      {
+       "en": "Office: 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong",
+       "bn": "অফিস: 376 Haji Soyodur Rahman Mansion, D.T. Road, Kodomtuli, Chittagong"
+      },
+      {
+       "en": "Trade licence: TRADICHTG/028086/2025",
+       "bn": "ট্রেড লাইসেন্স: TRADICHTG/028086/2025"
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "When contacting us",
+      "bn": "যোগাযোগের সময়"
+     },
+     "body": {
+      "en": "Include your account phone number and relevant task or transaction reference. Do not send passwords, OTPs, PINs, CVVs or full card numbers. Payment verification documents must use a provider-approved secure channel.",
+      "bn": "অ্যাকাউন্ট ফোন নম্বর এবং প্রাসঙ্গিক কাজ বা লেনদেন রেফারেন্স দিন। পাসওয়ার্ড, OTP, পিন, CVV বা পূর্ণ কার্ড নম্বর পাঠাবেন না। পেমেন্ট যাচাই নথি প্রদানকারী-অনুমোদিত নিরাপদ চ্যানেলে দিতে হবে।"
+     }
+    }
+   ]
+  }
+ },
+ "related": [
+  {
+   "slug": "payment",
+   "title": {
+    "en": "Payment & Withdrawal",
+    "bn": "পেমেন্ট ও উত্তোলন"
+   },
+   "intro": {
+    "en": "Only payment methods enabled in checkout are available.",
+    "bn": "চেকআউটে সক্রিয় পেমেন্ট পদ্ধতিগুলোই উপলভ্য।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Payments",
+      "bn": "পেমেন্ট"
+     },
+     "body": {
+      "en": "ShurjoPay transactions, where enabled, are processed under provider and bank terms. Fees and transaction status are shown where relevant. Available Helper balances can be withdrawn through offered methods, subject to verification, fees and provider processing. A task does not by itself mean funds are held.",
+      "bn": "সক্রিয় থাকলে শুর্জোপে লেনদেন প্রদানকারী ও ব্যাংকের শর্তে প্রক্রিয়াকৃত হয়। প্রাসঙ্গিক ক্ষেত্রে ফি ও লেনদেন অবস্থা দেখানো হয়। হেল্পারের উপলভ্য ব্যালেন্স প্রদত্ত পদ্ধতিতে যাচাই, ফি ও প্রদানকারীর প্রক্রিয়া সাপেক্ষে উত্তোলনযোগ্য। শুধু কাজ থাকলেই অর্থ ধরে রাখা হয়েছে বোঝায় না।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "prohibited",
+   "title": {
+    "en": "Prohibited Tasks",
+    "bn": "নিষিদ্ধ কাজ"
+   },
+   "intro": {
+    "en": "Illegal, dangerous, fraudulent, exploitative or harmful tasks are forbidden.",
+    "bn": "অবৈধ, বিপজ্জনক, প্রতারণামূলক, শোষণমূলক বা ক্ষতিকর কাজ নিষিদ্ধ।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Examples",
+      "bn": "উদাহরণ"
+     },
+     "body": {
+      "en": "This includes theft, violence, unlawful weapons or drugs, sexual services, harassment, evasion of law, abuse and tasks that infringe another person's rights. Content may be removed and accounts restricted or reported where required.",
+      "bn": "এর মধ্যে চুরি, সহিংসতা, বেআইনি অস্ত্র বা মাদক, যৌন সেবা, হয়রানি, আইন এড়ানো, নির্যাতন ও অন্যের অধিকার লঙ্ঘনকারী কাজ অন্তর্ভুক্ত। কনটেন্ট সরানো, অ্যাকাউন্ট সীমিত বা প্রয়োজনে রিপোর্ট করা হতে পারে।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "safety",
+   "title": {
+    "en": "Safety",
+    "bn": "নিরাপত্তা"
+   },
+   "intro": {
+    "en": "Users must take reasonable precautions before and during a task.",
+    "bn": "কাজের আগে ও চলাকালে ব্যবহারকারীদের যুক্তিসঙ্গত সতর্কতা নিতে হবে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Stay safe",
+      "bn": "নিরাপদ থাকুন"
+     },
+     "body": {
+      "en": "Confirm the scope, location and other party; assess required skills, licences, equipment and hazards; meet safely; keep communication on-platform; and contact emergency services for immediate danger. HelperBhai does not guarantee user identity, conduct or task safety.",
+      "bn": "কাজের পরিধি, স্থান ও অপর পক্ষ নিশ্চিত করুন; প্রয়োজনীয় দক্ষতা, লাইসেন্স, সরঞ্জাম ও ঝুঁকি যাচাই করুন; নিরাপদে দেখা করুন; প্ল্যাটফর্মে যোগাযোগ রাখুন; তাৎক্ষণিক বিপদে জরুরি সেবায় যোগাযোগ করুন। হেল্পারভাই ব্যবহারকারীর পরিচয়, আচরণ বা কাজের নিরাপত্তা নিশ্চিত করে না।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "dispute",
+   "title": {
+    "en": "Dispute Resolution",
+    "bn": "বিরোধ নিষ্পত্তি"
+   },
+   "intro": {
+    "en": "First communicate in good faith; if unresolved, use support or the dispute process.",
+    "bn": "প্রথমে সদিচ্ছায় যোগাযোগ করুন; সমাধান না হলে সাপোর্ট বা বিরোধ প্রক্রিয়া ব্যবহার করুন।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Evidence and review",
+      "bn": "প্রমাণ ও পর্যালোচনা"
+     },
+     "body": {
+      "en": "Provide task details, platform messages, images and payment records. HelperBhai may review available evidence and transaction status but cannot guarantee an outcome. Fraud, non-delivery and mandatory consumer rights remain reviewable even after a payment release.",
+      "bn": "কাজের বিবরণ, প্ল্যাটফর্ম বার্তা, ছবি ও পেমেন্ট রেকর্ড দিন। হেল্পারভাই প্রমাণ ও লেনদেন অবস্থা পর্যালোচনা করতে পারে, তবে ফল নিশ্চিত নয়। পেমেন্ট ছাড়ার পরও জালিয়াতি, সেবা না-পাওয়া ও বাধ্যতামূলক ভোক্তা অধিকার পর্যালোচনাযোগ্য।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "rating",
+   "title": {
+    "en": "Ratings & Reviews",
+    "bn": "রেটিং ও রিভিউ"
+   },
+   "intro": {
+    "en": "Reviews must reflect genuine task experiences.",
+    "bn": "রিভিউ প্রকৃত কাজের অভিজ্ঞতা প্রতিফলিত করবে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Review rules",
+      "bn": "রিভিউয়ের নিয়ম"
+     },
+     "body": {
+      "en": "Be honest, relevant and respectful. Fake, threatening, discriminatory, private-data-revealing or manipulated reviews may be removed and related accounts restricted.",
+      "bn": "সৎ, প্রাসঙ্গিক ও সম্মানজনক হোন। ভুয়া, হুমকিমূলক, বৈষম্যমূলক, ব্যক্তিগত তথ্য প্রকাশকারী বা কারসাজিমূলক রিভিউ সরানো এবং সংশ্লিষ্ট অ্যাকাউন্ট সীমিত হতে পারে।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "community",
+   "title": {
+    "en": "Community Guidelines",
+    "bn": "কমিউনিটি নির্দেশিকা"
+   },
+   "intro": {
+    "en": "Communicate honestly, respectfully and lawfully.",
+    "bn": "সৎ, সম্মানজনক ও আইনসম্মতভাবে যোগাযোগ করুন।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Expected conduct",
+      "bn": "প্রত্যাশিত আচরণ"
+     },
+     "body": {
+      "en": "No harassment, threats, hate, exploitation, spam, fraud, impersonation, unsafe conduct or misuse of personal information. Respect agreed task boundaries and report serious concerns.",
+      "bn": "হয়রানি, হুমকি, বিদ্বেষ, শোষণ, স্প্যাম, প্রতারণা, ছদ্মবেশ, অনিরাপদ আচরণ বা ব্যক্তিগত তথ্যের অপব্যবহার নয়। সম্মত কাজের সীমা মানুন এবং গুরুতর উদ্বেগ রিপোর্ট করুন।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "promotion",
+   "title": {
+    "en": "Promotions",
+    "bn": "প্রমোশন"
+   },
+   "intro": {
+    "en": "Promotions may have specific eligibility, validity and usage terms.",
+    "bn": "প্রমোশনের নির্দিষ্ট যোগ্যতা, মেয়াদ ও ব্যবহারের শর্ত থাকতে পারে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Fair use",
+      "bn": "ন্যায্য ব্যবহার"
+     },
+     "body": {
+      "en": "Credits or discounts have no cash value unless stated and may not be transferred, duplicated or abused. A promotion may be corrected, suspended or withdrawn for error, fraud or misuse, subject to applicable rights.",
+      "bn": "উল্লেখ না থাকলে ক্রেডিট বা ছাড়ের নগদ মূল্য নেই এবং তা হস্তান্তর, নকল বা অপব্যবহার করা যাবে না। ত্রুটি, জালিয়াতি বা অপব্যবহারে প্রযোজ্য অধিকার সাপেক্ষে প্রমোশন সংশোধন, স্থগিত বা প্রত্যাহার হতে পারে।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "verification",
+   "title": {
+    "en": "Identity Verification",
+    "bn": "পরিচয় যাচাই"
+   },
+   "intro": {
+    "en": "Verification may be requested to protect users, payments or the platform.",
+    "bn": "ব্যবহারকারী, পেমেন্ট বা প্ল্যাটফর্ম সুরক্ষায় যাচাই চাওয়া হতে পারে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Secure verification",
+      "bn": "নিরাপদ যাচাই"
+     },
+     "body": {
+      "en": "Provide accurate identity information only through the designated process. Payment-provider identity or masked-card checks must use its approved secure channel. Never provide a full card number, PIN, CVV or OTP by app chat or email. Verification reduces some risks but is not a guarantee.",
+      "bn": "শুধু নির্ধারিত প্রক্রিয়ায় সঠিক পরিচয় তথ্য দিন। পেমেন্ট প্রদানকারীর পরিচয় বা মাস্ক করা কার্ড পরীক্ষা তার অনুমোদিত নিরাপদ চ্যানেলে হবে। অ্যাপ চ্যাট বা ইমেইলে কখনো পূর্ণ কার্ড নম্বর, পিন, CVV বা OTP দেবেন না। যাচাই কিছু ঝুঁকি কমায়, নিশ্চয়তা নয়।"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "suspension",
+   "title": {
+    "en": "Account Suspension",
+    "bn": "অ্যাকাউন্ট স্থগিত"
+   },
+   "intro": {
+    "en": "Accounts or features may be restricted to enforce policy and protect the marketplace.",
+    "bn": "নীতি প্রয়োগ ও মার্কেটপ্লেস সুরক্ষায় অ্যাকাউন্ট বা ফিচার সীমিত হতে পারে।"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Reasons and review",
+      "bn": "কারণ ও পর্যালোচনা"
+     },
+     "body": {
+      "en": "Reasons may include fraud, false information, prohibited tasks, abuse, safety risk, payment manipulation or repeated policy breach. We may request verification or an explanation and take action based on available information and legal/provider obligations.",
+      "bn": "কারণের মধ্যে জালিয়াতি, মিথ্যা তথ্য, নিষিদ্ধ কাজ, অপব্যবহার, নিরাপত্তা ঝুঁকি, পেমেন্ট কারসাজি বা বারবার নীতিভঙ্গ অন্তর্ভুক্ত। আমরা যাচাই বা ব্যাখ্যা চাইতে এবং প্রাপ্য তথ্য ও আইনি/প্রদানকারী বাধ্যবাধকতা অনুযায়ী ব্যবস্থা নিতে পারি।"
+     }
+    }
+   ]
+  }
+ ]
+}

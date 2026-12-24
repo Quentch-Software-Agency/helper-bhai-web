@@ -1,70 +1,80 @@
 # HelperBhai Web
 
-Responsive marketplace and operations console built with Next.js 16, React, TypeScript, and Tailwind CSS 4. The visual system follows the Flutter app: warm ivory, orange, and deep navy; Inter with a Bangla font fallback; and the supplied SVG and Lottie artwork.
+The website and admin panel for HelperBhai, built with Next.js 16, React 19 and Tailwind CSS 4. It follows the mobile app's design and screens and uses the schema in `helper-bhai-backend`; it has no schema of its own.
 
 ## Run locally
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev          # http://localhost:3000
 ```
 
-Open `http://localhost:3000`.
+## Demo mode
 
-### Demo access
+Without Supabase keys the site is a demo: sample data lives in the browser's local storage, the backend's rules are imitated, and no real money moves. Clear the site's storage to start again.
 
-- Customer: `01700000000` / `demo1234` (also accepts username `farhana`)
-- Helper: `01711223344` / `helper1234` (also accepts username `sabbir.h`)
-- Admin console: `admin@helperbhai.com` / `admin1234`
-- Demo sign-up OTP: `123456`
+| Account | Phone | Password |
+| --- | --- | --- |
+| Poster (username `demo`) | `01700000000` | `demo1234` |
+| Helper (`rahim`) | `01800000000` | `helper1234` |
+| Admin (`admin`) | `01900000000` | `admin1234` |
+| Staff (`staff`, demo only) | `01600000000` | `staff1234` |
 
-Demo changes persist in the current browser using local storage. They do not affect a live backend.
+SMS codes in demo mode are `123456`.
 
-## Supabase setup
+## Connect the backend
 
-The app uses demo mode until both public environment values below are set. Copy `.env.example` to `.env.local` and add the project URL and publishable key from the Supabase project Connect screen:
+Copy `.env.example` to `.env.local` and set the project URL and publishable key:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 ```
 
-Apply `supabase/migrations/20261223000100_initial_schema.sql` in the Supabase SQL Editor. The migration creates profiles, categories, tasks, bids, wallet transactions, payment methods, notifications, app settings, row-level security policies, and the escrow task lifecycle RPCs. Categories and initial app settings are seeded by the migration.
+The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) and Auth settings are all set up from `helper-bhai-backend`; see its README. Admin and staff access come from `profile_private.is_admin` / `is_staff`. The first admin is set in the Supabase SQL editor, later ones from `/admin/users`.
 
-Phone OTP must be enabled in Supabase Auth. Configure an SMS provider before using live OTP; no live project or provider credentials are included here.
+**Supabase mode has been type-checked against the backend but not yet run against a real project.** Before launch, walk through sign up, sign in, posting with photos, bidding, escrow, a dispute, support chat and each admin section, and turn off test top-up and on-screen SMS codes in `/admin/settings`.
 
-To grant an operator admin access, first create their Supabase Auth user, then assign `role: admin` in **app metadata** from a trusted admin tool or SQL Editor. Example for a known auth user UUID:
-
-```sql
-update auth.users
-set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
-where id = 'replace-with-auth-user-uuid';
-```
-
-Sign out and back in after changing app metadata so the user's access token receives the new claim. Admin access is checked on the server and the database also enforces it through RLS. Never place a service-role key in a `NEXT_PUBLIC_` variable or browser code.
-
-Live Supabase mode supports OTP sign-in, task/category reads, task posting, bids, bid acceptance, work completion, escrow release, notifications, admin moderation, and settings. Wallet additions and withdrawals remain unavailable until a payment provider is connected. The local demo login and credentials are only for preview mode.
-
-## Main routes
+## Routes
 
 | Route | Purpose |
 | --- | --- |
-| `/` | Marketplace, category filters, and open task feed |
-| `/login`, `/signup` | Customer authentication and account type |
-| `/tasks/[taskId]` | Task details, offers, hiring, and completion |
-| `/post`, `/my-tasks` | Create and track task activity |
-| `/wallet`, `/notifications`, `/profile` | Wallet, updates, account settings |
-| `/admin` | Operations overview |
-| `/admin/users`, `/admin/tasks` | Account and listing moderation |
-| `/admin/categories`, `/admin/transactions`, `/admin/settings` | Marketplace operations |
+| `/` | Search, categories, district filter, open tasks |
+| `/tasks/[taskId]`, `/tasks/[taskId]/edit` | Bids, hiring, progress, payment, disputes, reviews |
+| `/post`, `/my-tasks` | Post and track work |
+| `/wallet`, `/payment-methods` | Balance, escrow, top up, withdrawals, bKash and bank |
+| `/notifications`, `/support`, `/verify` | Updates, live chat, identity check |
+| `/profile` (`/edit`, `/password`, `/phone`), `/people/[id]` | Account and public profiles |
+| `/login`, `/signup`, `/forgot-password` | Phone or username sign in |
+| `/about`, `/contact`, `/terms`, `/privacy`, `/refund`, `/delivery` | Published policies |
+| `/admin` | Overview, users, tasks, disputes, identity, support (staff); withdrawals, payout methods, transactions, earnings, categories, settings, audit log (admin) |
+
+## Where things live
+
+- `lib/api/`: one `Api` interface (`types.ts`) with a `supabase.ts` and a `demo/` implementation. A change in behaviour goes into both.
+- `lib/rules.ts`: limits shared with the app. The database enforces them again.
+- `lib/i18n/`: `app.en.json` / `app.bn.json` come from the app's ARB files; text only the web needs is in `web.ts` as `[English, Bangla]` pairs.
+- `lib/legal.json`: policy text copied from helperbhai.com (version 2026-09-18). Update it when the published policies change.
+- `lib/supabase/database.types.ts`: a copy of the backend's `types/database.types.ts`. Copy it again after a schema change.
+- `components/`: screens by area. Files under `app/` are thin wrappers.
+
+Pages render in the browser (the session, language and theme live there). The `/admin` layout also checks the role on the server.
 
 ## Checks
 
 ```bash
 pnpm lint
+pnpm exec tsc --noEmit
 pnpm build
 ```
 
+There is no test runner.
+
+## Not included
+
+- shurjoPay: the backend has no gateway yet, so top up uses `dev_top_up` and shows as unavailable when that is turned off.
+- Browser push notifications and video calls.
+
 ## Artwork credits
 
-HelperBhai's Flutter SVG icons, logo, and selected Lottie files are reused in `public/icons`, `public/brand-logo.svg`, and `lib/animations`. See [`third_party/ANIMATIONS.md`](third_party/ANIMATIONS.md) and [`third_party/LICENSE-lucide.txt`](third_party/LICENSE-lucide.txt) for the original credits and license.
+Icons are from Phosphor (see [`third_party/ICONS.md`](third_party/ICONS.md)). The logo and Lottie animations are the app's; see [`third_party/ANIMATIONS.md`](third_party/ANIMATIONS.md).

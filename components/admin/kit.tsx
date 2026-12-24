@@ -1,0 +1,158 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import { useMe, useShowError, useT, useToast } from "@/components/providers";
+import { Button, Confirm, Empty, Icon, Loaded, PageHeader } from "@/components/ui";
+import { adminPageSize, type ListQuery, type Listing } from "@/lib/api/types";
+
+export const useIsAdmin = () => !!useMe().data?.details.is_admin;
+
+export function AdminOnly({ children }: { children: ReactNode }) {
+  const { t } = useT();
+  return useIsAdmin() ? children : <Empty title={t("adminDeniedTitle")} body={t("adminOnly")} />;
+}
+
+export type Column<R> = { label: string; render: (row: R) => ReactNode; wide?: boolean };
+
+/** A searchable, filtered, paged list: a table on wide screens, cards on phones. */
+export function AdminList<R extends { id: string | number }>({ name, title, load, columns, filters, initial = "", search, onRow, actions }: {
+  name: string;
+  title: string;
+  load: (q: ListQuery) => Promise<Listing<R>>;
+  columns: Column<R>[];
+  filters?: [string, string][];
+  initial?: string;
+  search?: string;
+  onRow?: (row: R) => void;
+  actions?: ReactNode;
+}) {
+  const { t } = useT();
+  const [status, setStatus] = useState(initial);
+  const [text, setText] = useState("");
+  const [term, setTerm] = useState("");
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(text.trim());
+      if (text.trim() !== term) setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [text, term]);
+  // Some tables are not in the live feed, so re-check on a timer.
+  const query = useQuery({ queryKey: ["admin", name, status, term, page], queryFn: () => load({ status, search: term, page }), refetchInterval: 30_000 });
+
+  return (
+    <>
+      <PageHeader title={title}>{actions}</PageHeader>
+      {(search || filters) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          {search && (
+            <label className="relative w-full sm:w-72">
+              <Icon name="search" className="absolute top-3 left-3 text-muted" />
+              <input className="input input-sm !pl-10" value={text} onChange={(e) => setText(e.target.value)} placeholder={search} aria-label={search} />
+            </label>
+          )}
+          {filters && (
+            <div className="no-scrollbar flex gap-2 overflow-x-auto">
+              {filters.map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={status === value} onClick={() => { setStatus(value); setPage(1); }} className={`chip ${status === value ? "chip-on" : ""}`}>{label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <Loaded query={query}>
+        {({ rows, total }) => {
+          if (!rows.length) return <Empty title={t("emptyList")} />;
+          const pages = Math.max(1, Math.ceil(total / adminPageSize));
+          return (
+            <>
+              <div className="card hidden overflow-x-auto md:block">
+                <table className="w-full text-left text-[13.5px]">
+                  <thead className="border-b border-line text-[12px] text-muted">
+                    <tr>{columns.map((c) => <th key={c.label} scope="col" className="px-4 py-3 font-semibold">{c.label}</th>)}</tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {rows.map((row) => (
+                      <tr key={row.id} className={onRow ? "cursor-pointer hover:bg-surface-alt" : ""} onClick={onRow && (() => onRow(row))}>
+                        {columns.map((c, i) => (
+                          <td key={c.label} className={`px-4 py-3 align-top ${c.wide ? "min-w-52" : ""}`}>
+                            {onRow && i === 0 ? <button type="button" className="text-left font-semibold">{c.render(row)}</button> : c.render(row)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul className="space-y-3 md:hidden">
+                {rows.map((row) => (
+                  <li key={row.id} className="card p-4" onClick={onRow && (() => onRow(row))}>
+                    <dl className="space-y-1.5">
+                      {columns.map((c) => (
+                        <div key={c.label} className="flex justify-between gap-4">
+                          <dt className="shrink-0 text-[12px] font-semibold text-muted">{c.label}</dt>
+                          <dd className="min-w-0 text-right break-words">{c.render(row)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {onRow && <button type="button" className="link mt-2 text-[13px]">{t("view")}</button>}
+                  </li>
+                ))}
+              </ul>
+              {pages > 1 && (
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <Button small variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("previousPage")}</Button>
+                  <span className="text-[13px] text-muted">{t("pageOf", { page, pages })}</span>
+                  <Button small variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t("nextPage")}</Button>
+                </div>
+              )}
+            </>
+          );
+        }}
+      </Loaded>
+    </>
+  );
+}
+
+/** A button that asks first (optionally for a note), then runs an admin change. */
+export function AdminAction({ label, title, body, run, note, noteRequired, danger, small = true, variant }: {
+  label: string;
+  title?: string;
+  body?: ReactNode;
+  run: (note: string) => Promise<void>;
+  note?: string;
+  noteRequired?: boolean;
+  danger?: boolean;
+  small?: boolean;
+  variant?: "primary" | "secondary" | "danger";
+}) {
+  const { t } = useT();
+  const toast = useToast();
+  const showError = useShowError();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const change = useMutation({
+    mutationFn: () => run(text.trim()),
+    onSuccess: () => {
+      setOpen(false);
+      setText("");
+      toast(t("done"));
+    },
+    onError: showError,
+  });
+  return (
+    <span onClick={(e) => e.stopPropagation()}>
+      <Button small={small} variant={variant ?? (danger ? "danger" : "secondary")} onClick={() => setOpen(true)}>{label}</Button>
+      <Confirm open={open} onClose={() => setOpen(false)} title={title ?? label} body={body ?? t("confirmAction")} danger={danger} busy={change.isPending} disabled={noteRequired && !text.trim()} onConfirm={() => change.mutate()}>
+        {note && (
+          <label className="block text-left">
+            <span className="mb-1.5 block text-[13px] font-semibold">{note}</span>
+            <input className="input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+        )}
+      </Confirm>
+    </span>
+  );
+}

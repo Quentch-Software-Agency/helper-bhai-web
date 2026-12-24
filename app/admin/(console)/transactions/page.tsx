@@ -1,6 +1,5 @@
-import { AdminContent } from "@/components/admin-console";
+import { Transactions } from "@/components/admin/money";
 
 export default function Page() {
-  return <AdminContent section="transactions" />;
+  return <Transactions />;
 }
-

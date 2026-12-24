@@ -1,6 +1,5 @@
-import { AuthPage } from "@/components/auth-pages";
+import { LoginPage } from "@/components/auth/pages";
 
 export default function Page() {
-  return <AuthPage kind="login" />;
+  return <LoginPage />;
 }
-

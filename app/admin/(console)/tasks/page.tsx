@@ -1,6 +1,5 @@
-import { AdminContent } from "@/components/admin-console";
+import { Tasks } from "@/components/admin/work";
 
 export default function Page() {
-  return <AdminContent section="tasks" />;
+  return <Tasks />;
 }
-

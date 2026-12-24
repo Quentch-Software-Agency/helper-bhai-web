@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
-import { CustomerShell } from "@/components/customer-shell";
+import { ClientOnly } from "@/components/providers";
+import { SiteShell } from "@/components/shell/shell";
 
-export default function CustomerLayout({ children }: { children: ReactNode }) {
-  return <CustomerShell>{children}</CustomerShell>;
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <ClientOnly>
+      <SiteShell>{children}</SiteShell>
+    </ClientOnly>
+  );
 }
-

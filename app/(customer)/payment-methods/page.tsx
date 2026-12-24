@@ -1,6 +1,5 @@
-import { PaymentMethodsPage } from "@/components/payment-methods-page";
+import { PaymentMethodsPage } from "@/components/wallet/methods";
 
 export default function Page() {
   return <PaymentMethodsPage />;
 }
-

@@ -1,6 +1,5 @@
-import { AdminContent } from "@/components/admin-console";
+import { Overview } from "@/components/admin/overview";
 
 export default function Page() {
-  return <AdminContent section="overview" />;
+  return <Overview />;
 }
-

@@ -1,6 +1,5 @@
-import { AdminContent } from "@/components/admin-console";
+import { Categories } from "@/components/admin/config";
 
 export default function Page() {
-  return <AdminContent section="categories" />;
+  return <Categories />;
 }
-

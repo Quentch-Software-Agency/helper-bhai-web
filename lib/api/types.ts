@@ -1,0 +1,185 @@
+import type { Database } from "@/lib/supabase/database.types";
+
+type Tables = Database["public"]["Tables"];
+export type Row<T extends keyof Tables> = Tables[T]["Row"];
+export type Enum<T extends keyof Database["public"]["Enums"]> = Database["public"]["Enums"][T];
+
+export type Profile = Row<"profiles">;
+export type ProfilePrivate = Row<"profile_private">;
+export type Category = Row<"categories">;
+export type Settings = Row<"app_settings">;
+export type Wallet = Pick<Row<"wallets">, "balance" | "locked">;
+export type Transaction = Row<"wallet_transactions">;
+export type Withdrawal = Row<"withdrawals">;
+export type PaymentMethod = Row<"payment_methods">;
+export type Notification = Row<"notifications">;
+export type Dispute = Row<"disputes">;
+export type Identity = Row<"identity_verifications">;
+export type Conversation = Row<"support_conversations">;
+export type Message = Row<"support_messages">;
+export type AuditEntry = Row<"audit_log">;
+export type Earning = Row<"platform_earnings">;
+
+export type Name = { full_name: string } | null;
+export type Task = Row<"tasks"> & { poster: Name; helper: Name };
+export type BidHelper = Pick<Profile, "full_name" | "rating" | "completed_jobs" | "verified" | "photo_path"> | null;
+export type Bid = Row<"bids"> & { helper: BidHelper };
+export type MyBid = Bid & { task: Task };
+export type Review = Row<"reviews"> & { reviewer: Name };
+export type UserStats = { tasks_done: number; rating: number | null; reviews: number };
+
+export type Me = { id: string; profile: Profile; details: ProfilePrivate };
+
+export type Page<T> = { rows: T[]; next: string | null };
+export type FeedQuery = { category?: string; district?: string; search?: string; cursor?: string | null };
+export type ListQuery = { page?: number; search?: string; status?: string };
+export type Listing<T> = { rows: T[]; total: number };
+export const adminPageSize = 20;
+
+export type TaskDraft = {
+  title: string; description: string; category_id: string; budget: number;
+  payment_type: Enum<"payment_type">; district: string; area: string | null; show_area: boolean;
+  /** Stored photo paths to keep, followed by new files to upload. */
+  keep: string[]; files: File[];
+};
+
+export type AdminUser = Profile & { details: ProfilePrivate | null };
+export type AdminUserDetail = AdminUser & {
+  wallet: Wallet | null; tasks: Task[]; identity: Identity | null; transactions: Transaction[];
+};
+export type DisputeFull = Dispute & { task: Task };
+export type IdentityFull = Identity & { user: Pick<Profile, "full_name" | "photo_path" | "username"> | null };
+export type ConversationFull = Conversation & { user: Pick<Profile, "full_name" | "photo_path"> | null };
+export type WithdrawalFull = Withdrawal & { user: Name };
+export type MethodFull = PaymentMethod & { user: Name };
+export type TransactionFull = Transaction & { user: Name };
+export type EarningFull = Earning & { task: { title: string } | null };
+export type AuditFull = AuditEntry & { actor: Name };
+
+export type AdminStats = {
+  users: { total: number; new_7d: number; suspended: number };
+  tasks: Partial<Record<Enum<"task_status">, number>>;
+  tasks_new_7d: number;
+  disputes_open: number;
+  withdrawals_pending: { count: number; amount: number };
+  money: { wallet_balances: number; in_escrow: number; commission_total: number; commission_30d: number; top_ups_30d: number };
+  tasks_per_day: { day: string; count: number }[];
+};
+
+export type PrivateBucket = "dispute-evidence" | "identity";
+export type Topic = "tasks" | "wallet" | "notifications" | "support" | "other";
+
+export type SignUp = { name: string; phone: string; password: string; username: string; role: Enum<"user_role"> };
+
+export interface Api {
+  readonly demo: boolean;
+  /** Calls `changed` when data may be stale. Returns an unsubscribe. */
+  subscribe(changed: (topic: Topic) => void): () => void;
+  /** Public address of an avatar or task photo. */
+  photoUrl(bucket: "avatars" | "task-photos", path: string | null | undefined): string | null;
+  /** Short-lived address of a private image. */
+  privateUrl(bucket: PrivateBucket, path: string): Promise<string | null>;
+
+  // session
+  me(): Promise<Me | null>;
+  /** `device` means an SMS code was sent and verifyDevice must follow. */
+  signIn(identifier: string, password: string): Promise<{ device?: { phone: string } }>;
+  verifyDevice(phone: string, code: string): Promise<void>;
+  startSignUp(data: SignUp): Promise<void>;
+  finishSignUp(data: SignUp, code: string): Promise<void>;
+  startReset(phone: string): Promise<void>;
+  finishReset(phone: string, code: string, password: string): Promise<void>;
+  testCode(phone: string): Promise<string | null>;
+  resendCode(phone: string): Promise<void>;
+  signOut(everywhere?: boolean): Promise<void>;
+  changePassword(current: string, next: string): Promise<void>;
+  /** Returns false when a code was sent to the new number. */
+  startPhoneChange(password: string, phone: string): Promise<boolean>;
+  finishPhoneChange(phone: string, code: string): Promise<void>;
+  updateProfile(data: { full_name?: string; role?: Enum<"user_role">; email?: string | null; address?: string | null; photo?: File }): Promise<void>;
+  deleteAccount(): Promise<void>;
+
+  // public
+  settings(): Promise<Settings>;
+  categories(): Promise<Category[]>;
+  profile(id: string): Promise<Profile | null>;
+  stats(id: string): Promise<UserStats>;
+  reviews(userId: string): Promise<Review[]>;
+
+  // tasks
+  openTasks(q: FeedQuery): Promise<Page<Task>>;
+  task(id: string): Promise<Task | null>;
+  bids(taskId: string): Promise<Bid[]>;
+  postedBy(userId: string): Promise<Task[]>;
+  assignedTo(userId: string): Promise<Task[]>;
+  bidsBy(userId: string): Promise<MyBid[]>;
+  createTask(draft: TaskDraft): Promise<string>;
+  updateTask(id: string, draft: TaskDraft): Promise<void>;
+  placeBid(taskId: string, amount: number, hours: number, message: string): Promise<void>;
+  updateBid(bidId: string, amount: number, hours: number, message: string): Promise<void>;
+  withdrawBid(bidId: string): Promise<void>;
+  acceptBid(bidId: string): Promise<void>;
+  startWork(taskId: string): Promise<void>;
+  markDone(taskId: string): Promise<void>;
+  releasePayment(taskId: string): Promise<void>;
+  cancelTask(taskId: string): Promise<void>;
+  review(taskId: string, rating: number, comment: string): Promise<void>;
+  dispute(taskId: string): Promise<Dispute | null>;
+  openDispute(taskId: string, reason: string, files: File[]): Promise<void>;
+  respondDispute(disputeId: string, response: string, files: File[]): Promise<void>;
+
+  // money
+  wallet(): Promise<Wallet>;
+  transactions(): Promise<Transaction[]>;
+  withdrawals(): Promise<Withdrawal[]>;
+  topUp(amount: number): Promise<void>;
+  withdraw(amount: number, method: Enum<"payout_method">, account: string): Promise<void>;
+  paymentMethods(): Promise<PaymentMethod[]>;
+  requestBkashCode(phone: string): Promise<void>;
+  addBkash(phone: string, code: string): Promise<void>;
+  addBank(bank: { bankName: string; holderName: string; account: string; branch: string }): Promise<void>;
+  setDefaultMethod(id: string): Promise<void>;
+  removeMethod(id: string): Promise<void>;
+
+  // inbox, support, identity
+  notifications(): Promise<Notification[]>;
+  markRead(id?: string): Promise<void>;
+  conversation(): Promise<Conversation | null>;
+  messages(conversationId: string): Promise<Message[]>;
+  sendSupport(body: string): Promise<void>;
+  markSupportRead(conversationId?: string): Promise<void>;
+  identity(): Promise<Identity | null>;
+  submitIdentity(selfie: File, front: File, back: File | null): Promise<void>;
+
+  // admin
+  admin: {
+    stats(): Promise<AdminStats>;
+    users(q: ListQuery): Promise<Listing<AdminUser>>;
+    user(id: string): Promise<AdminUserDetail | null>;
+    staff(): Promise<{ id: string; full_name: string }[]>;
+    setRoles(id: string, isAdmin: boolean, isStaff: boolean): Promise<void>;
+    suspend(id: string, suspend: boolean, reason: string): Promise<void>;
+    blockWithdrawals(id: string, blocked: boolean): Promise<void>;
+    deleteUser(id: string): Promise<void>;
+    tasks(q: ListQuery): Promise<Listing<Task>>;
+    cancelTask(id: string, reason: string): Promise<void>;
+    disputes(q: ListQuery): Promise<Listing<DisputeFull>>;
+    resolveDispute(id: string, decision: Enum<"dispute_status">, note: string): Promise<void>;
+    identities(q: ListQuery): Promise<Listing<IdentityFull>>;
+    reviewIdentity(id: string, approve: boolean, reason: string): Promise<void>;
+    conversations(q: ListQuery): Promise<Listing<ConversationFull>>;
+    reply(conversationId: string, body: string): Promise<void>;
+    updateConversation(id: string, status: Enum<"support_status">, assignedTo?: string): Promise<void>;
+    withdrawals(q: ListQuery): Promise<Listing<WithdrawalFull>>;
+    decideWithdrawal(id: string, approve: boolean, note: string): Promise<void>;
+    completeWithdrawal(id: string, reference: string): Promise<void>;
+    paymentMethods(q: ListQuery): Promise<Listing<MethodFull>>;
+    verifyMethod(id: string, verified: boolean): Promise<void>;
+    transactions(q: ListQuery): Promise<Listing<TransactionFull>>;
+    earnings(q: ListQuery): Promise<Listing<EarningFull>>;
+    categories(): Promise<Category[]>;
+    saveCategory(category: Category): Promise<void>;
+    saveSettings(settings: Partial<Settings>): Promise<void>;
+    audit(q: ListQuery): Promise<Listing<AuditFull>>;
+  };
+}

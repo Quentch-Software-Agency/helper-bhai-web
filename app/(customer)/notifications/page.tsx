@@ -1,6 +1,5 @@
-import { NotificationsPage } from "@/components/customer-pages";
+import { NotificationsPage } from "@/components/inbox/notifications";
 
 export default function Page() {
   return <NotificationsPage />;
 }
-

@@ -1,0 +1,264 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type ReactNode } from "react";
+import { useSessionReset, useShowError, useT, useToast } from "@/components/providers";
+import { Logo, PrefButtons } from "@/components/shell/shell";
+import { Button, Field, Icon, Input, PasswordInput } from "@/components/ui";
+import { api } from "@/lib/api";
+import { demoAccounts } from "@/lib/api/demo/seed";
+import type { Enum, SignUp } from "@/lib/api/types";
+import type { Key } from "@/lib/i18n";
+import { isValidPhone, isValidUsername, passwordMin } from "@/lib/rules";
+import { OtpForm } from "./otp";
+
+function AuthFrame({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-2">
+      <aside className="hero hidden flex-col justify-between p-12 text-white lg:flex">
+        <Logo light />
+        <div>
+          <h2 className="max-w-md text-4xl font-extrabold">{t("welcomeTitle")}</h2>
+          <p className="mt-3 max-w-md text-white/70">{t("welcomeSubtitle")}</p>
+          <ul className="mt-8 space-y-4">
+            {([["bid", "welcomeFeatureBids"], ["shield_check", "welcomeFeatureEscrow"], ["map", "welcomeFeatureNearby"]] as const).map(([icon, key]) => (
+              <li key={key} className="flex items-center gap-3 font-semibold">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-lg text-accent"><Icon name={icon} /></span>
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-sm text-white/60">{t("footerLicence")}</p>
+      </aside>
+      <main className="flex flex-col px-4 py-5 sm:px-8">
+        <div className="flex items-center justify-between">
+          <span className="lg:invisible"><Logo /></span>
+          <PrefButtons />
+        </div>
+        <div className="m-auto w-full max-w-sm py-10">
+          <h1 className="text-[28px] font-extrabold">{title}</h1>
+          {subtitle && <p className="mt-1 mb-6 text-muted">{subtitle}</p>}
+          {children}
+          <p className="mt-6 text-center"><Link href="/" className="text-[13px] font-semibold text-muted hover:text-ink">{t("browseAsGuest")}</Link></p>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** Only same-site paths, so a link cannot send people elsewhere after sign in. */
+const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : "/");
+
+function useEnter() {
+  const reset = useSessionReset();
+  const router = useRouter();
+  const params = useSearchParams();
+  return async () => {
+    await reset();
+    router.replace(safeNext(params.get("next")));
+  };
+}
+
+export const LoginPage = () => <Suspense><Login /></Suspense>;
+function Login() {
+  const { t } = useT();
+  const showError = useShowError();
+  const enter = useEnter();
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [device, setDevice] = useState<string | null>(null);
+  const signIn = useMutation({
+    mutationFn: (who: { identifier: string; password: string }) => api.signIn(who.identifier, who.password),
+    onSuccess: (result) => (result.device ? setDevice(result.device.phone) : void enter()),
+    onError: showError,
+  });
+  const verify = useMutation({ mutationFn: (code: string) => api.verifyDevice(device!, code), onSuccess: enter, onError: showError });
+
+  if (device) {
+    return (
+      <AuthFrame title={t("verifyDeviceTitle")} subtitle={t("verifyDeviceSubtitle", { phone: device })}>
+        <OtpForm phone={device} busy={verify.isPending} onSubmit={(code) => verify.mutate(code)} resend={() => api.resendCode(device)} />
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame title={t("signInTitle")} subtitle={t("signInSubtitle")}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (identifier && password) signIn.mutate({ identifier, password }); }}>
+        <Field label={t("identifierLabel")}>
+          <Input autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("identifierHint")} required />
+        </Field>
+        <Field label={t("passwordLabel")}>
+          <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </Field>
+        <p className="text-right"><Link href="/forgot-password" className="link text-[13px]">{t("forgotPassword")}</Link></p>
+        <Button type="submit" className="w-full" busy={signIn.isPending}>{t("signInButton")}</Button>
+        <p className="text-center text-muted">{t("noAccount")} <Link href="/signup" className="link">{t("createOne")}</Link></p>
+      </form>
+      {api.demo && (
+        <div className="mt-6 rounded-2xl border border-dashed border-hint p-4">
+          <p className="font-semibold">{t("demoAccountTitle")}</p>
+          <p className="mb-3 text-[12.5px] text-muted">{t("demoNotice")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {demoAccounts.map((a) => (
+              <button key={a.phone} type="button" className="chip justify-center" onClick={() => signIn.mutate({ identifier: a.phone, password: a.password })}>
+                {t(a.role === "poster" ? "demoPoster" : a.role === "helper" ? "demoHelper" : "demoAdmin")}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] text-muted">{t("demoStaff", { phone: "01600000000", password: "staff1234" })}</p>
+        </div>
+      )}
+    </AuthFrame>
+  );
+}
+
+const roles: [Enum<"user_role">, string, Key, Key][] = [
+  ["seeker", "seeker", "roleSeekerTitle", "roleSeekerBody"],
+  ["helper", "helper", "roleHelperTitle", "roleHelperBody"],
+  ["both", "users", "roleBothTitle", "roleBothBody"],
+];
+
+export function SignUpPage() {
+  const { t } = useT();
+  const showError = useShowError();
+  const reset = useSessionReset();
+  const router = useRouter();
+  const [step, setStep] = useState(1);
+  const [data, setData] = useState<SignUp>({ name: "", phone: "", username: "", password: "", role: "both" });
+  const [confirm, setConfirm] = useState("");
+  const [tried, setTried] = useState(false);
+  const set = (key: keyof SignUp, value: string) => setData({ ...data, [key]: value });
+
+  const errors = {
+    name: data.name.trim().length >= 2 && data.name.trim().length <= 60 ? undefined : t("errorNameRequired"),
+    phone: isValidPhone(data.phone) ? undefined : t("errorPhoneInvalid"),
+    username: !data.username || isValidUsername(data.username) ? undefined : t("errorUsernameInvalid"),
+    password: data.password.length >= passwordMin ? undefined : t("errorPasswordShort", { min: passwordMin }),
+    confirm: confirm === data.password ? undefined : t("errorPasswordMismatch"),
+  };
+  const start = useMutation({ mutationFn: () => api.startSignUp(data), onSuccess: () => setStep(3), onError: showError });
+  const finish = useMutation({
+    mutationFn: (code: string) => api.finishSignUp(data, code),
+    onSuccess: async () => {
+      await reset();
+      router.replace("/");
+    },
+    onError: showError,
+  });
+  const steps: Key[] = ["signUpStepDetails", "signUpStepRole", "signUpStepVerify"];
+
+  return (
+    <AuthFrame title={t(step === 2 ? "roleTitle" : step === 3 ? "otpTitle" : "signUpTitle")} subtitle={t(step === 2 ? "roleSubtitle" : "signUpSubtitle")}>
+      <ol className="mb-6 flex gap-2">
+        {steps.map((key, i) => (
+          <li key={key} aria-current={step === i + 1 ? "step" : undefined} className="flex-1">
+            <span className={`block h-1.5 rounded-full ${i < step ? "bg-brand" : "bg-line"}`} />
+            <span className={`mt-1 block text-[11px] font-semibold ${i < step ? "" : "text-muted"}`}>{t(key)}</span>
+          </li>
+        ))}
+      </ol>
+
+      {step === 1 && (
+        <form
+          noValidate
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setTried(true);
+            if (!Object.values(errors).some(Boolean)) setStep(2);
+          }}
+        >
+          <Field label={t("nameLabel")} error={tried ? errors.name : undefined}>
+            <Input autoComplete="name" value={data.name} onChange={(e) => set("name", e.target.value)} />
+          </Field>
+          <Field label={t("phoneLabel")} error={tried ? errors.phone : undefined}>
+            <Input inputMode="numeric" autoComplete="tel-national" maxLength={11} value={data.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} placeholder={t("phoneHint")} />
+          </Field>
+          <Field label={t("usernameLabel")} hint={t("usernameHelper")} error={tried ? errors.username : undefined}>
+            <Input autoComplete="username" maxLength={30} value={data.username} onChange={(e) => set("username", e.target.value.trim())} />
+          </Field>
+          <Field label={t("passwordLabel")} error={tried ? errors.password : undefined}>
+            <PasswordInput autoComplete="new-password" value={data.password} onChange={(e) => set("password", e.target.value)} />
+          </Field>
+          <Field label={t("confirmPasswordLabel")} error={tried ? errors.confirm : undefined}>
+            <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          </Field>
+          <Button type="submit" className="w-full">{t("continueButton")}</Button>
+          <p className="text-center text-muted">{t("haveAccount")} <Link href="/login" className="link">{t("signInInstead")}</Link></p>
+        </form>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-3">
+          {roles.map(([role, icon, title, body]) => (
+            <button key={role} type="button" aria-pressed={data.role === role} onClick={() => set("role", role)} className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left ${data.role === role ? "border-brand bg-brand-soft" : "border-line bg-surface"}`}>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface text-2xl text-brand-ink"><Icon name={icon} /></span>
+              <span><span className="block font-semibold">{t(title)}</span><span className="block text-[13px] text-muted">{t(body)}</span></span>
+            </button>
+          ))}
+          <p className="text-[12.5px] text-muted">
+            {t("agreeNote")} <Link href="/terms" className="link">{t("termsOfService")}</Link> · <Link href="/privacy" className="link">{t("privacyPolicy")}</Link>
+          </p>
+          <div className="flex gap-3">
+            <Button variant="secondary" onClick={() => setStep(1)}>{t("back")}</Button>
+            <Button className="flex-1" busy={start.isPending} onClick={() => start.mutate()}>{t("sendCodeButton")}</Button>
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <>
+          <OtpForm phone={data.phone} busy={finish.isPending} onSubmit={(code) => finish.mutate(code)} resend={() => api.resendCode(data.phone)} />
+          <button type="button" className="link mt-4 w-full text-center" onClick={() => setStep(1)}>{t("back")}</button>
+        </>
+      )}
+    </AuthFrame>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const { t } = useT();
+  const toast = useToast();
+  const showError = useShowError();
+  const reset = useSessionReset();
+  const router = useRouter();
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [sent, setSent] = useState(false);
+  const start = useMutation({ mutationFn: () => api.startReset(phone), onSuccess: () => setSent(true), onError: showError });
+  const finish = useMutation({
+    mutationFn: (code: string) => api.finishReset(phone, code, password),
+    onSuccess: async () => {
+      await reset();
+      toast(t("resetDone"));
+      router.replace("/login");
+    },
+    onError: showError,
+  });
+  if (sent) {
+    return (
+      <AuthFrame title={t("resetTitle")} subtitle={t("resetSubtitle", { phone })}>
+        <OtpForm phone={phone} busy={finish.isPending} ready={password.length >= passwordMin} onSubmit={(code) => finish.mutate(code)} resend={() => api.startReset(phone)}>
+          <Field label={t("newPasswordLabel")} hint={t("errorPasswordShort", { min: passwordMin })}>
+            <PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+        </OtpForm>
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame title={t("forgotTitle")} subtitle={t("forgotSubtitle")}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPhone(phone)) start.mutate(); }}>
+        <Field label={t("phoneLabel")} error={phone.length >= 11 && !isValidPhone(phone) ? t("errorPhoneInvalid") : undefined}>
+          <Input inputMode="numeric" maxLength={11} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} placeholder={t("phoneHint")} />
+        </Field>
+        <Button type="submit" className="w-full" busy={start.isPending} disabled={!isValidPhone(phone)}>{t("sendCodeButton")}</Button>
+        <p className="text-center"><Link href="/login" className="link">{t("signInInstead")}</Link></p>
+      </form>
+    </AuthFrame>
+  );
+}

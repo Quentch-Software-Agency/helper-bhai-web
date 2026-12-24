@@ -1,6 +1,5 @@
-import { AdminContent } from "@/components/admin-console";
+import { Users } from "@/components/admin/people";
 
 export default function Page() {
-  return <AdminContent section="users" />;
+  return <Users />;
 }
-

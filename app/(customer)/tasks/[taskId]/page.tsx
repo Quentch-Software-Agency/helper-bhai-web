@@ -1,12 +1,5 @@
-import { TaskDetailPage } from "@/components/customer-pages";
-import { createDemoStore } from "@/lib/mock-data";
+import { TaskPage } from "@/components/task/detail";
 
-export function generateStaticParams() {
-  return createDemoStore().tasks.map((task) => ({ taskId: task.id }));
+export default function Page() {
+  return <TaskPage />;
 }
-
-export default async function Page({ params }: { params: Promise<{ taskId: string }> }) {
-  const { taskId } = await params;
-  return <TaskDetailPage taskId={taskId} />;
-}
-
