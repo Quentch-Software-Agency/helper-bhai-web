@@ -23,4 +23,4 @@ const rows: [string, string, string, string, string, number][] = [
   ["other", "Other", "অন্যান্য", "cat_other", "#6B7280", 99],
 ];
 
-export const demoCategories: Category[] = rows.map(([id, name_en, name_bn, icon, color, sort_order]) => ({ id, name_en, name_bn, icon, color, sort_order, active: true }));
+export const demoCategories: Category[] = rows.map(([id, name_en, name_bn, icon, color, sort_order]) => ({ id, name_en, name_bn, icon, icon_svg: null, color, sort_order, active: true }));

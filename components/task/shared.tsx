@@ -10,11 +10,19 @@ import type { Key, Lang } from "@/lib/i18n";
 export const categoryName = (c: Category | undefined, lang: Lang) => (c ? (lang === "bn" ? c.name_bn : c.name_en) : "");
 export const place = (t: Task) => (t.show_area && t.area ? `${t.area}, ${t.district}` : t.district);
 
+export function CategoryGlyph({ category, className = "" }: { category: Pick<Category, "icon"> & { icon_svg?: string | null }; className?: string }) {
+  return category.icon_svg ? (
+    <span className={`contents [&>svg]:h-[1em] [&>svg]:w-[1em] ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: category.icon_svg }} />
+  ) : (
+    <Icon name={category.icon} className={className} />
+  );
+}
+
 export function CategoryIcon({ category, className = "h-11 w-11 text-xl" }: { category?: Category; className?: string }) {
   const color = category?.color ?? "#6b7280";
   return (
     <span className={`grid shrink-0 place-items-center rounded-xl ${className}`} style={{ color, background: `${color}1f` }}>
-      <Icon name={category?.icon ?? "cat_other"} />
+      <CategoryGlyph category={category ?? { icon: "cat_other" }} />
     </span>
   );
 }

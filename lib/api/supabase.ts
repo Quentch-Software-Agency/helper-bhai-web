@@ -59,6 +59,16 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
   }
   const uploadAll = (bucket: string, name: string, files: File[]) => Promise.all(files.map((f) => upload(bucket, name, f)));
 
+  async function removeOwnFiles(bucket: "avatars" | "task-photos" | "identity", userId: string) {
+    const storage = db.storage.from(bucket);
+    const listed = await storage.list(userId, { limit: 1000 });
+    if (listed.error) throw toError(listed.error);
+    const paths = (listed.data ?? [])
+      .filter((file) => file.id)
+      .map((file) => `${userId}/${file.name}`);
+    if (paths.length) check(await storage.remove(paths));
+  }
+
   async function taskRow(draft: TaskDraft) {
     const { keep, files, ...row } = draft;
     return { ...row, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
@@ -195,6 +205,10 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     },
 
     async deleteAccount() {
+      const id = await uid();
+      for (const bucket of ["avatars", "task-photos", "identity"] as const) {
+        await removeOwnFiles(bucket, id);
+      }
       check(await db.rpc("delete_my_account"));
       await db.auth.signOut({ scope: "local" });
     },

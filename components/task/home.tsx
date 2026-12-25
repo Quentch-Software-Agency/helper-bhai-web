@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import type { Category, Me, Task } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
 import { districts } from "@/lib/rules";
-import { categoryName, TaskCard, TaskCardSkeleton } from "./shared";
+import { CategoryGlyph, categoryName, TaskCard, TaskCardSkeleton } from "./shared";
 
 const how: [Parameters<typeof Animation>[0]["name"], Key, Key][] = [
   ["bids", "onboardingTitle1", "onboardingBody1"],
@@ -70,7 +70,7 @@ export function HomePage() {
       )}
     </>
   );
-  const chooser = [{ id: "", icon: "grid", color: "#f36b16", name_en: t("allCategories"), name_bn: t("allCategories") }, ...(categories ?? [])];
+  const chooser = [{ id: "", icon: "grid", icon_svg: null, color: "#f36b16", name_en: t("allCategories"), name_bn: t("allCategories") }, ...(categories ?? [])];
   const feedMore = {
     has: feed.hasNextPage && !switching,
     busy: feed.isFetchingNextPage,
@@ -149,7 +149,7 @@ export function HomePage() {
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 lg:grid-cols-10">
             {chooser.map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`flex flex-col items-center gap-2 rounded-2xl border p-3 transition ${category === c.id ? "border-brand bg-brand-soft" : "border-transparent hover:bg-surface-alt"}`}>
-                <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ color: c.color, background: `${c.color}1f` }}><Icon name={c.icon} /></span>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ color: c.color, background: `${c.color}1f` }}><CategoryGlyph category={c} /></span>
                 <span className="line-clamp-2 text-center text-[12px] leading-tight font-medium">{categoryName(c as Category, lang)}</span>
               </button>
             ))}
@@ -284,7 +284,7 @@ function GuestAction({ round }: { round: string }) {
   );
 }
 
-function CategoryTile({ category, selected, onClick }: { category: Pick<Category, "icon" | "color" | "name_en" | "name_bn">; selected: boolean; onClick: () => void }) {
+function CategoryTile({ category, selected, onClick }: { category: Pick<Category, "icon" | "icon_svg" | "color" | "name_en" | "name_bn">; selected: boolean; onClick: () => void }) {
   const { lang } = useT();
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className="press flex w-[76px] shrink-0 flex-col items-center gap-1">
@@ -292,7 +292,7 @@ function CategoryTile({ category, selected, onClick }: { category: Pick<Category
         className="grid h-14 w-14 place-items-center rounded-2xl text-[19px] transition-colors"
         style={selected ? { color: "var(--surface)", background: category.color, boxShadow: `0 4px 12px ${category.color}52` } : { color: category.color, background: `${category.color}1f` }}
       >
-        <Icon name={category.icon} />
+        <CategoryGlyph category={category} />
       </span>
       <span className={`line-clamp-2 w-full px-0.5 text-center text-[12.5px] leading-tight break-words ${selected ? "text-ink" : "text-muted"}`}>{lang === "bn" ? category.name_bn : category.name_en}</span>
     </button>

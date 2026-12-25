@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { CategoryIcon } from "@/components/task/shared";
-import { Badge, Button, Field, Input, Loaded, Modal, PageHeader, Select, Toggle } from "@/components/ui";
+import { Badge, Button, Field, Input, Loaded, Modal, PageHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Settings } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -14,7 +14,7 @@ export function Categories() {
   const { t } = useT();
   const query = useQuery({ queryKey: ["admin", "categories"], queryFn: () => api.admin.categories() });
   const [editing, setEditing] = useState<{ category: Category; fresh: boolean } | null>(null);
-  const add = () => setEditing({ fresh: true, category: { id: "", name_en: "", name_bn: "", icon: "cat_other", color: "#F36B16", sort_order: 50, active: true } });
+  const add = () => setEditing({ fresh: true, category: { id: "", name_en: "", name_bn: "", icon: "cat_other", icon_svg: null, color: "#F36B16", sort_order: 50, active: true } });
   return (
     <>
       <PageHeader title={t("navCategories")}><Button small onClick={add}>{t("addCategory")}</Button></PageHeader>
@@ -62,6 +62,7 @@ function CategoryForm({ category, fresh, taken, onClose }: { category: Category;
         <Field label={t("categoryId")}><Input value={c.id} disabled={!fresh} onChange={(e) => setC({ ...c, id: e.target.value })} /></Field>
         <Field label={t("categoryNameEn")}><Input value={c.name_en} onChange={(e) => setC({ ...c, name_en: e.target.value })} /></Field>
         <Field label={t("categoryNameBn")}><Input value={c.name_bn} onChange={(e) => setC({ ...c, name_bn: e.target.value })} /></Field>
+        <Field label="Server SVG icon" hint="Optional. The backend validates this SVG before saving."><Textarea rows={4} value={c.icon_svg ?? ""} onChange={(e) => setC({ ...c, icon_svg: e.target.value || null })} /></Field>
         <div className="grid grid-cols-3 gap-3">
           <Field label={t("categoryIcon")}><Select value={c.icon} onChange={(e) => setC({ ...c, icon: e.target.value })}>{icons.map((i) => <option key={i} value={i}>{i.slice(4)}</option>)}</Select></Field>
           <Field label={t("categoryColor")}><Input type="color" value={c.color} onChange={(e) => setC({ ...c, color: e.target.value })} /></Field>

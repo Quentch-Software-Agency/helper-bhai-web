@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import type { Enum, Me, Task } from "@/lib/api/types";
 import { amount } from "@/lib/format";
 import { dhakaAreas, districts, hasContactInfo, task as rules } from "@/lib/rules";
-import { categoryName } from "./shared";
+import { CategoryGlyph, categoryName } from "./shared";
 
 export function PostPage() {
   const { t } = useT();
@@ -133,7 +133,7 @@ function TaskForm({ task }: { task?: Task }) {
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={chosen(category === c.id)}>
-                <span className="flex" style={category === c.id ? undefined : { color: c.color }}><Icon name={c.icon} /></span>
+                <span className="flex" style={category === c.id ? undefined : { color: c.color }}><CategoryGlyph category={c} /></span>
                 {categoryName(c, lang)}
               </button>
             ))}
@@ -197,7 +197,7 @@ function TaskForm({ task }: { task?: Task }) {
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`chip ${category === c.id ? "chip-on" : ""}`}>
-                <Icon name={c.icon} />{categoryName(c, lang)}
+                <CategoryGlyph category={c} />{categoryName(c, lang)}
               </button>
             ))}
           </div>

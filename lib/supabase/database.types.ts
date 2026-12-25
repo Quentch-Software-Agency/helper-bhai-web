@@ -136,6 +136,7 @@ export type Database = {
           active: boolean;
           color: string;
           icon: string;
+          icon_svg: string | null;
           id: string;
           name_bn: string;
           name_en: string;
@@ -146,6 +147,7 @@ export type Database = {
           active?: boolean;
           color: string;
           icon: string;
+          icon_svg?: string | null;
           id: string;
           name_bn: string;
           name_en: string;
@@ -155,6 +157,7 @@ export type Database = {
           active?: boolean;
           color?: string;
           icon?: string;
+          icon_svg?: string | null;
           id?: string;
           name_bn?: string;
           name_en?: string;
