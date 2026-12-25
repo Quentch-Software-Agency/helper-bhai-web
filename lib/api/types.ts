@@ -178,7 +178,7 @@ export interface Api {
     transactions(q: ListQuery): Promise<Listing<TransactionFull>>;
     earnings(q: ListQuery): Promise<Listing<EarningFull>>;
     categories(): Promise<Category[]>;
-    saveCategory(category: Category): Promise<void>;
+    saveCategory(category: Category, fresh: boolean): Promise<void>;
     saveSettings(settings: Partial<Settings>): Promise<void>;
     audit(q: ListQuery): Promise<Listing<AuditFull>>;
   };

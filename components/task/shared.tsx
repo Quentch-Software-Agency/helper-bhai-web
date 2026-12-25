@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCategories, useT } from "@/components/providers";
 import { Badge, Icon, type Tone } from "@/components/ui";
+import { categorySvgForRender } from "@/lib/category-icons";
 import type { Category, Enum, Task } from "@/lib/api/types";
 import { taka, timeAgo } from "@/lib/format";
 import type { Key, Lang } from "@/lib/i18n";
@@ -11,8 +12,9 @@ export const categoryName = (c: Category | undefined, lang: Lang) => (c ? (lang 
 export const place = (t: Task) => (t.show_area && t.area ? `${t.area}, ${t.district}` : t.district);
 
 export function CategoryGlyph({ category, className = "" }: { category: Pick<Category, "icon"> & { icon_svg?: string | null }; className?: string }) {
-  return category.icon_svg ? (
-    <span className={`contents [&>svg]:h-[1em] [&>svg]:w-[1em] ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: category.icon_svg }} />
+  const svg = category.icon_svg ? categorySvgForRender(category.icon_svg) : null;
+  return svg ? (
+    <span className={`inline-flex h-[1em] w-[1em] items-center justify-center [&>svg]:block [&>svg]:h-full [&>svg]:w-full ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
   ) : (
     <Icon name={category.icon} className={className} />
   );

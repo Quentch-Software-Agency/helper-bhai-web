@@ -417,7 +417,14 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       earnings: async (q) =>
         listing(await db.from("platform_earnings").select("*, task:tasks!platform_earnings_task_id_fkey(title)", { count: "exact" }).order("created_at", { ascending: false }).range(...range(q))),
       categories: async () => ok(await db.from("categories").select().order("sort_order")),
-      saveCategory: async (category) => check(await db.from("categories").upsert(category)),
+      async saveCategory(category, fresh) {
+        if (fresh) {
+          check(await db.from("categories").insert(category));
+          return;
+        }
+        const rows = ok(await db.from("categories").update(category).eq("id", category.id).select("id"));
+        if (!rows.length) fail("not_found");
+      },
       async saveSettings(settings) {
         const rows = ok(await db.from("app_settings").update(settings).eq("id", true).select("id"));
         if (!rows.length) fail("not_allowed");

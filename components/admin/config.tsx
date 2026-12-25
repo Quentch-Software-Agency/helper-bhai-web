@@ -1,11 +1,12 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { CategoryIcon } from "@/components/task/shared";
-import { Badge, Button, Field, Input, Loaded, Modal, PageHeader, Select, Textarea, Toggle } from "@/components/ui";
+import { Badge, Button, Field, Input, Loaded, Modal, PageHeader, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
+import { categoryIdFromName, CategorySvgError, readCategorySvg } from "@/lib/category-icons";
 import type { Category, Settings } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
 import { AdminAction } from "./kit";
@@ -38,33 +39,47 @@ export function Categories() {
   );
 }
 
-const icons = ["ac", "beautician", "bua", "car_wash", "cctv", "cleaning", "cooking", "digital", "electrician", "groceries", "handyman", "ips", "laundry", "moving", "other", "painting", "plumbing", "rent_car", "tutor"].map((i) => `cat_${i}`);
-
 function CategoryForm({ category, fresh, taken, onClose }: { category: Category; fresh: boolean; taken: string[]; onClose: () => void }) {
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();
+  const queryClient = useQueryClient();
   const [c, setC] = useState(category);
-  const idOk = /^[a-z0-9_]{2,40}$/.test(c.id) && !(fresh && taken.includes(c.id));
-  const valid = idOk && c.name_en.trim() && c.name_bn.trim() && /^#[0-9A-Fa-f]{6}$/.test(c.color);
+  const [svgError, setSvgError] = useState<string>();
+  const valid = c.name_en.trim() && c.name_bn.trim() && /^#[0-9A-Fa-f]{6}$/.test(c.color) && (!fresh || Boolean(c.icon_svg)) && !svgError;
   const save = useMutation({
-    mutationFn: () => api.admin.saveCategory(c),
-    onSuccess: () => {
+    mutationFn: () => api.admin.saveCategory(fresh ? { ...c, id: categoryIdFromName(c.name_en, taken) } : c, fresh),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "categories"] }),
+        queryClient.invalidateQueries({ queryKey: ["public", "categories"] }),
+      ]);
       toast(t("saved"));
       onClose();
     },
     onError: showError,
   });
+  const chooseSvg = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const icon_svg = await readCategorySvg(file);
+      setC((current) => ({ ...current, icon_svg }));
+      setSvgError(undefined);
+    } catch (error) {
+      const code = error instanceof CategorySvgError ? error.code : "invalid";
+      setSvgError(t(code === "type" ? "categorySvgType" : code === "too_large" ? "categorySvgTooLarge" : "categorySvgInvalid"));
+    }
+  };
   return (
     <Modal open onClose={onClose} title={fresh ? t("addCategory") : c.name_en}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
         <div className="flex justify-center"><CategoryIcon category={c} className="h-16 w-16 text-3xl" /></div>
-        <Field label={t("categoryId")}><Input value={c.id} disabled={!fresh} onChange={(e) => setC({ ...c, id: e.target.value })} /></Field>
         <Field label={t("categoryNameEn")}><Input value={c.name_en} onChange={(e) => setC({ ...c, name_en: e.target.value })} /></Field>
         <Field label={t("categoryNameBn")}><Input value={c.name_bn} onChange={(e) => setC({ ...c, name_bn: e.target.value })} /></Field>
-        <Field label="Server SVG icon" hint="Optional. The backend validates this SVG before saving."><Textarea rows={4} value={c.icon_svg ?? ""} onChange={(e) => setC({ ...c, icon_svg: e.target.value || null })} /></Field>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label={t("categoryIcon")}><Select value={c.icon} onChange={(e) => setC({ ...c, icon: e.target.value })}>{icons.map((i) => <option key={i} value={i}>{i.slice(4)}</option>)}</Select></Field>
+        <Field label={t("categorySvg")} hint={t("categorySvgHint")} error={svgError || (fresh && !c.icon_svg ? t("categorySvgRequired") : undefined)}>
+          <Input type="file" accept=".svg,image/svg+xml" onChange={(e) => void chooseSvg(e.target.files?.[0])} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
           <Field label={t("categoryColor")}><Input type="color" value={c.color} onChange={(e) => setC({ ...c, color: e.target.value })} /></Field>
           <Field label={t("categorySort")}><Input type="number" value={c.sort_order} onChange={(e) => setC({ ...c, sort_order: Number(e.target.value) })} /></Field>
         </div>

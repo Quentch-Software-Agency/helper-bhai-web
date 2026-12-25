@@ -834,14 +834,18 @@ export function demoApi(): Api {
         requireAdmin();
         return read((d) => [...d.categories].sort((a, b) => a.sort_order - b.sort_order));
       },
-      async saveCategory(category) {
+      async saveCategory(category, fresh) {
         tx((d) => {
           requireAdmin();
           if (!/^[a-z0-9_]{2,40}$/.test(category.id) || !/^#[0-9A-Fa-f]{6}$/.test(category.color)) fail("out_of_range");
           const old = d.categories.find((c) => c.id === category.id);
-          if (old) Object.assign(old, category);
-          else d.categories.push(category);
-          audit(`${old ? "update" : "insert"} categories`, `categories:${category.id}`, { active: category.active });
+          if (fresh) {
+            if (old) fail("duplicate");
+            d.categories.push(category);
+          } else {
+            Object.assign(old ?? fail("not_found"), category);
+          }
+          audit(`${fresh ? "insert" : "update"} categories`, `categories:${category.id}`, { active: category.active });
         });
       },
       async saveSettings(settings) {
