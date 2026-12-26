@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { OtpForm } from "@/components/auth/otp";
 import { useMe, usePhone, usePrefs, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
 import { HeaderAction, LanguageSwitch, RequireAuth, Screen } from "@/components/shell/shell";
-import { Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, PasswordInput, PhotoPicker, Stars, Tabs, Toggle } from "@/components/ui";
+import { Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, PasswordInput, PhotoPicker, Stars, Tabs, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Enum, Me, Profile } from "@/lib/api/types";
 import { date } from "@/lib/format";
@@ -253,6 +253,11 @@ function Edit({ me }: { me: Me }) {
   const [name, setName] = useState(me.profile.full_name);
   const [email, setEmail] = useState(me.details.email ?? "");
   const [address, setAddress] = useState(me.details.address ?? "");
+  const [serviceArea, setServiceArea] = useState(me.details.service_area ?? "");
+  const [about, setAbout] = useState(me.profile.about_me ?? "");
+  const [skills, setSkills] = useState((me.profile.skills ?? []).join(", "));
+  const [experience, setExperience] = useState(me.profile.work_experience ?? "");
+  const [categories, setCategories] = useState((me.profile.service_categories ?? []).join(", "));
   const [photo, setPhoto] = useState<File[]>([]);
   const phone = usePhone();
   const preview = useMemo(() => (photo[0] ? URL.createObjectURL(photo[0]) : null), [photo]);
@@ -260,7 +265,13 @@ function Edit({ me }: { me: Me }) {
   const nameOk = name.trim().length >= 2 && name.trim().length <= 60;
   const emailOk = !email.trim() || isValidEmail(email);
   const save = useMutation({
-    mutationFn: () => api.updateProfile({ full_name: name.trim(), email: email.trim() || null, address: address.trim() || null, photo: photo[0] }),
+    mutationFn: () => api.updateProfile({
+      full_name: name.trim(), email: email.trim() || null, address: address.trim() || null,
+      service_area: serviceArea.trim() || null, about_me: about.trim() || null,
+      skills: skills.split(",").map((x) => x.trim()).filter(Boolean),
+      work_experience: experience.trim() || null,
+      service_categories: categories.split(",").map((x) => x.trim()).filter(Boolean), photo: photo[0],
+    }),
     onSuccess: () => {
       setPhoto([]);
       toast(t("profileSaved"));
@@ -291,6 +302,13 @@ function Edit({ me }: { me: Me }) {
         <Field icon="user" label={t("nameLabel")} error={nameOk ? undefined : t("errorNameRequired")}><Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
         <Field icon="mail" label={t("emailOptional")} error={emailOk ? undefined : t("errorEmailInvalid")}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field icon="pin" label={t("addressOptional")}><Input value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} /></Field>
+        {(me.profile.role === "helper" || me.profile.role === "both") && <>
+          <Field icon="pin" label={t("serviceAreaLabel")}><Input value={serviceArea} maxLength={200} onChange={(e) => setServiceArea(e.target.value)} /></Field>
+          <Field label={t("aboutMeLabel")}><Textarea value={about} maxLength={1000} onChange={(e) => setAbout(e.target.value)} /></Field>
+          <Field label={t("skillsLabel")} hint={t("commaSeparatedHint")}><Input value={skills} onChange={(e) => setSkills(e.target.value)} /></Field>
+          <Field label={t("experienceLabel")}><Textarea value={experience} maxLength={2000} onChange={(e) => setExperience(e.target.value)} /></Field>
+          <Field label={t("serviceCategoriesLabel")} hint={t("commaSeparatedHint")}><Input value={categories} onChange={(e) => setCategories(e.target.value)} /></Field>
+        </>}
         <Button type="submit" className="w-full" busy={save.isPending} disabled={!nameOk || !emailOk}><Icon name="check" className="md:!hidden" />{t("save")}</Button>
       </form>
     </Sub>
@@ -381,6 +399,14 @@ export function PersonPage() {
           ) : (
             <>
               <Identity profile={data}>{me?.id === data.id && <Link href="/profile" className="link text-[13px]">{t("editProfile")}</Link>}</Identity>
+              {(data.role === "helper" || data.role === "both") && (data.about_me || data.skills?.length || data.work_experience || data.service_categories?.length) && (
+                <section className="card space-y-3 p-5">
+                  {data.about_me && <p className="whitespace-pre-line">{data.about_me}</p>}
+                  {data.skills?.length ? <p><span className="font-semibold">{t("skillsLabel")}: </span>{data.skills.join(", ")}</p> : null}
+                  {data.service_categories?.length ? <p><span className="font-semibold">{t("serviceCategoriesLabel")}: </span>{data.service_categories.join(", ")}</p> : null}
+                  {data.work_experience && <p className="whitespace-pre-line"><span className="font-semibold">{t("experienceLabel")}: </span>{data.work_experience}</p>}
+                </section>
+              )}
               <Stats id={data.id} />
               <section>
                 <h2 className="mb-3 text-xl font-bold">{t("reviewsTitle")}</h2>

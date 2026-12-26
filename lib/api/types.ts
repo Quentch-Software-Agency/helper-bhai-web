@@ -96,7 +96,12 @@ export interface Api {
   /** Returns false when a code was sent to the new number. */
   startPhoneChange(password: string, phone: string): Promise<boolean>;
   finishPhoneChange(phone: string, code: string): Promise<void>;
-  updateProfile(data: { full_name?: string; role?: Enum<"user_role">; email?: string | null; address?: string | null; photo?: File }): Promise<void>;
+  updateProfile(data: {
+    full_name?: string; role?: Enum<"user_role">; email?: string | null; address?: string | null;
+    service_area?: string | null; about_me?: string | null; skills?: string[];
+    work_experience?: string | null; service_categories?: string[]; photo?: File;
+  }): Promise<void>;
+  setActiveMode(mode: "seeker" | "helper"): Promise<void>;
   deleteAccount(): Promise<void>;
 
   // public

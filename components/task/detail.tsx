@@ -147,7 +147,8 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
 
   // The one main action, if this viewer has one now.
   let action: ReactNode = null;
-  if (visitor && task.status === "open" && !mine) {
+  const canBid = !me || me.profile.role === "helper" || (me.profile.role === "both" && me.profile.active_mode === "helper");
+  if (visitor && canBid && task.status === "open" && !mine) {
     action = me ? (
       <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
     ) : (
@@ -459,7 +460,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           )}
         </Panel>
       )}
-      {!mine && task.status === "open" && (me ? (
+      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me ? (
         <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
       ) : (
         <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}>{t("signInToBid")}</LinkButton>

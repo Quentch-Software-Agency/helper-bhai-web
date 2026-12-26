@@ -237,8 +237,8 @@ export function demoApi(): Api {
         if (userByPhone(phone)) fail("phone_taken");
         if (username && userByName(username)) fail("username_taken");
         const uid = id();
-        d.profiles.push({ id: uid, full_name: fullName.trim(), username: username || null, role, photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: false, verified_at: null, deleted: false, created_at: now(), updated_at: now() });
-        d.private.push({ id: uid, phone: toStoredPhone(phone), email: null, address: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: now(), updated_at: now() });
+        d.profiles.push({ id: uid, full_name: fullName.trim(), username: username || null, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: false, verified_at: null, deleted: false, created_at: now(), updated_at: now() });
+        d.private.push({ id: uid, phone: toStoredPhone(phone), email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: now(), updated_at: now() });
         d.wallets.push({ user_id: uid, balance: 0, locked: 0 });
         d.passwords[uid] = password;
         notify(uid, "welcome", { name: fullName.trim() });
@@ -275,12 +275,20 @@ export function demoApi(): Api {
       if (code !== demoCode) fail("invalid_otp");
       tx(() => void (secretOf(signedIn()).phone = toStoredPhone(phone)));
     },
-    async updateProfile({ full_name, role, email, address, photo }) {
+    async updateProfile({ full_name, role, email, address, service_area, about_me, skills, work_experience, service_categories, photo }) {
       const photo_path = photo ? await dataUrl(photo, 320) : undefined;
       tx(() => {
         const uid = signedIn();
-        Object.assign(profileOf(uid), { ...(full_name !== undefined && { full_name }), ...(role && { role }), ...(photo_path && { photo_path }) });
-        Object.assign(secretOf(uid), { ...(email !== undefined && { email }), ...(address !== undefined && { address }) });
+        Object.assign(profileOf(uid), { ...(full_name !== undefined && { full_name }), ...(role && { role }), ...(about_me !== undefined && { about_me }), ...(skills && { skills }), ...(work_experience !== undefined && { work_experience }), ...(service_categories && { service_categories }), ...(photo_path && { photo_path }) });
+        Object.assign(secretOf(uid), { ...(email !== undefined && { email }), ...(address !== undefined && { address }), ...(service_area !== undefined && { service_area }) });
+      });
+    },
+    async setActiveMode(mode) {
+      tx(() => {
+        const uid = signedIn();
+        const profile = profileOf(uid);
+        if (profile.role !== "both" && profile.role !== mode) fail("not_allowed");
+        profile.active_mode = mode;
       });
     },
     async deleteAccount() {
@@ -303,8 +311,11 @@ export function demoApi(): Api {
 
     async openTasks({ category, district, search, cursor }) {
       const words = search?.trim().toLowerCase();
+      const uid = sessionId();
+      const profile = uid ? profileOf(uid) : null;
+      const seekerMode = profile && (profile.role === "seeker" || (profile.role === "both" && profile.active_mode === "seeker"));
       const all = newest(load().tasks.filter((t) =>
-        t.status === "open" &&
+        (seekerMode ? t.poster_id === uid : t.status === "open" && t.poster_id !== uid) &&
         (!category || t.category_id === category) &&
         (!district || t.district === district) &&
         (!words || t.title.toLowerCase().includes(words) || t.description.toLowerCase().includes(words))));
@@ -333,6 +344,7 @@ export function demoApi(): Api {
       const added = await Promise.all(draft.files.map((f) => dataUrl(f)));
       return tx((d) => {
         const uid = actor();
+        if (!secretOf(uid).address?.trim()) fail("location_required");
         checkTask(draft);
         const { keep, files, ...row } = draft;
         const taskId = id();
@@ -354,6 +366,7 @@ export function demoApi(): Api {
     async placeBid(taskId, amount, hours, message) {
       tx((d) => {
         const me = actor();
+        if (!secretOf(me).address?.trim()) fail("location_required");
         const t = taskOf(taskId);
         if (t.status !== "open" || t.poster_id === me) fail("not_allowed");
         checkBid(amount, hours, message);

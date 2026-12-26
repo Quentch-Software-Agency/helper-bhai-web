@@ -197,11 +197,14 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       check(await db.auth.verifyOtp({ phone: toStoredPhone(phone), token: code, type: "phone_change" }));
     },
 
-    async updateProfile({ full_name, role, email, address, photo }) {
+    async updateProfile({ full_name, role, email, address, service_area, about_me, skills, work_experience, service_categories, photo }) {
       const id = await uid();
-      const profile = { full_name, role, photo_path: photo ? await upload("avatars", "avatar", photo) : undefined };
+      const profile = { full_name, role, about_me, skills, work_experience, service_categories, photo_path: photo ? await upload("avatars", "avatar", photo) : undefined };
       if (Object.values(profile).some((v) => v !== undefined)) check(await db.from("profiles").update(profile).eq("id", id));
-      if (email !== undefined || address !== undefined) check(await db.from("profile_private").update({ email, address }).eq("id", id));
+      if (email !== undefined || address !== undefined || service_area !== undefined) check(await db.from("profile_private").update({ email, address, service_area }).eq("id", id));
+    },
+    async setActiveMode(mode) {
+      check(await db.rpc("set_active_mode", { p_mode: mode }));
     },
 
     async deleteAccount() {
@@ -224,7 +227,14 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       ok(await db.from("reviews").select("*, reviewer:profiles!reviews_reviewer_id_fkey(full_name)").eq("reviewee_id", userId).order("created_at", { ascending: false }).limit(50)),
 
     async openTasks({ category, district, search, cursor }) {
-      let query = db.from("tasks").select(TASK).eq("status", "open");
+      const current = await this.me();
+      let query = db.from("tasks").select(TASK);
+      if (current?.profile.role === "seeker" || (current?.profile.role === "both" && current.profile.active_mode === "seeker")) {
+        query = query.eq("poster_id", current.id);
+      } else {
+        query = query.eq("status", "open");
+        if (current) query = query.neq("poster_id", current.id);
+      }
       if (category) query = query.eq("category_id", category);
       if (district) query = query.eq("district", district);
       const words = clean(search);

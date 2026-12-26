@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequireAuth, Screen } from "@/components/shell/shell";
-import { useCategories, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Enum, Me, Task } from "@/lib/api/types";
@@ -56,6 +56,7 @@ function TaskForm({ task }: { task?: Task }) {
   const showError = useShowError();
   const categories = useCategories().data ?? [];
   const cash = useSettings().data?.cash_enabled ?? false;
+  const me = useMe().data;
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [category, setCategory] = useState(task?.category_id ?? "");
@@ -67,6 +68,7 @@ function TaskForm({ task }: { task?: Task }) {
   const [keep, setKeep] = useState<string[]>(task?.photos ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [tried, setTried] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const text = (value: string, min: number, max: number) =>
     hasContactInfo(value) ? t("errorContactInfo") : value.trim().length < min || value.trim().length > max ? t("errorTitleLength", { min, max }) : undefined;
@@ -97,7 +99,21 @@ function TaskForm({ task }: { task?: Task }) {
   });
 
   const phone = usePhone();
-  const [picking, setPicking] = useState(false);
+  const helperMode = me?.profile.role === "helper" || (me?.profile.role === "both" && me.profile.active_mode === "helper");
+  if (!task && helperMode) {
+    return (
+      <Empty
+        title={t("postUnavailableTitle")}
+        body={t(me?.profile.role === "both" ? "postUnavailableBoth" : "postUnavailableHelper")}
+        animation="searching"
+      >
+        <LinkButton href={me?.profile.role === "both" ? "/profile" : "/"}>
+          <Icon name={me?.profile.role === "both" ? "users" : "search"} />
+          {t(me?.profile.role === "both" ? "navProfile" : "browseTasks")}
+        </LinkButton>
+      </Empty>
+    );
+  }
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);

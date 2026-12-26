@@ -460,6 +460,7 @@ export type Database = {
           is_admin: boolean;
           is_staff: boolean;
           phone: string | null;
+          service_area: string | null;
           signed_up_at: string | null;
           suspended_at: string | null;
           suspended_reason: string | null;
@@ -475,6 +476,7 @@ export type Database = {
           is_admin?: boolean;
           is_staff?: boolean;
           phone?: string | null;
+          service_area?: string | null;
           signed_up_at?: string | null;
           suspended_at?: string | null;
           suspended_reason?: string | null;
@@ -489,6 +491,7 @@ export type Database = {
           is_admin?: boolean;
           is_staff?: boolean;
           phone?: string | null;
+          service_area?: string | null;
           signed_up_at?: string | null;
           suspended_at?: string | null;
           suspended_reason?: string | null;
@@ -507,6 +510,8 @@ export type Database = {
       };
       profiles: {
         Row: {
+          about_me: string | null;
+          active_mode: Database["public"]["Enums"]["active_profile_mode"];
           completed_jobs: number;
           created_at: string;
           deleted: boolean;
@@ -516,13 +521,18 @@ export type Database = {
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          service_categories: string[];
+          skills: string[];
           updated_at: string;
           username: string | null;
           verified: boolean;
           verified_at: string | null;
+          work_experience: string | null;
         };
         ComputedFields: never;
         Insert: {
+          about_me?: string | null;
+          active_mode?: Database["public"]["Enums"]["active_profile_mode"];
           completed_jobs?: number;
           created_at?: string;
           deleted?: boolean;
@@ -532,12 +542,17 @@ export type Database = {
           rating?: number | null;
           reviews_count?: number;
           role?: Database["public"]["Enums"]["user_role"];
+          service_categories?: string[];
+          skills?: string[];
           updated_at?: string;
           username?: string | null;
           verified?: boolean;
           verified_at?: string | null;
+          work_experience?: string | null;
         };
         Update: {
+          about_me?: string | null;
+          active_mode?: Database["public"]["Enums"]["active_profile_mode"];
           completed_jobs?: number;
           created_at?: string;
           deleted?: boolean;
@@ -547,10 +562,13 @@ export type Database = {
           rating?: number | null;
           reviews_count?: number;
           role?: Database["public"]["Enums"]["user_role"];
+          service_categories?: string[];
+          skills?: string[];
           updated_at?: string;
           username?: string | null;
           verified?: boolean;
           verified_at?: string | null;
+          work_experience?: string | null;
         };
         Relationships: [];
       };
@@ -1369,6 +1387,10 @@ export type Database = {
         };
       };
       request_bkash_code: { Args: { p_phone: string }; Returns: undefined };
+      set_active_mode: {
+        Args: { p_mode: Database["public"]["Enums"]["active_profile_mode"] };
+        Returns: Database["public"]["Tables"]["profiles"]["Row"];
+      };
       request_withdrawal: {
         Args: {
           p_account: string;
@@ -1627,6 +1649,7 @@ export type Database = {
       withdraw_bid: { Args: { p_bid_id: string }; Returns: undefined };
     };
     Enums: {
+      active_profile_mode: "seeker" | "helper";
       bid_status: "pending" | "accepted" | "rejected" | "withdrawn";
       dispute_status: "open" | "refund_poster" | "pay_helper" | "dismissed";
       notification_kind:

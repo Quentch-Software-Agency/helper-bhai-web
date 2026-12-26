@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
@@ -85,6 +85,7 @@ function Header() {
           <PrefButtons className="max-sm:hidden" />
           {me ? (
             <>
+              {me.profile.role === "both" && <ModeSwitch me={me} />}
               <Link href="/notifications" className="btn-ghost relative grid h-10 w-10 place-items-center rounded-lg text-xl" aria-label={t("notificationsTitle")}>
                 <Icon name="bell" />
                 {unread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(unread, 99)}</span>}
@@ -99,6 +100,29 @@ function Header() {
         </div>
       </div>
     </header>
+  );
+}
+
+function ModeSwitch({ me }: { me: Me }) {
+  const { t } = useT();
+  const router = useRouter();
+  const client = useQueryClient();
+  const mode = me.profile.active_mode ?? "seeker";
+  const change = useMutation({
+    mutationFn: (next: "seeker" | "helper") => api.setActiveMode(next),
+    onSuccess: (_, next) => {
+      void client.invalidateQueries({ queryKey: ["me"] });
+      router.push(next === "helper" ? "/" : "/my-tasks");
+    },
+  });
+  return (
+    <div className="hidden items-center gap-1 rounded-full border border-line bg-surface-alt p-1 sm:flex" role="group" aria-label={t("switchMode")}>
+      {(["seeker", "helper"] as const).map((next) => (
+        <button key={next} type="button" disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${mode === next ? "bg-brand text-on-brand" : "text-muted hover:text-ink"}`}>
+          {t(next === "seeker" ? "helpSeekerMode" : "helperMode")}
+        </button>
+      ))}
+    </div>
   );
 }
 

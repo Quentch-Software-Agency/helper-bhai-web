@@ -70,7 +70,7 @@ export function errorKey(error: unknown): Key {
     insufficient_balance: "errorNotEnoughBalance", top_up_disabled: "topUpOff", username_taken: "errorUsernameTaken",
     invalid_otp: "errorInvalidOtp", duplicate: "methodDuplicate", too_many_attempts: "errorTooManyAttempts",
     invalid_credentials: "errorInvalidCredentials", wrong_password: "errorWrongPassword", phone_taken: "errorPhoneTaken",
-    network: "errorOfflineBody", unknown: "actionFailed",
+    location_required: "locationRequired", network: "errorOfflineBody", unknown: "actionFailed",
   };
   const code = errorCode(error);
   return keys[code] ?? (`err_${code}` as Key);
