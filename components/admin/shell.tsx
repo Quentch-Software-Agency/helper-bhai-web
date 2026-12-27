@@ -1,9 +1,10 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useMe, useT } from "@/components/providers";
+import { useMe, useSessionReset, useShowError, useT } from "@/components/providers";
 import { GuestPrompt, Logo, PrefButtons } from "@/components/shell/shell";
 import { Avatar, Empty, Icon, LinkButton, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -30,6 +31,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const reset = useSessionReset();
+  const router = useRouter();
+  const showError = useShowError();
+  const leave = useMutation({
+    mutationFn: () => api.signOut(),
+    onSuccess: async () => {
+      router.replace("/login");
+      await reset();
+    },
+    onError: showError,
+  });
 
   if (me.isPending) return <div className="shell py-10"><SkeletonList /></div>;
   if (!me.data) return <GuestPrompt />;
@@ -71,6 +83,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
           <PrefButtons className="mt-3 [&_button]:!text-white/80" />
           <Link href="/" className="mt-2 flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-white"><Icon name="chevron_left" />{t("backToSite")}</Link>
+          <button type="button" disabled={leave.isPending} onClick={() => leave.mutate()} className="mt-3 flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-white"><Icon name="logout" />{t("signOut")}</button>
         </div>
       </aside>
       <main className="min-w-0 p-4 sm:p-8">{children}</main>

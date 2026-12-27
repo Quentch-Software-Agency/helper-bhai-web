@@ -42,7 +42,7 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 | `/` | Search, categories, district filter, open tasks |
 | `/tasks/[taskId]`, `/tasks/[taskId]/edit` | Bids, hiring, progress, payment, disputes, reviews |
 | `/post`, `/my-tasks` | Post and track work |
-| `/wallet`, `/payment-methods` | Balance, escrow, top up, withdrawals, bKash and bank |
+| `/wallet`, `/payment-methods` | Balance, escrow, top up, withdrawals, bKash, Nagad, Rocket, bank and card |
 | `/notifications`, `/support`, `/verify` | Updates, live chat, identity check |
 | `/profile` (`/edit`, `/password`, `/phone`), `/people/[id]` | Account and public profiles |
 | `/login`, `/signup`, `/forgot-password` | Phone or username sign in |

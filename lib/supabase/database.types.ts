@@ -146,7 +146,7 @@ export type Database = {
         Insert: {
           active?: boolean;
           color: string;
-          icon: string;
+          icon?: string;
           icon_svg?: string | null;
           id: string;
           name_bn: string;
@@ -964,6 +964,8 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      _can_bid: { Args: { p_user_id: string }; Returns: boolean };
+      _can_post_tasks: { Args: { p_user_id: string }; Returns: boolean };
       _can_view_evidence: { Args: { p_path: string }; Returns: boolean };
       _delete_account: { Args: { p_user: string }; Returns: undefined };
       _fail: { Args: { code: string }; Returns: undefined };
@@ -991,6 +993,10 @@ export type Database = {
         Returns: undefined;
       };
       _require_admin: { Args: Record<PropertyKey, never>; Returns: string };
+      _require_profile_location: {
+        Args: { p_user_id: string };
+        Returns: undefined;
+      };
       accept_bid: {
         Args: { p_bid_id: string };
         Returns: {
@@ -1045,6 +1051,32 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      add_card: {
+        Args: {
+          p_bank_name: string;
+          p_brand: string;
+          p_holder_name: string;
+          p_last4: string;
+        };
+        Returns: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_methods";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       add_payment_method: {
         Args: {
           p_account: string;
@@ -1052,6 +1084,31 @@ export type Database = {
           p_branch?: string;
           p_holder_name?: string;
           p_kind: Database["public"]["Enums"]["payment_method_kind"];
+        };
+        Returns: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_methods";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      add_wallet: {
+        Args: {
+          p_code: string;
+          p_kind: Database["public"]["Enums"]["payment_method_kind"];
+          p_phone: string;
         };
         Returns: {
           account: string;
@@ -1151,6 +1208,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_delete_category: {
+        Args: { p_id: string; p_move_to?: string };
+        Returns: undefined;
+      };
       admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
       admin_set_roles: {
         Args: { p_is_admin: boolean; p_is_staff: boolean; p_user_id: string };
@@ -1198,7 +1259,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      check_sign_up: { Args: { p_phone: string; p_username?: string }; Returns: Json };
+      check_sign_up: {
+        Args: { p_phone: string; p_username?: string };
+        Returns: Json;
+      };
       claim_sms: {
         Args: { p_id: number };
         Returns: {
@@ -1213,6 +1277,8 @@ export type Database = {
           p_username?: string;
         };
         Returns: {
+          about_me: string | null;
+          active_mode: Database["public"]["Enums"]["active_profile_mode"];
           completed_jobs: number;
           created_at: string;
           deleted: boolean;
@@ -1222,10 +1288,13 @@ export type Database = {
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          service_categories: string[];
+          skills: string[];
           updated_at: string;
           username: string | null;
           verified: boolean;
           verified_at: string | null;
+          work_experience: string | null;
         };
         SetofOptions: {
           from: "*";
@@ -1234,7 +1303,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      delete_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       dev_top_up: {
         Args: { p_amount: number };
         Returns: {
@@ -1250,11 +1322,17 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      finish_sms: { Args: { p_error?: string; p_id: number; p_ok: boolean }; Returns: undefined };
+      finish_sms: {
+        Args: { p_error?: string; p_id: number; p_ok: boolean };
+        Returns: undefined;
+      };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_suspended: { Args: Record<PropertyKey, never>; Returns: boolean };
-      mark_all_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined };
+      mark_all_notifications_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       mark_done: {
         Args: { p_task_id: string };
         Returns: {
@@ -1288,7 +1366,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      mark_support_read: { Args: { p_conversation_id?: string }; Returns: undefined };
+      mark_support_read: {
+        Args: { p_conversation_id?: string };
+        Returns: undefined;
+      };
       open_dispute: {
         Args: { p_evidence?: string[]; p_reason: string; p_task_id: string };
         Returns: {
@@ -1314,7 +1395,12 @@ export type Database = {
       };
       phone_for_username: { Args: { p_username: string }; Returns: Json };
       place_bid: {
-        Args: { p_amount: number; p_delivery_hours: number; p_message?: string; p_task_id: string };
+        Args: {
+          p_amount: number;
+          p_delivery_hours: number;
+          p_message?: string;
+          p_task_id: string;
+        };
         Returns: {
           amount: number;
           created_at: string;
@@ -1333,8 +1419,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      record_username_failure: { Args: { p_username: string }; Returns: undefined };
-      register_device: { Args: { p_platform?: string; p_token: string }; Returns: undefined };
+      record_username_failure: {
+        Args: { p_username: string };
+        Returns: undefined;
+      };
+      register_device: {
+        Args: { p_platform?: string; p_token: string };
+        Returns: undefined;
+      };
       release_payment: {
         Args: { p_task_id: string };
         Returns: {
@@ -1368,7 +1460,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      remove_payment_method: { Args: { p_method_id: string }; Returns: undefined };
+      remove_payment_method: {
+        Args: { p_method_id: string };
+        Returns: undefined;
+      };
       reply_support: {
         Args: { p_body: string; p_conversation_id: string };
         Returns: {
@@ -1387,9 +1482,12 @@ export type Database = {
         };
       };
       request_bkash_code: { Args: { p_phone: string }; Returns: undefined };
-      set_active_mode: {
-        Args: { p_mode: Database["public"]["Enums"]["active_profile_mode"] };
-        Returns: Database["public"]["Tables"]["profiles"]["Row"];
+      request_wallet_code: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["payment_method_kind"];
+          p_phone: string;
+        };
+        Returns: undefined;
       };
       request_withdrawal: {
         Args: {
@@ -1444,7 +1542,11 @@ export type Database = {
         };
       };
       respond_dispute: {
-        Args: { p_dispute_id: string; p_evidence?: string[]; p_response: string };
+        Args: {
+          p_dispute_id: string;
+          p_evidence?: string[];
+          p_response: string;
+        };
         Returns: {
           admin_note: string | null;
           created_at: string;
@@ -1504,7 +1606,39 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      set_default_payment_method: { Args: { p_method_id: string }; Returns: undefined };
+      set_active_mode: {
+        Args: { p_mode: Database["public"]["Enums"]["active_profile_mode"] };
+        Returns: {
+          about_me: string | null;
+          active_mode: Database["public"]["Enums"]["active_profile_mode"];
+          completed_jobs: number;
+          created_at: string;
+          deleted: boolean;
+          full_name: string;
+          id: string;
+          photo_path: string | null;
+          rating: number | null;
+          reviews_count: number;
+          role: Database["public"]["Enums"]["user_role"];
+          service_categories: string[];
+          skills: string[];
+          updated_at: string;
+          username: string | null;
+          verified: boolean;
+          verified_at: string | null;
+          work_experience: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "profiles";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_default_payment_method: {
+        Args: { p_method_id: string };
+        Returns: undefined;
+      };
       start_work: {
         Args: { p_task_id: string };
         Returns: {
@@ -1539,7 +1673,11 @@ export type Database = {
         };
       };
       submit_identity_verification: {
-        Args: { p_id_back_path?: string; p_id_front_path: string; p_selfie_path: string };
+        Args: {
+          p_id_back_path?: string;
+          p_id_front_path: string;
+          p_selfie_path: string;
+        };
         Returns: {
           created_at: string;
           id: string;
@@ -1595,7 +1733,12 @@ export type Database = {
       test_otp: { Args: { p_phone: string }; Returns: string };
       unregister_device: { Args: { p_token: string }; Returns: undefined };
       update_bid: {
-        Args: { p_amount: number; p_bid_id: string; p_delivery_hours: number; p_message?: string };
+        Args: {
+          p_amount: number;
+          p_bid_id: string;
+          p_delivery_hours: number;
+          p_message?: string;
+        };
         Returns: {
           amount: number;
           created_at: string;
@@ -1662,8 +1805,9 @@ export type Database = {
         | "dispute_opened"
         | "dispute_resolved"
         | "support_reply"
-        | "identity_reviewed";
-      payment_method_kind: "bkash" | "bank";
+        | "identity_reviewed"
+        | "task_updated";
+      payment_method_kind: "bkash" | "bank" | "nagad" | "rocket" | "card";
       payment_type: "wallet" | "cash";
       payout_method: "bkash" | "nagad" | "rocket" | "card" | "bank";
       support_status: "open" | "closed";
@@ -1699,7 +1843,9 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
@@ -1723,7 +1869,9 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -1746,7 +1894,9 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -1769,7 +1919,9 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -1784,7 +1936,9 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
@@ -1793,6 +1947,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      active_profile_mode: ["seeker", "helper"],
       bid_status: ["pending", "accepted", "rejected", "withdrawn"],
       dispute_status: ["open", "refund_poster", "pay_helper", "dismissed"],
       notification_kind: [
@@ -1806,8 +1961,9 @@ export const Constants = {
         "dispute_resolved",
         "support_reply",
         "identity_reviewed",
+        "task_updated",
       ],
-      payment_method_kind: ["bkash", "bank"],
+      payment_method_kind: ["bkash", "bank", "nagad", "rocket", "card"],
       payment_type: ["wallet", "cash"],
       payout_method: ["bkash", "nagad", "rocket", "card", "bank"],
       support_status: ["open", "closed"],

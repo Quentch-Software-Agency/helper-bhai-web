@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSettings, useShowError, useT, useToast } from "@/components/providers";
-import { CategoryIcon } from "@/components/task/shared";
-import { Badge, Button, Field, Input, Loaded, Modal, PageHeader, Toggle } from "@/components/ui";
+import { CategoryIcon, categoryName } from "@/components/task/shared";
+import { Badge, Button, Confirm, Field, Input, Loaded, Modal, PageHeader, Select, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { categoryIdFromName, CategorySvgError, readCategorySvg } from "@/lib/category-icons";
 import type { Category, Settings } from "@/lib/api/types";
@@ -34,12 +34,13 @@ export function Categories() {
           </ul>
         )}
       </Loaded>
-      {editing && <CategoryForm {...editing} taken={query.data?.map((c) => c.id) ?? []} onClose={() => setEditing(null)} />}
+      {editing && <CategoryForm {...editing} all={query.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function CategoryForm({ category, fresh, taken, onClose }: { category: Category; fresh: boolean; taken: string[]; onClose: () => void }) {
+function CategoryForm({ category, fresh, all, onClose }: { category: Category; fresh: boolean; all: Category[]; onClose: () => void }) {
+  const taken = all.map((c) => c.id);
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();
@@ -85,8 +86,43 @@ function CategoryForm({ category, fresh, taken, onClose }: { category: Category;
         </div>
         <Toggle checked={c.active} onChange={(active) => setC({ ...c, active })} label={t("badgeActive")} />
         <Button type="submit" className="w-full" busy={save.isPending} disabled={!valid}>{t("save")}</Button>
+        {!fresh && category.id !== "other" && <DeleteCategory category={category} others={all.filter((c) => c.id !== category.id)} onDone={onClose} />}
       </form>
     </Modal>
+  );
+}
+
+function DeleteCategory({ category, others, onDone }: { category: Category; others: Category[]; onDone: () => void }) {
+  const { t, lang } = useT();
+  const toast = useToast();
+  const showError = useShowError();
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [moveTo, setMoveTo] = useState("");
+  const count = useQuery({ queryKey: ["admin", "category-tasks", category.id], queryFn: () => api.admin.categoryTaskCount(category.id), enabled: open }).data;
+  const remove = useMutation({
+    mutationFn: () => api.admin.deleteCategory(category.id, count ? moveTo : null),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["public", "categories"] });
+      toast(t("categoryDeleted"));
+      onDone();
+    },
+    onError: showError,
+  });
+  return (
+    <>
+      <Button variant="danger" className="w-full" onClick={() => setOpen(true)}>{t("deleteCategory")}</Button>
+      <Confirm open={open} onClose={() => setOpen(false)} title={`${t("deleteCategory")} · ${categoryName(category, lang)}`} body={count ? t("categoryMoveBody", { count }) : t("confirmAction")} danger busy={remove.isPending} disabled={count === undefined || (count > 0 && !moveTo)} onConfirm={() => remove.mutate()}>
+        {!!count && (
+          <Field label={t("categoryMoveTo")}>
+            <Select value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+              <option value="" disabled>—</option>
+              {others.map((c) => <option key={c.id} value={c.id}>{categoryName(c, lang)}</option>)}
+            </Select>
+          </Field>
+        )}
+      </Confirm>
+    </>
   );
 }
 

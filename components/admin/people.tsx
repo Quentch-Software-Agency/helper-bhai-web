@@ -44,6 +44,7 @@ export function Users() {
       title={t("navUsers")}
       load={(q) => api.admin.users(q)}
       search={t("usersSearch")}
+      filters={[["", t("all")], ["seeker", t("roleSeekerShort")], ["helper", t("roleHelperShort")], ["both", t("roleBothTitle")], ["staff", t("badgeStaff")], ["admin", t("badgeAdmin")]]}
       onRow={(u) => router.push(`/admin/users/${u.id}`)}
       columns={[
         { label: t("colName"), wide: true, render: (u) => <span className="inline-flex items-center gap-2"><Avatar name={u.full_name} src={api.photoUrl("avatars", u.photo_path)} className="h-8 w-8" />{u.full_name}</span> },

@@ -63,13 +63,14 @@ export function WithdrawModal({ open, onClose, balance }: { open: boolean; onClo
   const [account, setAccount] = useState<string | null>(null);
   const [value, setValue] = useState("");
 
-  const kind = method === "bank" ? "bank" : method === "bkash" ? "bkash" : null;
-  const options = saved.filter((m) => m.kind === kind);
+  const options = saved.filter((m) => m.kind === method);
   const chosen = account ?? options[0]?.account ?? "";
   const mobile = method === "bkash" || method === "nagad" || method === "rocket";
   const number = Number(value);
   const amountError = !value ? undefined : number < min ? t("errorWithdrawMin", { amount: amount(min) }) : number > balance ? t("errorNotEnoughBalance") : undefined;
-  const accountOk = mobile ? isValidPhone(chosen) : chosen.trim().length >= 8 && chosen.trim().length <= 40;
+  // Card numbers are never typed here: only a saved card can be chosen.
+  const card = method === "card";
+  const accountOk = card ? options.some((m) => m.account === chosen) : mobile ? isValidPhone(chosen) : chosen.trim().length >= 8 && chosen.trim().length <= 40;
 
   const withdraw = useMutation({
     mutationFn: () => api.withdraw(number, method, chosen),
@@ -105,9 +106,13 @@ export function WithdrawModal({ open, onClose, balance }: { open: boolean; onClo
             ))}
           </div>
         )}
+        {card ? (
+          !options.length && <p className="text-[13px] text-muted">{t("noSavedCard")}</p>
+        ) : (
         <Field label={mobile ? t("payoutNumberLabel", { method: payoutLabel[method] }) : t("payoutAccountLabel")} error={chosen && !accountOk ? t(mobile ? "errorPhoneInvalid" : "errorAccountInvalid") : undefined}>
           <Input inputMode="numeric" value={chosen} onChange={(e) => setAccount(e.target.value)} />
         </Field>
+        )}
         <p className="text-[12.5px] text-muted">{t("withdrawNote")} <Link href="/payment-methods" className="link">{t("walletAndPayments")}</Link></p>
         <Button type="submit" className="w-full" busy={withdraw.isPending} disabled={!value || !!amountError || !accountOk}>{t("withdrawButton")}</Button>
       </form>

@@ -63,7 +63,7 @@ export function seed(): DemoDb {
     db.passwords[id] = password;
   };
   user(POSTER, "01700000000", "demo1234", "Demo User", "demo", "both");
-  user(HELPER, "01800000000", "helper1234", "Rahim Uddin", "rahim", "helper", { rating: 5, reviews_count: 1, completed_jobs: 1, verified: true, verified_at: ago(400) });
+  user(HELPER, "01800000000", "helper1234", "Rahim Uddin", "rahim", "both", { active_mode: "helper", rating: 5, reviews_count: 1, completed_jobs: 1, verified: true, verified_at: ago(400) });
   user(ADMIN, "01900000000", "admin1234", "HelperBhai Admin", "admin", "both", {}, { is_admin: true });
   user(STAFF, "01600000000", "staff1234", "Support Agent", "staff", "both", {}, { is_staff: true });
 

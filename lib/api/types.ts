@@ -69,6 +69,8 @@ export type AdminStats = {
 export type PrivateBucket = "dispute-evidence" | "identity";
 export type Topic = "tasks" | "wallet" | "notifications" | "support" | "other";
 
+export type WalletKind = "bkash" | "nagad" | "rocket";
+export type CardDraft = { brand: string; last4: string; holderName: string; bankName: string };
 export type SignUp = { name: string; phone: string; password: string; username: string; role: Enum<"user_role"> };
 
 export interface Api {
@@ -140,8 +142,9 @@ export interface Api {
   topUp(amount: number): Promise<void>;
   withdraw(amount: number, method: Enum<"payout_method">, account: string): Promise<void>;
   paymentMethods(): Promise<PaymentMethod[]>;
-  requestBkashCode(phone: string): Promise<void>;
-  addBkash(phone: string, code: string): Promise<void>;
+  requestWalletCode(kind: WalletKind, phone: string): Promise<void>;
+  addWallet(kind: WalletKind, phone: string, code: string): Promise<void>;
+  addCard(card: CardDraft): Promise<void>;
   addBank(bank: { bankName: string; holderName: string; account: string; branch: string }): Promise<void>;
   setDefaultMethod(id: string): Promise<void>;
   removeMethod(id: string): Promise<void>;
@@ -184,6 +187,9 @@ export interface Api {
     earnings(q: ListQuery): Promise<Listing<EarningFull>>;
     categories(): Promise<Category[]>;
     saveCategory(category: Category, fresh: boolean): Promise<void>;
+    categoryTaskCount(id: string): Promise<number>;
+    /** `moveTo` takes the category's tasks; needed when it has any. */
+    deleteCategory(id: string, moveTo: string | null): Promise<void>;
     saveSettings(settings: Partial<Settings>): Promise<void>;
     audit(q: ListQuery): Promise<Listing<AuditFull>>;
   };

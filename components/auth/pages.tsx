@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
-import { usePhone, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
+import { Fresh, usePhone, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
 import { HeaderAction, LanguageSwitch, Logo, PrefButtons } from "@/components/shell/shell";
 import { Button, Field, Icon, Input, PasswordInput } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -86,7 +86,7 @@ function useEnter() {
   };
 }
 
-export const LoginPage = () => <Suspense><Login /></Suspense>;
+export const LoginPage = () => <Suspense><Fresh><Login /></Fresh></Suspense>;
 function Login() {
   const { t } = useT();
   const showError = useShowError();
@@ -145,7 +145,8 @@ const roles: [Enum<"user_role">, string, Key, Key, string][] = [
   ["both", "users", "roleBothTitle", "roleBothBody", "max-md:bg-info/12 max-md:text-info"],
 ];
 
-export function SignUpPage() {
+export const SignUpPage = () => <Fresh><SignUpFlow /></Fresh>;
+function SignUpFlow() {
   const { t } = useT();
   const showError = useShowError();
   const reset = useSessionReset();
@@ -244,7 +245,8 @@ export function SignUpPage() {
   );
 }
 
-export function ForgotPasswordPage() {
+export const ForgotPasswordPage = () => <Fresh><Forgot /></Fresh>;
+function Forgot() {
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();

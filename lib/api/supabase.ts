@@ -309,12 +309,14 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     withdraw: async (amount, method, account) => check(await db.rpc("request_withdrawal", { p_amount: amount, p_method: method, p_account: account.trim() })),
     paymentMethods: async () =>
       ok(await db.from("payment_methods").select().eq("user_id", await uid()).order("is_default", { ascending: false }).order("created_at", { ascending: false })),
-    requestBkashCode: async (phone) => check(await db.rpc("request_bkash_code", { p_phone: phone })),
-    async addBkash(phone, code) {
+    requestWalletCode: async (kind, phone) => check(await db.rpc("request_wallet_code", { p_kind: kind, p_phone: phone })),
+    async addWallet(kind, phone, code) {
       // A wrong code comes back empty (the server keeps count of tries).
-      const row = ok(await db.rpc("add_bkash", { p_phone: phone, p_code: code })) as unknown as { id: string | null } | null;
+      const row = ok(await db.rpc("add_wallet", { p_kind: kind, p_phone: phone, p_code: code })) as unknown as { id: string | null } | null;
       if (!row?.id) fail("invalid_otp");
     },
+    addCard: async ({ brand, last4, holderName, bankName }) =>
+      check(await db.rpc("add_card", { p_brand: brand, p_last4: last4, p_holder_name: holderName, p_bank_name: bankName })),
     addBank: async ({ bankName, holderName, account, branch }) =>
       check(await db.rpc("add_payment_method", { p_kind: "bank", p_account: account, p_holder_name: holderName, p_bank_name: bankName, p_branch: branch || undefined })),
     setDefaultMethod: async (id) => check(await db.rpc("set_default_payment_method", { p_method_id: id })),
@@ -352,7 +354,10 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         const words = clean(q.search);
         const digits = /^\+?\d+$/.test(words) ? words.replace(/^\+?(88)?/, "") : "";
         // Phone search starts from the private table, name search from profiles.
-        let query = db.from("profiles").select(digits ? "*, details:profile_private!inner(*)" : "*, details:profile_private(*)", { count: "exact" });
+        let query = db.from("profiles").select(digits || q.status === "staff" || q.status === "admin" ? "*, details:profile_private!inner(*)" : "*, details:profile_private(*)", { count: "exact" });
+        if (q.status === "staff") query = query.eq("details.is_staff", true);
+        else if (q.status === "admin") query = query.eq("details.is_admin", true);
+        else if (q.status) query = query.eq("role", q.status as "both");
         if (digits) query = query.like("details.phone", `%${digits}%`);
         else if (words) query = query.or(`full_name.ilike."*${words}*",username.ilike."*${words}*"`);
         return listing(await query.order("created_at", { ascending: false }).range(...range(q)));
@@ -435,6 +440,12 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         const rows = ok(await db.from("categories").update(category).eq("id", category.id).select("id"));
         if (!rows.length) fail("not_found");
       },
+      async categoryTaskCount(id) {
+        const { count, error } = await db.from("tasks").select("id", { count: "exact", head: true }).eq("category_id", id);
+        check({ error });
+        return count ?? 0;
+      },
+      deleteCategory: async (id, moveTo) => check(await db.rpc("admin_delete_category", { p_id: id, p_move_to: moveTo ?? undefined })),
       async saveSettings(settings) {
         const rows = ok(await db.from("app_settings").update(settings).eq("id", true).select("id"));
         if (!rows.length) fail("not_allowed");

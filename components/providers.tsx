@@ -1,8 +1,8 @@
 "use client";
 
 import { MutationCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { api } from "@/lib/api";
 import { errorCode } from "@/lib/api/errors";
@@ -149,6 +149,15 @@ export function Providers({ children }: { children: ReactNode }) {
       </ToastContext>
     </QueryClientProvider>
   );
+}
+
+/**
+ * Next keeps recently visited pages alive, typed values included. This starts
+ * its children over on a fresh visit; browser Back still restores them.
+ */
+export function Fresh({ children }: { children: ReactNode }) {
+  const { bfcacheId } = useRouter();
+  return <Fragment key={bfcacheId}>{children}</Fragment>;
 }
 
 /**

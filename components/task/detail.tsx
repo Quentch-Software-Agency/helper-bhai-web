@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { Fresh, useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { Screen } from "@/components/shell/shell";
 import { Animation, Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, SkeletonList, Stars, Textarea } from "@/components/ui";
 import { TopUpModal } from "@/components/wallet/money-forms";
@@ -26,7 +26,7 @@ export function TaskPage() {
       <Loaded query={task}>
         {(data) =>
           data ? (
-            <Detail task={data} me={me.data ?? null} />
+            <Fresh><Detail task={data} me={me.data ?? null} /></Fresh>
           ) : (
             <Empty title={t("taskNotFound")}>
               <LinkButton href="/">{t("browseTasks")}</LinkButton>
@@ -267,7 +267,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
       )}
       {visitor && !mine && task.status === "open" && <Note icon="lock">{t("bidsPrivate", { count: task.bids_count })}</Note>}
 
-      {isPoster && task.status === "open" && task.bids_count === 0 && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
+      {isPoster && task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
       {isPoster && (task.status === "open" || task.status === "assigned") && !frozen && (
         <ConfirmAction icon="trash" label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
       )}
@@ -421,7 +421,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           </Panel>
         )}
         {review}
-        {task.status === "open" && task.bids_count === 0 && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
+        {task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
         {(task.status === "open" || task.status === "assigned") && !frozen && (
           <ConfirmAction label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
         )}

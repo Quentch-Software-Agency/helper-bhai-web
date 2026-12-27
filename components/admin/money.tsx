@@ -55,7 +55,7 @@ export function PayoutMethods() {
       filters={[["unverified", t("methodPending")], ["verified", t("methodVerified")], ["", t("all")]]}
       columns={[
         { label: t("colUser"), render: (m) => <a className="font-semibold hover:underline" href={`/admin/users/${m.user_id}`}>{m.user?.full_name}</a> },
-        { label: t("colMethod"), render: (m) => (m.kind === "bkash" ? "bKash" : [m.bank_name, m.branch].filter(Boolean).join(", ")) },
+        { label: t("colMethod"), render: (m) => (m.kind === "bank" ? [m.bank_name, m.branch].filter(Boolean).join(", ") : [payoutLabel[m.kind], m.bank_name].filter(Boolean).join(", ")) },
         { label: t("colAccount"), render: (m) => [m.account, m.holder_name].filter(Boolean).join(" · ") },
         { label: t("colDate"), render: (m) => dateTime(m.created_at, lang) },
         {

@@ -36,7 +36,7 @@ function Editor({ me }: { me: Me }) {
     <Screen title={t("editTask")} back={`/tasks/${taskId}`} wideBack={`/tasks/${taskId}`} className="max-w-3xl">
       <Loaded query={task}>
         {(data) =>
-          data && data.poster_id === me.id && data.status === "open" && data.bids_count === 0 ? (
+          data && data.poster_id === me.id && data.status === "open" ? (
             <TaskForm task={data} />
           ) : (
             <Empty title={t("editLocked")}>

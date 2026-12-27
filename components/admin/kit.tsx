@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { useMe, useShowError, useT, useToast } from "@/components/providers";
+import { Fresh, useMe, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Confirm, Empty, Icon, Loaded, PageHeader } from "@/components/ui";
 import { adminPageSize, type ListQuery, type Listing } from "@/lib/api/types";
 
@@ -15,8 +15,10 @@ export function AdminOnly({ children }: { children: ReactNode }) {
 
 export type Column<R> = { label: string; render: (row: R) => ReactNode; wide?: boolean };
 
+export const AdminList = <R extends { id: string | number }>(props: Parameters<typeof Listed<R>>[0]) => <Fresh><Listed {...props} /></Fresh>;
+
 /** A searchable, filtered, paged list: a table on wide screens, cards on phones. */
-export function AdminList<R extends { id: string | number }>({ name, title, load, columns, filters, initial = "", search, onRow, actions }: {
+function Listed<R extends { id: string | number }>({ name, title, load, columns, filters, initial = "", search, onRow, actions }: {
   name: string;
   title: string;
   load: (q: ListQuery) => Promise<Listing<R>>;

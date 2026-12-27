@@ -344,6 +344,7 @@ export function demoApi(): Api {
       const added = await Promise.all(draft.files.map((f) => dataUrl(f)));
       return tx((d) => {
         const uid = actor();
+        if (profileOf(uid).role === "helper") fail("not_allowed");
         if (!secretOf(uid).address?.trim()) fail("location_required");
         checkTask(draft);
         const { keep, files, ...row } = draft;
@@ -356,16 +357,23 @@ export function demoApi(): Api {
       const added = await Promise.all(draft.files.map((f) => dataUrl(f)));
       tx(() => {
         const t = taskOf(taskId);
-        if (t.poster_id !== actor() || t.status !== "open" || t.bids_count > 0) fail("not_allowed");
+        if (t.poster_id !== actor() || t.status !== "open") fail("not_allowed");
         checkTask(draft, t);
+        const before = JSON.stringify([t.title, t.description, t.category_id, t.budget, t.district, t.area, t.photos]);
         const { keep, files, ...row } = draft;
         // The payment type cannot change after posting.
         Object.assign(t, row, { payment_type: t.payment_type, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...added.slice(0, files.length)], updated_at: now() });
+        if (before !== JSON.stringify([t.title, t.description, t.category_id, t.budget, t.district, t.area, t.photos])) {
+          load().bids.forEach((b) => {
+            if (b.task_id === t.id && b.status === "pending") notify(b.helper_id, "task_updated", { title: t.title }, t.id);
+          });
+        }
       });
     },
     async placeBid(taskId, amount, hours, message) {
       tx((d) => {
         const me = actor();
+        if (profileOf(me).role === "seeker") fail("not_allowed");
         if (!secretOf(me).address?.trim()) fail("location_required");
         const t = taskOf(taskId);
         if (t.status !== "open" || t.poster_id === me) fail("not_allowed");
@@ -540,20 +548,31 @@ export function demoApi(): Api {
       });
     },
     paymentMethods: async () => read((d) => newest(d.methods.filter((m) => m.user_id === signedIn())).sort((a, b) => Number(b.is_default) - Number(a.is_default))),
-    async requestBkashCode(phone) {
+    async requestWalletCode(kind, phone) {
       tx((d) => {
         const me = actor();
         if (!/^01[3-9]\d{8}$/.test(phone)) fail("out_of_range");
-        if (d.methods.some((m) => m.user_id === me && m.kind === "bkash" && m.account === phone)) fail("duplicate");
-        d.codes[`${me}:${phone}`] = demoCode;
+        if (d.methods.some((m) => m.user_id === me && m.kind === kind && m.account === phone)) fail("duplicate");
+        d.codes[`${me}:${kind}:${phone}`] = demoCode;
       });
     },
-    async addBkash(phone, code) {
+    async addWallet(kind, phone, code) {
       tx((d) => {
         const me = actor();
-        if (d.codes[`${me}:${phone}`] !== code) fail("invalid_otp");
-        delete d.codes[`${me}:${phone}`];
-        d.methods.push({ id: id(), user_id: me, kind: "bkash", account: phone, holder_name: null, bank_name: null, branch: null, verified: true, is_default: !d.methods.some((m) => m.user_id === me), created_at: now() });
+        if (d.codes[`${me}:${kind}:${phone}`] !== code) fail("invalid_otp");
+        delete d.codes[`${me}:${kind}:${phone}`];
+        d.methods.push({ id: id(), user_id: me, kind, account: phone, holder_name: null, bank_name: null, branch: null, verified: true, is_default: !d.methods.some((m) => m.user_id === me), created_at: now() });
+      });
+    },
+    async addCard({ brand, last4, holderName, bankName }) {
+      tx((d) => {
+        const me = actor();
+        const holder = holderName.trim();
+        const bank = bankName.trim();
+        if (!/^\d{4}$/.test(last4) || holder.length < 2 || bank.length < 2) fail("out_of_range");
+        const account = `${brand} •••• ${last4}`;
+        if (d.methods.some((m) => m.user_id === me && m.kind === "card" && m.account === account)) fail("duplicate");
+        d.methods.push({ id: id(), user_id: me, kind: "card", account, holder_name: holder, bank_name: bank, branch: null, verified: false, is_default: !d.methods.some((m) => m.user_id === me), created_at: now() });
       });
     },
     async addBank({ bankName, holderName, account, branch }) {
@@ -652,7 +671,8 @@ export function demoApi(): Api {
         requireStaff();
         const rows = newest(load().profiles)
           .map((p) => ({ ...p, details: load().private.find((x) => x.id === p.id) ?? null }))
-          .filter((u) => matches(q, u.full_name, u.username, u.details?.phone));
+          .filter((u) => matches(q, u.full_name, u.username, u.details?.phone))
+          .filter((u) => !q.status || (q.status === "staff" ? u.details?.is_staff : q.status === "admin" ? u.details?.is_admin : u.role === q.status));
         return paged(rows, q);
       },
       async user(userId) {
@@ -859,6 +879,22 @@ export function demoApi(): Api {
             Object.assign(old ?? fail("not_found"), category);
           }
           audit(`${fresh ? "insert" : "update"} categories`, `categories:${category.id}`, { active: category.active });
+        });
+      },
+      async categoryTaskCount(categoryId) {
+        requireAdmin();
+        return load().tasks.filter((t) => t.category_id === categoryId).length;
+      },
+      async deleteCategory(categoryId, moveTo) {
+        tx((d) => {
+          requireAdmin();
+          if (categoryId === "other" || categoryId === moveTo) fail("not_allowed");
+          if (!d.categories.some((c) => c.id === categoryId)) fail("not_found");
+          const tasks = d.tasks.filter((t) => t.category_id === categoryId);
+          if (tasks.length && !d.categories.some((c) => c.id === moveTo)) fail("category_in_use");
+          tasks.forEach((t) => (t.category_id = moveTo!));
+          d.categories = d.categories.filter((c) => c.id !== categoryId);
+          audit("delete categories", `categories:${categoryId}`);
         });
       },
       async saveSettings(settings) {

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { useMe, usePhone, usePrefs, useT } from "@/components/providers";
+import { Fresh, useMe, usePhone, usePrefs, useT } from "@/components/providers";
 import { Avatar, Empty, Icon, LinkButton, Modal, PageHeader, SheetIcon, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
@@ -369,5 +369,5 @@ export function GuestPrompt() {
 export function RequireAuth({ children }: { children: (me: Me) => ReactNode }) {
   const me = useMe();
   if (me.isPending) return <div className="shell py-8"><SkeletonList /></div>;
-  return me.data ? children(me.data) : <GuestPrompt />;
+  return me.data ? <Fresh>{children(me.data)}</Fresh> : <GuestPrompt />;
 }
