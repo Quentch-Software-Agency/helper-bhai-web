@@ -938,8 +938,9 @@ export type Database = {
           title: string;
           updated_at: string;
           work_done: boolean;
+          distance_km: number | null;
         };
-        ComputedFields: never;
+        ComputedFields: "distance_km";
         Insert: {
           accepted_bid_id?: string | null;
           agreed_amount?: number | null;
@@ -1209,6 +1210,10 @@ export type Database = {
       _geocode_slot: { Args: Record<PropertyKey, never>; Returns: boolean };
       _has_bid_on: { Args: { p_task_id: string }; Returns: boolean };
       _has_contact_info: { Args: { t: string }; Returns: boolean };
+      _km: {
+        Args: { lat1: number; lat2: number; lng1: number; lng2: number };
+        Returns: number;
+      };
       _me: { Args: Record<PropertyKey, never>; Returns: string };
       _notify: {
         Args: {
@@ -1489,6 +1494,15 @@ export type Database = {
         Args: { p_id: string; p_verified: boolean };
         Returns: undefined;
       };
+      bid_locations: {
+        Args: { p_task_id: string };
+        Returns: {
+          area: string;
+          bid_id: string;
+          distance_km: number;
+          district: string;
+        }[];
+      };
       cancel_task: {
         Args: { p_task_id: string };
         Returns: {
@@ -1595,6 +1609,15 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      distance_km: {
+        Args: {
+          t: Omit<
+            Database["public"]["Tables"]["tasks"]["Row"],
+            Database["public"]["Tables"]["tasks"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
       };
       finish_sms: {
         Args: { p_error?: string; p_id: number; p_ok: boolean };

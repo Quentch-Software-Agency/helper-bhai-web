@@ -1,6 +1,6 @@
 // Demo mode: the backend's rules (SQL functions and row level security) over
 // sample rows kept in this browser. Keep in step with helper-bhai-backend.
-import { nearestPlace } from "@/lib/location";
+import { distanceKm, nearestPlace } from "@/lib/location";
 import { approxPoint, demoPlaces } from "./places";
 import { commissionOn, feedPageSize, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
@@ -92,7 +92,13 @@ export function demoApi(): Api {
     const p = load().profiles.find((x) => x.id === userId);
     return p ? { full_name: p.full_name } : null;
   };
-  const withNames = (t: DemoDb["tasks"][number]): Task => ({ ...t, poster: name(t.poster_id), helper: name(t.helper_id) });
+  const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.round(distanceKm(a, b) * 10) / 10;
+  // As the database does: from the viewer's saved position to the approximate point.
+  const distanceTo = (t: DemoDb["tasks"][number]) => {
+    const me = load().userLocations.find((l) => l.user_id === sessionId());
+    return me?.lat != null && t.approx_lat != null ? km({ lat: me.lat, lng: me.lng! }, { lat: t.approx_lat, lng: t.approx_lng! }) : null;
+  };
+  const withNames = (t: DemoDb["tasks"][number]): Task => ({ ...t, distance_km: distanceTo(t), poster: name(t.poster_id), helper: name(t.helper_id) });
   const withHelper = (b: DemoDb["bids"][number]): Bid => {
     const p = profileOf(b.helper_id);
     return { ...b, helper: { full_name: p.full_name, rating: p.helper_rating, completed_jobs: p.completed_jobs, verified: p.verified, photo_path: p.photo_path } };
@@ -324,7 +330,18 @@ export function demoApi(): Api {
     },
     reviews: async (userId) => read((d) => newest(d.reviews.filter((r) => r.reviewee_id === userId)).map((r) => ({ ...r, reviewer: name(r.reviewer_id) }))),
 
-    async openTasks({ category, district, search, cursor }) {
+    async bidLocations(taskId) {
+      const t = taskOf(taskId);
+      if (t.poster_id !== signedIn()) fail("not_allowed");
+      return load().bids.filter((b) => b.task_id === taskId && (b.status === "pending" || b.status === "accepted")).flatMap((b) => {
+        const l = load().userLocations.find((x) => x.user_id === b.helper_id);
+        if (!l?.sharing || l.lat == null) return [];
+        const at = { lat: Math.round(l.lat * 100) / 100, lng: Math.round(l.lng! * 100) / 100 };
+        const near = nearestPlace(demoPlaces, at)?.place;
+        return [{ bid_id: b.id, district: near?.district ?? null, area: near?.area ?? null, distance_km: t.approx_lat == null ? null : km(at, { lat: t.approx_lat, lng: t.approx_lng! }) }];
+      });
+    },
+    async openTasks({ category, district, search, within, cursor }) {
       const words = search?.trim().toLowerCase();
       const uid = sessionId();
       const profile = uid ? profileOf(uid) : null;
@@ -333,6 +350,7 @@ export function demoApi(): Api {
         (seekerMode ? t.poster_id === uid : t.status === "open" && t.poster_id !== uid) &&
         (!category || t.category_id === category) &&
         (!district || t.district === district) &&
+        (!within || (distanceTo(t) ?? Infinity) <= within) &&
         (!words || t.title.toLowerCase().includes(words) || t.description.toLowerCase().includes(words))));
       const start = Number(cursor ?? 0);
       const rows = all.slice(start, start + feedPageSize).map(withNames);

@@ -1,7 +1,8 @@
 "use client";
 
+import { LocationNeeded } from "@/components/location";
 import { ModeCard } from "@/components/shell/mode";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCategories, useMe, usePhone, useT } from "@/components/providers";
@@ -19,6 +20,8 @@ const how: [Parameters<typeof Animation>[0]["name"], Key, Key][] = [
   ["escrow", "onboardingTitle4", "onboardingBody4"],
 ];
 
+const distances = [5, 10, 20, 50];
+
 export function HomePage() {
   const { t, lang } = useT();
   const me = useMe().data;
@@ -28,27 +31,33 @@ export function HomePage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [district, setDistrict] = useState("");
+  const [distance, setDistance] = useState(0);
+  // The filter needs a saved position; without one, offer to turn location on.
+  const location = useQuery({ queryKey: ["other", "location"], queryFn: () => api.myLocation(), enabled: !!me }).data;
+  const within = distance && location?.lat != null ? distance : undefined;
+  const needsLocation = !!distance && !within && (!me || location !== undefined);
   useEffect(() => {
     const timer = setTimeout(() => setSearch(text.trim()), 350);
     return () => clearTimeout(timer);
   }, [text]);
 
   const feed = useInfiniteQuery({
-    queryKey: ["tasks", "feed", category, district, search],
-    queryFn: ({ pageParam }) => api.openTasks({ category, district, search, cursor: pageParam }),
+    queryKey: ["tasks", "feed", category, district, search, within],
+    queryFn: ({ pageParam }) => api.openTasks({ category, district, search, within, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next,
     // Phones keep the old list, dimmed, while another filter loads.
     placeholderData: phone ? keepPreviousData : undefined,
   });
   const tasks = feed.data?.pages.flatMap((p) => p.rows);
-  const filtered = !!(category || district || search);
+  const filtered = !!(category || district || search || within);
   const switching = feed.isPlaceholderData;
   const clear = () => {
     setText("");
     setSearch("");
     setCategory("");
     setDistrict("");
+    setDistance(0);
   };
 
   const hour = new Date().getHours();
@@ -57,6 +66,7 @@ export function HomePage() {
   const heading = category ? categoryName(categories?.find((c) => c.id === category), lang) : t("openTasksTitle");
   const list = (
     <>
+      {needsLocation && <LocationNeeded signedIn={!!me} />}
       {!tasks && feed.isError && <LoadError retry={() => void feed.refetch()} />}
       {!tasks && !feed.isError && <div className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => (phone ? <TaskCardSkeleton key={i} /> : <Skeleton key={i} className="h-44" />))}</div>}
       {tasks?.length === 0 && !switching && (
@@ -103,6 +113,9 @@ export function HomePage() {
         </section>
 
         <FilterBar category={categories?.find((c) => c.id === category)} district={district} onDistrict={setDistrict} onClearCategory={() => setCategory("")} />
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-6 pb-1" role="group" aria-label={t("distanceLabel")}>
+          {[0, ...distances].map((d) => <button key={d} type="button" aria-pressed={distance === d} onClick={() => setDistance(d)} className={`chip ${distance === d ? "chip-on" : ""}`}>{d ? t("withinKm", { km: d }) : t("anyDistance")}</button>)}
+        </div>
 
         <section id="tasks" className="px-6">
           <div className="flex items-baseline justify-between gap-3 pt-3 pb-3">
@@ -163,6 +176,10 @@ export function HomePage() {
         <section id="tasks" className="mt-10 scroll-mt-20">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold">{heading}</h2>
+            <select value={distance} onChange={(e) => setDistance(Number(e.target.value))} aria-label={t("distanceLabel")} className="input input-sm ml-auto w-auto pr-8">
+              <option value={0}>{t("anyDistance")}</option>
+              {distances.map((d) => <option key={d} value={d}>{t("withinKm", { km: d })}</option>)}
+            </select>
             <label className="flex items-center gap-2">
               <Icon name="pin" className="text-muted" />
               <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label={t("locationLabel")} className="input input-sm w-auto pr-8">

@@ -31,7 +31,9 @@ export type UserStats = { tasks_done: number; rating: number | null; reviews: nu
 export type Me = { id: string; profile: Profile; details: ProfilePrivate };
 
 export type Page<T> = { rows: T[]; next: string | null };
-export type FeedQuery = { category?: string; district?: string; search?: string; cursor?: string | null };
+/** `within`: only tasks at most this many km from the viewer's saved position. */
+export type FeedQuery = { category?: string; district?: string; search?: string; within?: number; cursor?: string | null };
+export type BidLocation = { bid_id: string; district: string | null; area: string | null; distance_km: number | null };
 export type ListQuery = { page?: number; search?: string; status?: string };
 export type Listing<T> = { rows: T[]; total: number };
 export const adminPageSize = 20;
@@ -125,6 +127,8 @@ export interface Api {
   openTasks(q: FeedQuery): Promise<Page<Task>>;
   task(id: string): Promise<Task | null>;
   bids(taskId: string): Promise<Bid[]>;
+  /** For the poster: where bidders are, roughly. Those not sharing are left out. */
+  bidLocations(taskId: string): Promise<BidLocation[]>;
   postedBy(userId: string): Promise<Task[]>;
   assignedTo(userId: string): Promise<Task[]>;
   bidsBy(userId: string): Promise<MyBid[]>;

@@ -16,7 +16,7 @@ export type DemoDb = {
   wallets: { user_id: string; balance: number; locked: number }[];
   categories: Category[];
   settings: Settings;
-  tasks: Omit<Task, "poster" | "helper">[];
+  tasks: Omit<Task, "poster" | "helper" | "distance_km">[];
   bids: Omit<Bid, "helper">[];
   reviews: Omit<Review, "reviewer">[];
   transactions: Transaction[];

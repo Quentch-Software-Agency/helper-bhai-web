@@ -1,12 +1,13 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useMe, useShowError, useT, useToast } from "@/components/providers";
-import { Button, Icon, Input, Loaded, Toggle } from "@/components/ui";
+import { Button, Icon, Input, LinkButton, Loaded, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
+import type { Task } from "@/lib/api/types";
 import { timeAgo } from "@/lib/format";
-import { currentPosition, locationPermission, nearestPlace } from "@/lib/location";
+import { currentPosition, distanceKm, locationPermission, nearestPlace } from "@/lib/location";
 
 export const usePlaces = () => useQuery({ queryKey: ["public", "places"], queryFn: () => api.places(), staleTime: Infinity });
 
@@ -22,13 +23,16 @@ export function OsmCredit() {
  */
 export function LocationKeeper() {
   const id = useMe().data?.id;
+  const client = useQueryClient();
   useEffect(() => {
     if (!id) return;
     void (async () => {
       if ((await locationPermission()) !== "granted") return;
       await api.saveLocation(await currentPosition(), false);
+      // Distances are measured from the saved position.
+      await client.invalidateQueries({ predicate: (q) => q.queryKey[0] === "tasks" || q.queryKey[1] === "location" });
     })().catch(() => {}); // the last saved position stays
-  }, [id]);
+  }, [id, client]);
   return null;
 }
 
@@ -60,6 +64,42 @@ export function LocationStep({ onDone }: { onDone: () => void }) {
       {refused && <p role="alert" className="text-[13px] text-error">{t("locationLimited")}</p>}
       <Button className="w-full" busy={allow.isPending} onClick={() => allow.mutate()}>{t("locationAllow")}</Button>
       <Button variant="secondary" className="w-full" onClick={onDone}>{t(refused ? "continueButton" : "notNow")}</Button>
+    </div>
+  );
+}
+
+/** Shown when a distance filter is chosen without a saved position. */
+export function LocationNeeded({ signedIn }: { signedIn: boolean }) {
+  const { t } = useT();
+  const toast = useToast();
+  const allow = useAllow(() => toast(t("locationSaved")));
+  return (
+    <div className="card mb-3 flex flex-wrap items-center gap-3 p-4">
+      <Icon name="pin" className="text-2xl text-brand" />
+      <p className="min-w-40 flex-1 text-[13px]">{t("distanceNeedsLocation")}</p>
+      {signedIn ? <Button small busy={allow.isPending} onClick={() => allow.mutate()}>{t("locationAllow")}</Button> : <LinkButton small href="/login">{t("signInButton")}</LinkButton>}
+    </div>
+  );
+}
+
+/** After hiring: roughly how far the helper has to travel. */
+export function TravelDistance({ task, poster }: { task: Task; poster: boolean }) {
+  const { t } = useT();
+  const bidders = useQuery({ queryKey: ["tasks", "bid-locations", task.id], queryFn: () => api.bidLocations(task.id), enabled: poster }).data;
+  const spot = useQuery({ queryKey: ["tasks", "location", task.id], queryFn: () => api.taskLocation(task.id), enabled: !poster }).data;
+  const mine = useQuery({ queryKey: ["other", "location"], queryFn: () => api.myLocation(), enabled: !poster }).data;
+  // No road routing: a straight line, stretched by 1.3 for the streets.
+  let straight: number | null | undefined = null;
+  if (poster) straight = bidders?.find((b) => b.bid_id === task.accepted_bid_id)?.distance_km;
+  else if (mine?.lat != null) {
+    const to = spot?.lat != null ? { lat: spot.lat, lng: spot.lng! } : task.approx_lat != null ? { lat: task.approx_lat, lng: task.approx_lng! } : null;
+    if (to) straight = distanceKm({ lat: mine.lat, lng: mine.lng! }, to);
+  }
+  if (straight == null) return null;
+  return (
+    <div className="card flex items-center gap-3 p-4">
+      <Icon name="map" className="text-xl text-brand" />
+      <p className="font-semibold">{t(poster ? "travelHelper" : "travelMine", { km: Math.round(straight * 13) / 10 })}</p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { PrivateAddress } from "@/components/location";
+import { PrivateAddress, TravelDistance } from "@/components/location";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -73,6 +73,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             </div>
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-4 text-muted">
               <span className="flex items-center gap-1.5"><Icon name="pin" />{place(task)}</span>
+              {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
               <Link href={`/people/${task.poster_id}`} className="flex items-center gap-1.5 hover:text-ink"><Icon name="user" />{t("postedBy", { name: task.poster?.full_name ?? "" })}</Link>
               <span className="flex items-center gap-1.5"><Icon name="calendar" />{date(task.created_at, lang)}</span>
             </div>
@@ -90,6 +91,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             )}
           </article>
 
+          {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
           {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
           {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
@@ -194,6 +196,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
         <h2 className="mt-3 text-2xl leading-tight font-extrabold break-words">{task.title}</h2>
         <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted">
           <span className="flex items-center gap-1"><Icon name="pin" />{place(task)}</span>
+          {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
           <span className="flex items-center gap-1"><Icon name="clock" />{timeAgo(task.created_at, t)}</span>
         </p>
         <Person id={task.poster_id} name={posterName} caption={t("postedBy", { name: posterName })} />
@@ -234,6 +237,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
         </Block>
       )}
 
+      {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
       {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
       {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
@@ -544,6 +548,13 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
       setShortfall(Math.max(1, bid.amount - (await api.wallet()).balance));
     },
   });
+  // One request serves every row (same key).
+  const spot = useQuery({ queryKey: ["tasks", "bid-locations", task.id], queryFn: () => api.bidLocations(task.id), retry: false }).data?.find((l) => l.bid_id === bid.id);
+  const where = spot && [
+    (spot.area ?? spot.district) && t("nearPlace", { place: spot.area ?? spot.district ?? "" }),
+    spot.distance_km != null && t("kmAway", { km: spot.distance_km }),
+  ].filter(Boolean).join(" · ");
+  const nearby = where && <p className="flex items-center gap-1 text-[12.5px] font-semibold text-brand-ink"><Icon name="pin" />{where}</p>;
   const phone = usePhone();
   const dialogs = (
     <>
@@ -569,6 +580,7 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
           </Link>
           {lowest && <Badge tone="success">{t("lowestBid")}</Badge>}
         </div>
+        {nearby && <div className="mt-2">{nearby}</div>}
         <div className="my-3"><BidSummary bid={bid} /></div>
         {bid.status === "pending" ? (
           <Button small className="w-full" onClick={() => setConfirming(true)}><Icon name="check" />{t("acceptBid")}</Button>
@@ -597,6 +609,7 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
           {lowest && task.status === "open" && <Badge tone="success">{t("lowestBid")}</Badge>}
         </div>
       </div>
+      {nearby && <div className="mt-3">{nearby}</div>}
       {bid.message && <p className="mt-3 break-words">{bid.message}</p>}
       <div className="mt-3 flex items-center justify-between gap-3">
         <span className="flex items-center gap-1.5 text-[12.5px] text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</span>

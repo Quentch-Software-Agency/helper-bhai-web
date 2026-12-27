@@ -3,9 +3,9 @@ import type { Database } from "@/lib/supabase/database.types";
 import { feedPageSize, toStoredPhone } from "@/lib/rules";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
 import { toJpeg } from "./images";
-import { adminPageSize, type Api, type Bid, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
+import { adminPageSize, type Api, type Bid, type BidLocation, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
 
-const TASK = "*, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
+const TASK = "*, distance_km, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
 const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating:helper_rating, completed_jobs, verified, photo_path)" as const;
 const DEVICES = "hb.devices";
 
@@ -233,7 +233,8 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     reviews: async (userId) =>
       ok(await db.from("reviews").select("*, reviewer:profiles!reviews_reviewer_id_fkey(full_name)").eq("reviewee_id", userId).order("created_at", { ascending: false }).limit(50)),
 
-    async openTasks({ category, district, search, cursor }) {
+    bidLocations: async (taskId) => ok(await db.rpc("bid_locations", { p_task_id: taskId })) as BidLocation[],
+    async openTasks({ category, district, search, within, cursor }) {
       const current = await this.me();
       let query = db.from("tasks").select(TASK);
       if (current?.profile.role === "seeker" || (current?.profile.role === "both" && current.profile.active_mode === "seeker")) {
@@ -244,6 +245,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       }
       if (category) query = query.eq("category_id", category);
       if (district) query = query.eq("district", district);
+      if (within) query = query.lte("distance_km", within);
       const words = clean(search);
       const parts: string[] = [];
       if (words) parts.push(`or(title.ilike."*${words}*",description.ilike."*${words}*")`);
