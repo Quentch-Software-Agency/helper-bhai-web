@@ -1,5 +1,6 @@
 "use client";
 
+import { PrivateAddress } from "@/components/location";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -89,6 +90,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             )}
           </article>
 
+          {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
           {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
           <section className="card p-5 sm:p-7">
@@ -232,6 +234,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
         </Block>
       )}
 
+      {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
       {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
       {isPoster && task.status === "open" && (

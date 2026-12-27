@@ -274,6 +274,41 @@ export type Database = {
           },
         ];
       };
+      geocode_cache: {
+        Row: {
+          created_at: string;
+          key: string;
+          result: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key: string;
+          result: NonNullable<Json>;
+        };
+        Update: {
+          created_at?: string;
+          key?: string;
+          result?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      geocode_throttle: {
+        Row: {
+          id: boolean;
+          next_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          next_at?: string;
+        };
+        Update: {
+          id?: boolean;
+          next_at?: string;
+        };
+        Relationships: [];
+      };
       identity_verifications: {
         Row: {
           created_at: string;
@@ -425,6 +460,31 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      places: {
+        Row: {
+          area: string | null;
+          district: string;
+          id: number;
+          lat: number;
+          lng: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          area?: string | null;
+          district: string;
+          id?: never;
+          lat: number;
+          lng: number;
+        };
+        Update: {
+          area?: string | null;
+          district?: string;
+          id?: never;
+          lat?: number;
+          lng?: number;
+        };
+        Relationships: [];
       };
       platform_earnings: {
         Row: {
@@ -819,10 +879,45 @@ export type Database = {
           },
         ];
       };
+      task_locations: {
+        Row: {
+          address: string | null;
+          lat: number | null;
+          lng: number | null;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_locations_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: true;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tasks: {
         Row: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -848,6 +943,8 @@ export type Database = {
         Insert: {
           accepted_bid_id?: string | null;
           agreed_amount?: number | null;
+          approx_lat?: number | null;
+          approx_lng?: number | null;
           area?: string | null;
           bids_count?: number;
           budget: number;
@@ -872,6 +969,8 @@ export type Database = {
         Update: {
           accepted_bid_id?: string | null;
           agreed_amount?: number | null;
+          approx_lat?: number | null;
+          approx_lng?: number | null;
           area?: string | null;
           bids_count?: number;
           budget?: number;
@@ -919,6 +1018,45 @@ export type Database = {
             foreignKeyName: "tasks_poster_id_fkey";
             columns: ["poster_id"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_locations: {
+        Row: {
+          accuracy: number | null;
+          lat: number | null;
+          lng: number | null;
+          paused: boolean;
+          sharing: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy?: number | null;
+          lat?: number | null;
+          lng?: number | null;
+          paused?: boolean;
+          sharing?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accuracy?: number | null;
+          lat?: number | null;
+          lng?: number | null;
+          paused?: boolean;
+          sharing?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_locations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -1068,6 +1206,7 @@ export type Database = {
       _can_view_evidence: { Args: { p_path: string }; Returns: boolean };
       _delete_account: { Args: { p_user: string }; Returns: undefined };
       _fail: { Args: { code: string }; Returns: undefined };
+      _geocode_slot: { Args: Record<PropertyKey, never>; Returns: boolean };
       _has_bid_on: { Args: { p_task_id: string }; Returns: boolean };
       _has_contact_info: { Args: { t: string }; Returns: boolean };
       _me: { Args: Record<PropertyKey, never>; Returns: string };
@@ -1104,6 +1243,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1258,6 +1399,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1351,6 +1494,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1432,6 +1577,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      delete_my_location: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       dev_top_up: {
         Args: { p_amount: number };
         Returns: {
@@ -1463,6 +1612,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1571,6 +1722,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1728,6 +1881,29 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      save_my_location: {
+        Args: {
+          p_accuracy?: number;
+          p_lat: number;
+          p_lng: number;
+          p_resume?: boolean;
+        };
+        Returns: {
+          accuracy: number | null;
+          lat: number | null;
+          lng: number | null;
+          paused: boolean;
+          sharing: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "user_locations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       send_support_message: {
         Args: { p_body: string };
         Returns: {
@@ -1783,11 +1959,23 @@ export type Database = {
         Args: { p_method_id: string };
         Returns: undefined;
       };
+      set_location_sharing: { Args: { p_on: boolean }; Returns: undefined };
+      set_task_location: {
+        Args: {
+          p_address?: string;
+          p_lat?: number;
+          p_lng?: number;
+          p_task_id: string;
+        };
+        Returns: undefined;
+      };
       start_work: {
         Args: { p_task_id: string };
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1846,6 +2034,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;

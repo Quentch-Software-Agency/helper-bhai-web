@@ -7,6 +7,7 @@ import { Suspense, useState, type ReactNode } from "react";
 import { Fresh, usePhone, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
 import { HeaderAction, LanguageSwitch, Logo, PrefButtons } from "@/components/shell/shell";
 import { Button, Field, Icon, Input, PasswordInput } from "@/components/ui";
+import { LocationStep } from "@/components/location";
 import { PolicyCheckbox } from "@/components/policy";
 import { api } from "@/lib/api";
 import { demoAccounts } from "@/lib/api/demo/seed";
@@ -176,14 +177,14 @@ function SignUpFlow() {
     },
     onSuccess: async () => {
       await reset();
-      router.replace("/");
+      setStep(4);
     },
     onError: showError,
   });
-  const steps: Key[] = ["signUpStepDetails", "signUpStepRole", "signUpStepVerify"];
+  const steps: Key[] = ["signUpStepDetails", "signUpStepRole", "signUpStepVerify", "locationStep"];
 
   return (
-    <AuthFrame title={t(step === 2 ? "roleTitle" : step === 3 ? "otpTitle" : "signUpTitle")} subtitle={t(step === 2 ? "roleSubtitle" : "signUpSubtitle")} onBack={() => (step > 1 ? setStep(step === 3 ? 2 : 1) : router.push("/login"))}>
+    <AuthFrame title={t(step === 2 ? "roleTitle" : step === 3 ? "otpTitle" : step === 4 ? "locationStep" : "signUpTitle")} subtitle={t(step === 2 ? "roleSubtitle" : "signUpSubtitle")} onBack={() => (step === 4 ? router.replace("/") : step > 1 ? setStep(step === 3 ? 2 : 1) : router.push("/login"))}>
       <ol className="mb-6 flex gap-2">
         {steps.map((key, i) => (
           <li key={key} aria-current={step === i + 1 ? "step" : undefined} className="flex-1">
@@ -239,6 +240,8 @@ function SignUpFlow() {
           </div>
         </div>
       )}
+
+      {step === 4 && <LocationStep onDone={() => router.replace("/")} />}
 
       {step === 3 && (
         <>

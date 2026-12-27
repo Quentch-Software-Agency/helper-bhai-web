@@ -1,10 +1,13 @@
 // Sample data for demo mode. The first three accounts and four tasks match
 // the backend's seed.sql; the rest only makes the screens worth looking at.
-import type { AuditEntry, Bid, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, Transaction, Withdrawal } from "@/lib/api/types";
+import { approxPoint } from "./places";
+import type { AuditEntry, Bid, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, TaskLocation, Transaction, UserLocation, Withdrawal } from "@/lib/api/types";
 import { demoCategories } from "./categories";
 
 export type DemoDb = {
-  version: 3;
+  version: 4;
+  userLocations: UserLocation[];
+  taskLocations: TaskLocation[];
   policyVersions: number[];
   acceptances: PolicyAcceptance[];
   passwords: Record<string, string>;
@@ -44,7 +47,9 @@ const STAFF = "44444444-4444-4444-4444-444444444444";
 export function seed(): DemoDb {
   const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   const db: DemoDb = {
-    version: 3,
+    version: 4,
+    userLocations: [],
+    taskLocations: [],
     policyVersions: [1],
     acceptances: [],
     passwords: {},
@@ -63,7 +68,7 @@ export function seed(): DemoDb {
   const user = (id: string, phone: string, password: string, full_name: string, username: string, role: Profile["role"], extra: Partial<Profile> = {}, secret: Partial<ProfilePrivate> = {}) => {
     db.acceptances.push({ id: `accept-${id}`, user_id: id, version: 1, accepted_at: ago(1999), language: "bn", user_agent: null, context: "signup" });
     db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, helper_rating: null, helper_reviews_count: 0, seeker_rating: null, seeker_reviews_count: 0, service_area: null, completed_jobs: 0, verified: true, verified_at: ago(400), deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
-    db.private.push({ id, phone: `88${phone}`, email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
+    db.private.push({ id, phone: `88${phone}`, email: null, address: "Mirpur 10, Dhaka", service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
     db.wallets.push({ user_id: id, balance: 0, locked: 0 });
     db.passwords[id] = password;
   };
@@ -74,7 +79,7 @@ export function seed(): DemoDb {
 
   const task = (n: number, poster_id: string, title: string, description: string, category_id: string, budget: number, district: string, area: string | null, hours: number, extra: Partial<DemoDb["tasks"][number]> = {}) => {
     const id = `aaaaaaaa-0000-0000-0000-${String(n).padStart(12, "0")}`;
-    db.tasks.push({ id, poster_id, title, description, category_id, budget, district, area, show_area: true, photos: [], payment_type: "wallet", status: "open", helper_id: null, accepted_bid_id: null, agreed_amount: null, work_done: false, poster_reviewed: false, helper_reviewed: false, disputed: false, bids_count: 0, created_at: ago(hours), updated_at: ago(hours), ...extra });
+    db.tasks.push({ id, poster_id, title, description, category_id, budget, district, area, ...approxPoint(district, area, true), show_area: true, photos: [], payment_type: "wallet", status: "open", helper_id: null, accepted_bid_id: null, agreed_amount: null, work_done: false, poster_reviewed: false, helper_reviewed: false, disputed: false, bids_count: 0, created_at: ago(hours), updated_at: ago(hours), ...extra });
     return id;
   };
   const fan = task(1, POSTER, "Fix the ceiling fan in the bedroom", "The fan hums but does not spin. Need someone with tools today.", "electrician", 500, "Dhaka", "Mirpur 10", 2);

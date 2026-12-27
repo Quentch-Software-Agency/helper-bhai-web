@@ -3,12 +3,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { TaskPinFields, type TaskPin } from "@/components/location";
 import { RequireAuth, Screen } from "@/components/shell/shell";
 import { VerifiedOnly } from "@/components/verify/gate";
 import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { Enum, Me, Task } from "@/lib/api/types";
+import type { Enum, Me, Task, TaskLocation } from "@/lib/api/types";
 import { amount } from "@/lib/format";
 import { dhakaAreas, districts, hasContactInfo, task as rules } from "@/lib/rules";
 import { CategoryGlyph, categoryName } from "./shared";
@@ -33,12 +34,13 @@ function Editor({ me }: { me: Me }) {
   const { taskId } = useParams<{ taskId: string }>();
   const { t } = useT();
   const task = useQuery({ queryKey: ["tasks", "one", taskId, me.id], queryFn: () => api.task(taskId) });
+  const spot = useQuery({ queryKey: ["tasks", "location", taskId], queryFn: () => api.taskLocation(taskId) });
   return (
     <Screen title={t("editTask")} back={`/tasks/${taskId}`} wideBack={`/tasks/${taskId}`} className="max-w-3xl">
       <Loaded query={task}>
         {(data) =>
           data && data.poster_id === me.id && data.status === "open" ? (
-            <TaskForm task={data} />
+            <Loaded query={spot}>{(location) => <TaskForm task={data} location={location} />}</Loaded>
           ) : (
             <Empty title={t("editLocked")}>
               <LinkButton href={`/tasks/${taskId}`}>{t("view")}</LinkButton>
@@ -50,7 +52,7 @@ function Editor({ me }: { me: Me }) {
   );
 }
 
-function TaskForm({ task }: { task?: Task }) {
+function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | null }) {
   const { t, lang } = useT();
   const router = useRouter();
   const toast = useToast();
@@ -69,6 +71,15 @@ function TaskForm({ task }: { task?: Task }) {
   const [keep, setKeep] = useState<string[]>(task?.photos ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [tried, setTried] = useState(false);
+  const [pin, setPin] = useState<TaskPin>(location?.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null);
+  const [address, setAddress] = useState(location?.address ?? "");
+  // A position belongs to its district: picking another drops it.
+  const pickDistrict = (next: string) => {
+    if (next === district) return;
+    setDistrict(next);
+    setArea("");
+    setPin(null);
+  };
   const [picking, setPicking] = useState(false);
 
   const text = (value: string, min: number, max: number) =>
@@ -86,7 +97,7 @@ function TaskForm({ task }: { task?: Task }) {
     mutationFn: async () => {
       const draft = {
         title, description, category_id: category, budget: Number(budget), payment_type: payment, district,
-        area: district === "Dhaka" && area ? area : null, show_area: showArea, keep, files,
+        area: area.trim() || null, show_area: showArea, keep, files, location: { lat: pin?.lat ?? null, lng: pin?.lng ?? null, address },
       };
       if (!task) return api.createTask(draft);
       await api.updateTask(task.id, draft);
@@ -130,6 +141,11 @@ function TaskForm({ task }: { task?: Task }) {
       onRemoveKept={(src) => setKeep(keep.filter((p) => api.photoUrl("task-photos", p) !== src))}
     />
   );
+  const pinFields = (
+    <TaskPinFields district={district} area={area} pin={pin} address={address} auto={!task} onPin={setPin} onAddress={setAddress} onPlace={(d, a) => { setDistrict(d); setArea(a); }} />
+  );
+  // GPS can name a district outside the short list.
+  const districtChoices = district && !districts.includes(district) ? [...districts, district] : districts;
   const problem = (text?: string) => tried && text && <p className="mt-2 text-[12.5px] font-medium text-error">{text}</p>;
 
   if (phone) {
@@ -159,8 +175,8 @@ function TaskForm({ task }: { task?: Task }) {
         </Card>
         <Card title={t("locationLabel")} index={2}>
           <div className="flex flex-wrap gap-2">
-            {districts.map((d) => (
-              <button key={d} type="button" aria-pressed={district === d} onClick={() => setDistrict(d)} className={chosen(district === d)}>
+            {districtChoices.map((d) => (
+              <button key={d} type="button" aria-pressed={district === d} onClick={() => pickDistrict(d)} className={chosen(district === d)}>
                 <Icon name="pin" />{d}
               </button>
             ))}
@@ -173,6 +189,13 @@ function TaskForm({ task }: { task?: Task }) {
               <Icon name="chevron_right" className="text-muted" />
             </button>
           )}
+          {district && district !== "Dhaka" && (
+            <label className="mt-3 block">
+              <span className="mb-1 block text-[13px] font-semibold">{t("areaLabel")}</span>
+              <Input value={area} maxLength={80} onChange={(e) => setArea(e.target.value)} placeholder={t("searchArea")} />
+            </label>
+          )}
+          <div className="mt-4">{pinFields}</div>
           <div className="mt-4 text-[12.5px]"><Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} /></div>
         </Card>
         <Card title={t("photosLabel")} hint={t("photosHint", { max: rules.maxPhotos })} index={3}>{photos}</Card>
@@ -229,18 +252,19 @@ function TaskForm({ task }: { task?: Task }) {
       <section className="card space-y-4 p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("locationLabel")} error={tried ? errors.district : undefined}>
-            <Select value={district} onChange={(e) => setDistrict(e.target.value)}>
+            <Select value={district} onChange={(e) => pickDistrict(e.target.value)}>
               <option value="" disabled>{t("errorLocationRequired")}</option>
-              {districts.map((d) => <option key={d}>{d}</option>)}
+              {districtChoices.map((d) => <option key={d}>{d}</option>)}
             </Select>
           </Field>
-          {district === "Dhaka" && (
+          {district && (
             <Field label={t("areaLabel")}>
               <Input list="areas" value={area} maxLength={80} onChange={(e) => setArea(e.target.value)} placeholder={t("searchArea")} />
-              <datalist id="areas">{dhakaAreas.map((a) => <option key={a} value={a} />)}</datalist>
+              <datalist id="areas">{district === "Dhaka" && dhakaAreas.map((a) => <option key={a} value={a} />)}</datalist>
             </Field>
           )}
         </div>
+        {pinFields}
         <Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} />
       </section>
 

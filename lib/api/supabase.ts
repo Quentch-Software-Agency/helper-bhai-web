@@ -3,7 +3,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { feedPageSize, toStoredPhone } from "@/lib/rules";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
 import { toJpeg } from "./images";
-import { adminPageSize, type Api, type Bid, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
+import { adminPageSize, type Api, type Bid, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
 
 const TASK = "*, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
 const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating:helper_rating, completed_jobs, verified, photo_path)" as const;
@@ -59,6 +59,12 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
   }
   const uploadAll = (bucket: string, name: string, files: File[]) => Promise.all(files.map((f) => upload(bucket, name, f)));
 
+  async function setTaskLocation(taskId: string, { location }: TaskDraft) {
+    check(await db.rpc("set_task_location", {
+      p_task_id: taskId, p_lat: location.lat ?? undefined, p_lng: location.lng ?? undefined, p_address: location.address.trim() || undefined,
+    }));
+  }
+
   async function removeOwnFiles(bucket: "avatars" | "task-photos" | "identity", userId: string) {
     const storage = db.storage.from(bucket);
     const listed = await storage.list(userId, { limit: 1000 });
@@ -70,8 +76,9 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
   }
 
   async function taskRow(draft: TaskDraft) {
-    const { keep, files, ...row } = draft;
-    return { ...row, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
+    const { title, description, category_id, budget, payment_type, district, area, show_area, keep, files } = draft;
+    // The position is saved on its own (setTaskLocation).
+    return { category_id, budget, payment_type, district, area, show_area, title: title.trim(), description: description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
   }
 
   return {
@@ -262,9 +269,31 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       return (rows as unknown as MyBid[]).filter((r) => r.task);
     },
 
+    places: async () => ok(await db.from("places").select().order("id")),
+    async myLocation() {
+      const response = await db.from("user_locations").select().eq("user_id", await uid()).maybeSingle();
+      check(response);
+      return response.data;
+    },
+    saveLocation: async ({ lat, lng, accuracy }, resume) =>
+      check(await db.rpc("save_my_location", { p_lat: lat, p_lng: lng, p_accuracy: accuracy, p_resume: resume })),
+    setLocationSharing: async (on) => check(await db.rpc("set_location_sharing", { p_on: on })),
+    clearLocation: async () => check(await db.rpc("delete_my_location")),
+    async taskLocation(taskId) {
+      const response = await db.from("task_locations").select().eq("task_id", taskId).maybeSingle();
+      check(response);
+      return response.data;
+    },
+    async geocode(query) {
+      const { data, error } = await db.functions.invoke<{ result: GeoResult | null }>("geocode", { body: query });
+      if (error) fail((error as { context?: Response }).context?.status === 429 ? "too_many_attempts" : "network");
+      return data?.result ?? null;
+    },
     async createTask(draft) {
       const poster_id = await uid();
       const row = ok(await db.from("tasks").insert({ poster_id, ...(await taskRow(draft)) }).select("id").single());
+      // The task is posted either way; without this it shows at its area's centre.
+      if (draft.location.lat != null || draft.location.address.trim()) await setTaskLocation(row.id, draft).catch(() => {});
       return row.id;
     },
     async updateTask(id, draft) {
@@ -273,6 +302,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       delete changes.payment_type;
       const rows = ok(await db.from("tasks").update(changes).eq("id", id).select("id"));
       if (!rows.length) fail("not_allowed");
+      await setTaskLocation(id, draft);
     },
     placeBid: async (taskId, amount, hours, message) =>
       check(await db.rpc("place_bid", { p_task_id: taskId, p_amount: amount, p_delivery_hours: hours, p_message: message.trim() })),

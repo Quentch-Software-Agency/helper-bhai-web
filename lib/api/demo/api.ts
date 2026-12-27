@@ -1,5 +1,7 @@
 // Demo mode: the backend's rules (SQL functions and row level security) over
 // sample rows kept in this browser. Keep in step with helper-bhai-backend.
+import { nearestPlace } from "@/lib/location";
+import { approxPoint, demoPlaces } from "./places";
 import { commissionOn, feedPageSize, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
 import { toJpeg } from "@/lib/api/images";
@@ -16,7 +18,7 @@ export function demoApi(): Api {
     if (db) return db;
     try {
       const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? "null") as DemoDb | null;
-      db = saved?.version === 3 ? saved : seed();
+      db = saved?.version === 4 ? saved : seed();
     } catch {
       db = seed();
     }
@@ -37,6 +39,10 @@ export function demoApi(): Api {
   function requirePolicy(uid: string) {
     const d = load();
     if (d.settings.enforce_policy_acceptance && !d.acceptances.some((a) => a.user_id === uid && a.version === Math.max(...d.policyVersions))) fail("policy_required");
+  }
+  function saveSpot(d: DemoDb, taskId: string, { lat, lng, address }: TaskDraft["location"]) {
+    d.taskLocations = d.taskLocations.filter((l) => l.task_id !== taskId);
+    if (lat != null || address.trim()) d.taskLocations.push({ task_id: taskId, lat, lng, address: address.trim() || null, updated_at: now() });
   }
   function tx<T>(change: (db: DemoDb) => T): T {
     const before = JSON.stringify(load());
@@ -187,6 +193,8 @@ export function demoApi(): Api {
     Object.assign(secret, { phone: null, email: null, address: null, service_area: null, deleted_at: now(), is_admin: false, is_staff: false });
     d.methods = d.methods.filter((m) => m.user_id !== userId);
     d.notifications = d.notifications.filter((n) => n.user_id !== userId);
+    d.userLocations = d.userLocations.filter((l) => l.user_id !== userId);
+    d.taskLocations = d.taskLocations.filter((l) => !d.tasks.some((t) => t.id === l.task_id && t.poster_id === userId));
     d.identities.filter((v) => v.user_id === userId).forEach((v) => Object.assign(v, { selfie_path: "", id_front_path: "", id_back_path: null }));
     delete d.passwords[userId];
   }
@@ -347,6 +355,45 @@ export function demoApi(): Api {
     assignedTo: async (userId) => read((d) => newest(d.tasks.filter((t) => t.helper_id === userId)).map(withNames)),
     bidsBy: async (userId) => read((d) => newest(d.bids.filter((b) => b.helper_id === userId && b.status !== "withdrawn")).map((b) => ({ ...withHelper(b), task: withNames(taskOf(b.task_id)) }))),
 
+    places: async () => structuredClone(demoPlaces),
+    myLocation: async () => read((d) => d.userLocations.find((l) => l.user_id === signedIn()) ?? null),
+    async saveLocation({ lat, lng, accuracy }, resume) {
+      tx((d) => {
+        const me = actor();
+        const l = d.userLocations.find((x) => x.user_id === me);
+        if (!l) d.userLocations.push({ user_id: me, lat, lng, accuracy, sharing: true, paused: false, updated_at: now() });
+        else if (resume || !l.paused) Object.assign(l, { lat, lng, accuracy, sharing: l.sharing || l.paused, paused: false, updated_at: now() });
+      });
+    },
+    async setLocationSharing(on) {
+      tx((d) => {
+        const l = d.userLocations.find((x) => x.user_id === actor());
+        if (l) l.sharing = on;
+      });
+    },
+    async clearLocation() {
+      tx((d) => {
+        const me = actor();
+        d.userLocations = d.userLocations.filter((x) => x.user_id !== me);
+        d.userLocations.push({ user_id: me, lat: null, lng: null, accuracy: null, sharing: false, paused: true, updated_at: now() });
+      });
+    },
+    taskLocation: async (taskId) => read((d) => {
+      const uid = signedIn();
+      const t = taskOf(taskId);
+      const allowed = t.poster_id === uid || isStaff() || (t.helper_id === uid && t.status !== "open" && t.status !== "cancelled");
+      return (allowed && d.taskLocations.find((l) => l.task_id === taskId)) || null;
+    }),
+    async geocode(query) {
+      // Demo mode has no lookup service: it answers from the built-in places.
+      if ("q" in query) {
+        const [area] = query.q.toLowerCase().split(",");
+        const found = demoPlaces.find((p) => (p.area ?? p.district).toLowerCase() === area.trim()) ?? demoPlaces.find((p) => !p.area && query.q.toLowerCase().includes(p.district.toLowerCase()));
+        return found ? { lat: found.lat, lng: found.lng, label: found.area ?? found.district } : null;
+      }
+      const near = nearestPlace(demoPlaces, query);
+      return near ? { area: near.place.area, label: near.place.area ?? near.place.district } : null;
+    },
     async createTask(draft) {
       const added = await Promise.all(draft.files.map((f) => dataUrl(f)));
       return tx((d) => {
@@ -356,22 +403,24 @@ export function demoApi(): Api {
         if (!profileOf(uid).verified) fail("verification_required");
         requirePolicy(uid);
         checkTask(draft);
-        const { keep, files, ...row } = draft;
+        const { keep, files, location, ...row } = draft;
         const taskId = id();
-        d.tasks.push({ ...row, title: row.title.trim(), description: row.description.trim(), id: taskId, poster_id: uid, photos: [...keep, ...added.slice(0, files.length)], status: "open", helper_id: null, accepted_bid_id: null, agreed_amount: null, work_done: false, poster_reviewed: false, helper_reviewed: false, disputed: false, bids_count: 0, created_at: now(), updated_at: now() });
+        saveSpot(d, taskId, location);
+        d.tasks.push({ ...row, ...approxPoint(row.district, row.area, row.show_area, location), title: row.title.trim(), description: row.description.trim(), id: taskId, poster_id: uid, photos: [...keep, ...added.slice(0, files.length)], status: "open", helper_id: null, accepted_bid_id: null, agreed_amount: null, work_done: false, poster_reviewed: false, helper_reviewed: false, disputed: false, bids_count: 0, created_at: now(), updated_at: now() });
         return taskId;
       });
     },
     async updateTask(taskId, draft) {
       const added = await Promise.all(draft.files.map((f) => dataUrl(f)));
-      tx(() => {
+      tx((d) => {
         const t = taskOf(taskId);
         if (t.poster_id !== actor() || t.status !== "open") fail("not_allowed");
         checkTask(draft, t);
         const before = JSON.stringify([t.title, t.description, t.category_id, t.budget, t.district, t.area, t.photos]);
-        const { keep, files, ...row } = draft;
+        const { keep, files, location, ...row } = draft;
+        saveSpot(d, taskId, location);
         // The payment type cannot change after posting.
-        Object.assign(t, row, { payment_type: t.payment_type, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...added.slice(0, files.length)], updated_at: now() });
+        Object.assign(t, row, approxPoint(row.district, row.area, row.show_area, location), { payment_type: t.payment_type, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...added.slice(0, files.length)], updated_at: now() });
         if (before !== JSON.stringify([t.title, t.description, t.category_id, t.budget, t.district, t.area, t.photos])) {
           load().bids.forEach((b) => {
             if (b.task_id === t.id && b.status === "pending") notify(b.helper_id, "task_updated", { title: t.title }, t.id);

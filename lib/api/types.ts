@@ -41,7 +41,13 @@ export type TaskDraft = {
   payment_type: Enum<"payment_type">; district: string; area: string | null; show_area: boolean;
   /** Stored photo paths to keep, followed by new files to upload. */
   keep: string[]; files: File[];
+  /** Exact position and private directions; kept from everyone but the hired helper. */
+  location: { lat: number | null; lng: number | null; address: string };
 };
+export type Place = Row<"places">;
+export type UserLocation = Row<"user_locations">;
+export type TaskLocation = Row<"task_locations">;
+export type GeoResult = { lat?: number; lng?: number; area?: string | null; label: string };
 
 export type AdminUser = Profile & { details: ProfilePrivate | null };
 export type PolicyAcceptance = Row<"policy_acceptances">;
@@ -122,6 +128,15 @@ export interface Api {
   postedBy(userId: string): Promise<Task[]>;
   assignedTo(userId: string): Promise<Task[]>;
   bidsBy(userId: string): Promise<MyBid[]>;
+  places(): Promise<Place[]>;
+  myLocation(): Promise<UserLocation | null>;
+  /** `resume`: the person asked for it, which also undoes "delete my location". */
+  saveLocation(position: { lat: number; lng: number; accuracy: number }, resume: boolean): Promise<void>;
+  setLocationSharing(on: boolean): Promise<void>;
+  clearLocation(): Promise<void>;
+  taskLocation(taskId: string): Promise<TaskLocation | null>;
+  /** Looks a place name up, or names a position. */
+  geocode(query: { q: string } | { lat: number; lng: number }): Promise<GeoResult | null>;
   createTask(draft: TaskDraft): Promise<string>;
   updateTask(id: string, draft: TaskDraft): Promise<void>;
   placeBid(taskId: string, amount: number, hours: number, message: string): Promise<void>;

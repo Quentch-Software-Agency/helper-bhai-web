@@ -1,5 +1,6 @@
 "use client";
 
+import { LocationSettings } from "@/components/location";
 import { ModeCard } from "@/components/shell/mode";
 import { CameraCapture } from "@/components/verify/camera";
 import { categoryName } from "@/components/task/shared";
@@ -200,6 +201,7 @@ function Own({ me }: { me: Me }) {
             )}
             {(details.is_admin || details.is_staff) && <Row icon="shield_check" label={t("adminPanel")} href="/admin" />}
           </Section>
+          <LocationSettings />
           <Section title={t("sectionPayments")}>
             <Row icon="card" label={t("walletAndPayments")} hint={t("walletAndPaymentsHint")} href="/payment-methods" />
             <Row icon="hand_coins" label={t("earningsAndWithdrawals")} href="/wallet" />
