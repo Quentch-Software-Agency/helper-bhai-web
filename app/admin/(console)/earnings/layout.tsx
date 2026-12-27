@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { AdminOnly } from "@/components/admin/kit";
+import { Gate } from "@/components/admin/gate";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <AdminOnly>{children}</AdminOnly>;
+  return <Gate need="money">{children}</Gate>;
 }

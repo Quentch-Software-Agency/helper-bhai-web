@@ -4,13 +4,20 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Fresh, useMe, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Confirm, Empty, Icon, Loaded, PageHeader } from "@/components/ui";
+import { hasPermission, type Permission } from "@/lib/permissions";
 import { adminPageSize, type ListQuery, type Listing } from "@/lib/api/types";
 
 export const useIsAdmin = () => !!useMe().data?.details.is_admin;
 
-export function AdminOnly({ children }: { children: ReactNode }) {
+export function useCan() {
+  const details = useMe().data?.details;
+  return (permission: Permission) => hasPermission(details, permission);
+}
+
+/** Shows a section only to those allowed into it. The database checks too. */
+export function Require({ need, children }: { need: Permission; children: ReactNode }) {
   const { t } = useT();
-  return useIsAdmin() ? children : <Empty title={t("adminDeniedTitle")} body={t("adminOnly")} />;
+  return useCan()(need) ? children : <Empty title={t("adminDeniedTitle")} body={t("noPermission")} />;
 }
 
 export type Column<R> = { label: string; render: (row: R) => ReactNode; wide?: boolean };
@@ -18,7 +25,7 @@ export type Column<R> = { label: string; render: (row: R) => ReactNode; wide?: b
 export const AdminList = <R extends { id: string | number }>(props: Parameters<typeof Listed<R>>[0]) => <Fresh><Listed {...props} /></Fresh>;
 
 /** A searchable, filtered, paged list: a table on wide screens, cards on phones. */
-function Listed<R extends { id: string | number }>({ name, title, load, columns, filters, initial = "", search, onRow, actions }: {
+function Listed<R extends { id: string | number }>({ name, title, load, columns, filters, initial = "", search, onRow, actions, dates }: {
   name: string;
   title: string;
   load: (q: ListQuery) => Promise<Listing<R>>;
@@ -28,8 +35,12 @@ function Listed<R extends { id: string | number }>({ name, title, load, columns,
   search?: string;
   onRow?: (row: R) => void;
   actions?: ReactNode;
+  /** Adds "from" and "to" day filters. */
+  dates?: boolean;
 }) {
   const { t } = useT();
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [status, setStatus] = useState(initial);
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
@@ -42,12 +53,12 @@ function Listed<R extends { id: string | number }>({ name, title, load, columns,
     return () => clearTimeout(timer);
   }, [text, term]);
   // Some tables are not in the live feed, so re-check on a timer.
-  const query = useQuery({ queryKey: ["admin", name, status, term, page], queryFn: () => load({ status, search: term, page }), refetchInterval: 30_000 });
+  const query = useQuery({ queryKey: ["admin", name, status, term, page, from, to], queryFn: () => load({ status, search: term, page, from, to }), refetchInterval: 30_000 });
 
   return (
     <>
       <PageHeader title={title}>{actions}</PageHeader>
-      {(search || filters) && (
+      {(search || filters || dates) && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
           {search && (
             <label className="relative w-full sm:w-72">
@@ -62,6 +73,12 @@ function Listed<R extends { id: string | number }>({ name, title, load, columns,
               ))}
             </div>
           )}
+          {dates && ([["fromDate", from, setFrom], ["toDate", to, setTo]] as const).map(([label, value, set]) => (
+            <label key={label} className="flex items-center gap-2 text-[13px] font-semibold text-muted">
+              {t(label)}
+              <input type="date" className="input input-sm !w-auto" value={value} onChange={(e) => { set(e.target.value); setPage(1); }} />
+            </label>
+          ))}
         </div>
       )}
       <Loaded query={query}>

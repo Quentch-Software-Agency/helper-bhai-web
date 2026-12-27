@@ -12,8 +12,9 @@ import { api } from "@/lib/api";
 import type { AdminUser, AdminUserDetail, Enum, IdentityFull } from "@/lib/api/types";
 import { date, dateTime, taka } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
+import { defaultPermissions, permissionGroups } from "@/lib/permissions";
 import { toLocalPhone } from "@/lib/rules";
-import { AdminAction, AdminList, useIsAdmin } from "./kit";
+import { AdminAction, AdminList, useCan, useIsAdmin } from "./kit";
 
 const roleKey: Record<Enum<"user_role">, Key> = { seeker: "roleSeekerShort", helper: "roleHelperShort", both: "roleBothTitle" };
 const verification: Record<Enum<"verification_status">, [Key, "warning" | "success" | "error"]> = {
@@ -72,9 +73,12 @@ export function UserDetail() {
 function UserCard({ user }: { user: AdminUserDetail }) {
   const { t, lang } = useT();
   const admin = useIsAdmin();
+  const can = useCan();
   const self = useMe().data?.id === user.id;
   const [roles, setRoles] = useState(false);
   const d = user.details;
+  // Only an admin acts on an admin or on other staff.
+  const manage = can("manage_users") && (admin || !(d?.is_admin || d?.is_staff));
   const rows: [Key, string | null | undefined][] = [
     ["phoneLabel", toLocalPhone(d?.phone)], ["emailOptional", d?.email], ["addressOptional", d?.address],
     ["usernameLabel", user.username], ["colJoined", date(user.created_at, lang)], ["userReason", d?.suspended_reason],
@@ -94,7 +98,7 @@ function UserCard({ user }: { user: AdminUserDetail }) {
           </dl>
         </section>
 
-        {admin && !user.deleted && (
+        {!user.deleted && (manage || user.wallet) && (
           <section className="card space-y-4 p-5">
             {user.wallet && (
               <dl className="grid grid-cols-2 gap-3">
@@ -102,8 +106,8 @@ function UserCard({ user }: { user: AdminUserDetail }) {
                 <div className="rounded-xl bg-surface-alt p-3"><dt className="text-[12px] text-muted">{t("statEscrow")}</dt><dd className="text-xl font-extrabold">{taka(user.wallet.locked)}</dd></div>
               </dl>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button small variant="secondary" onClick={() => setRoles(true)}>{t("userRoles")}</Button>
+            {manage && <div className="flex flex-wrap gap-2">
+              {admin && <Button small variant="secondary" onClick={() => setRoles(true)}>{t("userRoles")}</Button>}
               <AdminAction
                 label={t(d?.withdraw_blocked ? "userUnblock" : "userBlock")}
                 run={() => api.admin.blockWithdrawals(user.id, !d?.withdraw_blocked)}
@@ -116,10 +120,10 @@ function UserCard({ user }: { user: AdminUserDetail }) {
                     note={d?.suspended_at ? undefined : t("userReason")}
                     run={(note) => api.admin.suspend(user.id, !d?.suspended_at, note)}
                   />
-                  <AdminAction label={t("userDelete")} danger body={t("deleteAccountBody")} run={() => api.admin.deleteUser(user.id)} />
+                  {admin && <AdminAction label={t("userDelete")} danger body={t("deleteAccountBody")} run={() => api.admin.deleteUser(user.id)} />}
                 </>
               )}
-            </div>
+            </div>}
           </section>
         )}
 
@@ -149,7 +153,7 @@ function UserCard({ user }: { user: AdminUserDetail }) {
       </div>
 
       <div className="space-y-5">
-        <section className="card">
+        {can("view_tasks") && <section className="card">
           <h2 className="p-4 pb-2 font-semibold">{t("navTasks")}</h2>
           {user.tasks.length ? (
             <ul className="divide-y divide-line">
@@ -161,8 +165,8 @@ function UserCard({ user }: { user: AdminUserDetail }) {
               ))}
             </ul>
           ) : <p className="p-4 pt-0 text-muted">{t("emptyList")}</p>}
-        </section>
-        {admin && (
+        </section>}
+        {can("money") && (
           <section className="card">
             <h2 className="p-4 pb-2 font-semibold">{t("navTransactions")}</h2>
             {user.transactions.length ? (
@@ -187,12 +191,25 @@ function Roles({ user, self, onClose }: { user: AdminUserDetail; self: boolean; 
   const { t } = useT();
   const [isAdmin, setAdmin] = useState(!!user.details?.is_admin);
   const [isStaff, setStaff] = useState(!!user.details?.is_staff);
+  const [permissions, setPermissions] = useState<string[]>(user.details?.is_staff ? user.details.permissions : [...defaultPermissions]);
+  const toggle = (p: string) => setPermissions((list) => (list.includes(p) ? list.filter((x) => x !== p) : [...list, p]));
   return (
     <Modal open onClose={onClose} title={t("userRoles")}>
       <div className="space-y-4">
-        <Toggle checked={isAdmin} onChange={setAdmin} label={t("badgeAdmin")} disabled={self} />
+        <Toggle checked={isAdmin} onChange={setAdmin} label={t("badgeAdmin")} hint={t("adminAllHint")} disabled={self} />
         <Toggle checked={isStaff} onChange={setStaff} label={t("badgeStaff")} />
-        <div className="flex justify-end"><AdminAction label={t("save")} variant="primary" small={false} run={async () => { await api.admin.setRoles(user.id, isAdmin, isStaff); onClose(); }} /></div>
+        {isStaff && !isAdmin && permissionGroups.map((group) => (
+          <fieldset key={group.label} className="rounded-xl bg-surface-alt p-3">
+            <legend className="float-left mb-1 w-full text-[12.5px] font-semibold text-muted">{t(group.label)}</legend>
+            {group.items.map((p) => (
+              <label key={p} className="clear-left flex items-center gap-3 py-1">
+                <input type="checkbox" className="h-4 w-4 accent-(--brand)" checked={permissions.includes(p)} onChange={() => toggle(p)} />
+                {t(`perm_${p}`)}
+              </label>
+            ))}
+          </fieldset>
+        ))}
+        <div className="flex justify-end"><AdminAction label={t("save")} variant="primary" small={false} run={async () => { await api.admin.setRoles(user.id, isAdmin, isStaff, permissions); onClose(); }} /></div>
       </div>
     </Modal>
   );

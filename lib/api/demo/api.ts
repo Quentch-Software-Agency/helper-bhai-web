@@ -1,11 +1,13 @@
 // Demo mode: the backend's rules (SQL functions and row level security) over
 // sample rows kept in this browser. Keep in step with helper-bhai-backend.
+import { activityDays, activityTables } from "@/lib/activity";
 import { distanceKm, nearestPlace } from "@/lib/location";
+import { allPermissions, defaultPermissions, hasPermission, type Permission } from "@/lib/permissions";
 import { approxPoint, demoPlaces } from "./places";
 import { commissionOn, feedPageSize, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
 import { isChatVideo, toJpeg } from "@/lib/api/images";
-import { adminPageSize, type Api, type Bid, type Enum, type ListQuery, type Listing, type Me, type Notification, type SignUp, type Task, type TaskDraft, type Topic } from "@/lib/api/types";
+import { adminPageSize, type Api, type AuditEntry, type Bid, type Enum, type ListQuery, type Listing, type Me, type Notification, type SignUp, type Task, type TaskDraft, type Topic } from "@/lib/api/types";
 import { demoCode, seed, type DemoDb } from "./seed";
 
 const DB_KEY = "hb.demo.db";
@@ -18,7 +20,7 @@ export function demoApi(): Api {
     if (db) return db;
     try {
       const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? "null") as DemoDb | null;
-      db = saved?.version === 5 ? saved : seed();
+      db = saved?.version === 6 ? saved : seed();
     } catch {
       db = seed();
     }
@@ -84,6 +86,20 @@ export function demoApi(): Api {
     return p.is_admin || p.is_staff;
   };
   const requireStaff = () => (isStaff() ? signedIn() : fail("not_allowed"));
+  const can = (permission: Permission) => !!sessionId() && hasPermission(load().private.find((p) => p.id === sessionId()), permission);
+  /** The backend's _require(). */
+  const need = (permission: Permission) => {
+    const uid = actor();
+    return can(permission) ? uid : fail("not_allowed");
+  };
+  /** Only admins act on themselves or on other staff. */
+  const notStaffTarget = (userId: string) => {
+    const target = secretOf(userId);
+    if (!secretOf(signedIn()).is_admin && (target.is_admin || target.is_staff)) fail("not_allowed");
+  };
+  const notMine = (...parties: (string | null)[]) => {
+    if (!secretOf(signedIn()).is_admin && parties.includes(signedIn())) fail("not_allowed");
+  };
   const requireAdmin = () => {
     const uid = actor();
     return secretOf(uid).is_admin ? uid : fail("not_allowed");
@@ -111,8 +127,42 @@ export function demoApi(): Api {
     load().notifications.push({ id: id(), user_id, kind, data, task_id, read: false, push_sent_at: null, created_at: now() });
   const record = (user_id: string, kind: Enum<"transaction_kind">, amount: number, t?: { id: string; title: string }, note: string | null = null) =>
     load().transactions.push({ id: id(), user_id, kind, amount, task_id: t?.id ?? null, task_title: t?.title ?? null, note, created_at: now() });
-  const audit = (action: string, target: string, details: Record<string, string | number | boolean | null> = {}) =>
-    load().audit.push({ id: load().audit.length + 1, actor_id: sessionId(), action, target, details, created_at: now() });
+  // As the database's audit triggers: who, what, and readable names.
+  const audit = (action: string, target: string, details: Record<string, unknown> = {}, subjectName?: string) => {
+    const d = load();
+    const [table, key] = target.split(":");
+    const full = (userId: string | null) => d.profiles.find((p) => p.id === userId)?.full_name ?? null;
+    let subject: string | null = null;
+    let label: string | null = null;
+    if (table === "profiles" || table === "profile_private") subject = key;
+    else if (table === "withdrawals") {
+      const w = d.withdrawals.find((x) => x.id === key)!;
+      [subject, label] = [w.user_id, String(w.amount)];
+    } else if (table === "payment_methods") {
+      const m = d.methods.find((x) => x.id === key)!;
+      [subject, label] = [m.user_id, m.kind];
+    } else if (table === "identity_verifications") subject = d.identities.find((x) => x.id === key)!.user_id;
+    else if (table === "tasks" || table === "disputes") {
+      const task = taskOf(table === "tasks" ? key : d.disputes.find((x) => x.id === key)!.task_id);
+      [subject, label] = [task.poster_id, task.title];
+    } else if (table === "categories") label = d.categories.find((c) => c.id === key)?.name_en ?? (details.name_en as string | undefined) ?? key;
+    else if (table === "policy_versions") label = key;
+    d.audit.push({ id: d.audit.length + 1, actor_id: sessionId(), actor_name: full(sessionId()), action, target, details: details as AuditEntry["details"], subject_id: subject, subject_name: subjectName ?? full(subject), label, created_at: now() });
+  };
+  /** The changed columns, as the audit trigger stores them. */
+  const changes = (before: object, after: object) =>
+    Object.fromEntries(
+      Object.entries(after)
+        .filter(([k, v]) => !["updated_at", "phone", "email", "address"].includes(k) && JSON.stringify(v) !== JSON.stringify((before as Record<string, unknown>)[k]))
+        .map(([k, v]) => [k, { from: (before as Record<string, unknown>)[k] ?? null, to: v }]),
+    );
+  /** Applies a change to a row and logs what differed. */
+  const change = <T extends object>(table: string, key: string, row: T, next: Partial<T>) => {
+    const before = { ...row };
+    Object.assign(row, next);
+    const diff = changes(before, row);
+    if (Object.keys(diff).length) audit(`update ${table}`, `${table}:${key}`, diff);
+  };
   const countBids = (taskId: string) => {
     taskOf(taskId).bids_count = load().bids.filter((b) => b.task_id === taskId && b.status !== "withdrawn").length;
   };
@@ -265,7 +315,7 @@ export function demoApi(): Api {
         if (username && userByName(username)) fail("username_taken");
         const uid = id();
         d.profiles.push({ id: uid, full_name: fullName.trim(), username: username || null, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, helper_rating: null, helper_reviews_count: 0, seeker_rating: null, seeker_reviews_count: 0, service_area: null, completed_jobs: 0, verified: false, verified_at: null, deleted: false, created_at: now(), updated_at: now() });
-        d.private.push({ id: uid, phone: toStoredPhone(phone), email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: now(), updated_at: now() });
+        d.private.push({ id: uid, phone: toStoredPhone(phone), email: null, address: null, service_area: null, is_admin: false, is_staff: false, permissions: [], suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: now(), updated_at: now() });
         d.wallets.push({ user_id: uid, balance: 0, locked: 0 });
         d.passwords[uid] = password;
         notify(uid, "welcome", { name: fullName.trim() });
@@ -368,13 +418,13 @@ export function demoApi(): Api {
       const t = load().tasks.find((x) => x.id === taskId);
       if (!t) return null;
       const uid = sessionId();
-      const visible = t.status === "open" || (uid && (t.poster_id === uid || t.helper_id === uid || isStaff() || load().bids.some((b) => b.task_id === t.id && b.helper_id === uid)));
+      const visible = t.status === "open" || (uid && (t.poster_id === uid || t.helper_id === uid || can("view_tasks") || load().bids.some((b) => b.task_id === t.id && b.helper_id === uid)));
       return visible ? structuredClone(withNames(t)) : null;
     },
     async bids(taskId) {
       const uid = sessionId();
       if (!uid) return [];
-      const all = taskOf(taskId).poster_id === uid || isStaff();
+      const all = taskOf(taskId).poster_id === uid || can("view_tasks");
       return structuredClone(load().bids.filter((b) => b.task_id === taskId && b.status !== "withdrawn" && (all || b.helper_id === uid)).sort((a, b) => a.amount - b.amount).map(withHelper));
     },
     postedBy: async (userId) => read((d) => newest(d.tasks.filter((t) => t.poster_id === userId)).map(withNames)),
@@ -407,7 +457,7 @@ export function demoApi(): Api {
     taskLocation: async (taskId) => read((d) => {
       const uid = signedIn();
       const t = taskOf(taskId);
-      const allowed = t.poster_id === uid || isStaff() || (t.helper_id === uid && t.status !== "open" && t.status !== "cancelled");
+      const allowed = t.poster_id === uid || can("view_tasks") || (t.helper_id === uid && t.status !== "open" && t.status !== "cancelled");
       return (allowed && d.taskLocations.find((l) => l.task_id === taskId)) || null;
     }),
     async geocode(query) {
@@ -581,7 +631,7 @@ export function demoApi(): Api {
     async dispute(taskId) {
       const uid = signedIn();
       const t = taskOf(taskId);
-      if (uid !== t.poster_id && uid !== t.helper_id && !isStaff()) return null;
+      if (uid !== t.poster_id && uid !== t.helper_id && !can("view_disputes")) return null;
       return read((d) => newest(d.disputes.filter((x) => x.task_id === taskId))[0] ?? null);
     },
     async openDispute(taskId, reason, files) {
@@ -704,7 +754,7 @@ export function demoApi(): Api {
     conversation: async () => read(() => conversationOf(signedIn()) ?? null),
     async messages(conversationId) {
       const uid = signedIn();
-      const staff = isStaff();
+      const staff = can("support_chat");
       return read((d) => d.conversations.some((c) => c.id === conversationId && (staff || c.user_id === uid)) ? d.messages.filter((m) => m.conversation_id === conversationId) : []);
     },
     async sendSupport(body) {
@@ -718,7 +768,7 @@ export function demoApi(): Api {
       const uid = actor();
       const c = conversationId ? load().conversations.find((x) => x.id === conversationId) : conversationOf(uid);
       if (!c) return;
-      const field = conversationId && isStaff() ? "staff_unread" : "user_unread";
+      const field = conversationId && can("support_chat") ? "staff_unread" : "user_unread";
       // Only write when something changes, so open chats do not loop.
       if (c[field] && (field === "staff_unread" || c.user_id === uid)) tx(() => void (conversationOf(c.user_id)![field] = 0));
     },
@@ -830,7 +880,7 @@ export function demoApi(): Api {
         };
       },
       async users(q) {
-        requireStaff();
+        need("view_users");
         const rows = newest(load().profiles)
           .map((p) => ({ ...p, details: load().private.find((x) => x.id === p.id) ?? null }))
           .filter((u) => matches(q, u.full_name, u.username, u.details?.phone))
@@ -838,80 +888,81 @@ export function demoApi(): Api {
         return paged(rows, q);
       },
       async user(userId) {
-        requireStaff();
+        need("view_users");
         const d = load();
         const p = d.profiles.find((x) => x.id === userId);
         if (!p) return null;
-        const admin = secretOf(signedIn()).is_admin;
         return structuredClone({
           ...p,
           details: secretOf(userId),
-          wallet: admin ? walletOf(userId) : null,
-          tasks: newest(d.tasks.filter((t) => t.poster_id === userId || t.helper_id === userId)).slice(0, 20).map(withNames),
-          identity: newest(d.identities.filter((v) => v.user_id === userId))[0] ?? null,
+          wallet: can("money") ? walletOf(userId) : null,
+          tasks: can("view_tasks") ? newest(d.tasks.filter((t) => t.poster_id === userId || t.helper_id === userId)).slice(0, 20).map(withNames) : [],
+          identity: can("review_identity") ? (newest(d.identities.filter((v) => v.user_id === userId))[0] ?? null) : null,
           acceptances: d.acceptances.filter((a) => a.user_id === userId).sort((a, b) => b.version - a.version),
-          transactions: admin ? newest(d.transactions.filter((t) => t.user_id === userId)).slice(0, 20) : [],
+          transactions: can("money") ? newest(d.transactions.filter((t) => t.user_id === userId)).slice(0, 20) : [],
         });
       },
       async staff() {
-        requireStaff();
-        return load().private.filter((p) => p.is_admin || p.is_staff).map((p) => ({ id: p.id, full_name: profileOf(p.id).full_name }));
+        need("support_chat");
+        return load().private.filter((p) => p.is_admin || (p.is_staff && p.permissions.includes("support_chat"))).map((p) => ({ id: p.id, full_name: profileOf(p.id).full_name }));
       },
-      async setRoles(userId, isAdmin, isStaffRole) {
+      async setRoles(userId, isAdmin, isStaffRole, permissions = defaultPermissions) {
         tx(() => {
           if (userId === requireAdmin() && !isAdmin) fail("not_allowed");
-          Object.assign(secretOf(userId), { is_admin: isAdmin, is_staff: isStaffRole });
-          audit("update profile_private", `profile_private:${userId}`, { is_admin: isAdmin, is_staff: isStaffRole });
+          if (!permissions.every((p) => (allPermissions as readonly string[]).includes(p))) fail("out_of_range");
+          change("profile_private", userId, secretOf(userId), { is_admin: isAdmin, is_staff: isStaffRole, permissions: isStaffRole ? permissions : [] });
         });
       },
       async suspend(userId, suspend, reason) {
         tx(() => {
-          if (userId === requireAdmin()) fail("not_allowed");
-          Object.assign(secretOf(userId), { suspended_at: suspend ? now() : null, suspended_reason: suspend ? reason || null : null });
-          audit("update profile_private", `profile_private:${userId}`, { suspended: suspend, reason });
+          if (userId === need("manage_users")) fail("not_allowed");
+          notStaffTarget(userId);
+          change("profile_private", userId, secretOf(userId), { suspended_at: suspend ? now() : null, suspended_reason: suspend ? reason || null : null });
         });
       },
       async blockWithdrawals(userId, blocked) {
         tx(() => {
-          requireAdmin();
-          secretOf(userId).withdraw_blocked = blocked;
-          audit("update profile_private", `profile_private:${userId}`, { withdraw_blocked: blocked });
+          need("manage_users");
+          notStaffTarget(userId);
+          change("profile_private", userId, secretOf(userId), { withdraw_blocked: blocked });
         });
       },
       async deleteUser(userId) {
         tx(() => {
           if (userId === requireAdmin()) fail("not_allowed");
+          const gone = profileOf(userId).full_name;
           deleteUser(userId);
-          audit("delete account", `profiles:${userId}`);
+          audit("delete account", `profiles:${userId}`, {}, gone);
         });
       },
       async tasks(q) {
-        requireStaff();
+        need("view_tasks");
         return paged(newest(load().tasks.filter((t) => (!q.status || t.status === q.status) && matches(q, t.title))).map(withNames), q);
       },
       async cancelTask(taskId, reason) {
         tx(() => {
-          requireAdmin();
+          need("cancel_tasks");
           const t = taskOf(taskId);
+          notMine(t.poster_id, t.helper_id);
           if (t.status === "completed" || t.status === "cancelled" || t.disputed) fail("not_allowed");
           if (t.status !== "open") refundEscrow(t, reason.trim() ? `Cancelled by HelperBhai: ${reason.trim()}` : "Cancelled by HelperBhai");
           closeBids(t.id);
-          t.status = "cancelled";
-          audit("update tasks", `tasks:${t.id}`, { status: "cancelled", reason });
+          change("tasks", t.id, t, { status: "cancelled" });
         });
       },
       async disputes(q) {
-        requireStaff();
+        need("view_disputes");
         const rows = newest(load().disputes.filter((x) => !q.status || (q.status === "open") === (x.status === "open")));
         return paged(rows.map((x) => ({ ...x, task: withNames(taskOf(x.task_id)) })), q);
       },
       async resolveDispute(disputeId, decision, note) {
         tx((d) => {
-          const me = requireAdmin();
+          const me = need("decide_disputes");
           if (decision === "open") fail("out_of_range");
           const x = d.disputes.find((v) => v.id === disputeId) ?? fail("not_found");
           if (x.status !== "open") fail("not_allowed");
           const t = taskOf(x.task_id);
+          notMine(t.poster_id, t.helper_id);
           if (decision === "refund_poster") {
             refundEscrow(t, "Dispute refund");
             d.bids.forEach((b) => {
@@ -923,14 +974,13 @@ export function demoApi(): Api {
             payHelper(t, "Dispute decision");
           }
           t.disputed = false;
-          Object.assign(x, { status: decision, admin_note: note || null, resolved_by: me, resolved_at: now() });
-          audit("update disputes", `disputes:${x.id}`, { status: decision });
+          change("disputes", x.id, x, { status: decision, admin_note: note || null, resolved_by: me, resolved_at: now() });
           notify(t.poster_id, "dispute_resolved", { title: t.title, decision }, t.id);
           notify(t.helper_id!, "dispute_resolved", { title: t.title, decision }, t.id);
         });
       },
       async identities(q) {
-        requireStaff();
+        need("review_identity");
         const rows = newest(load().identities.filter((v) => !q.status || v.status === q.status));
         return paged(rows.map((v) => {
           const p = profileOf(v.user_id);
@@ -939,19 +989,18 @@ export function demoApi(): Api {
       },
       async reviewIdentity(verificationId, approve, reason) {
         tx((d) => {
-          requireStaff();
+          need("review_identity");
           const me = actor();
           const v = d.identities.find((x) => x.id === verificationId) ?? fail("not_found");
           if (v.status !== "pending" || v.user_id === me) fail("not_allowed");
           if (approve && !v.id_back_path) fail("id_back_missing");
-          Object.assign(v, { status: approve ? "approved" : "rejected", reject_reason: approve ? null : reason || null, reviewed_by: me, reviewed_at: now() });
+          change("identity_verifications", v.id, v, { status: approve ? "approved" : "rejected", reject_reason: approve ? null : reason || null, reviewed_by: me, reviewed_at: now() });
           if (approve) Object.assign(profileOf(v.user_id), { verified: true, verified_at: now() });
-          audit("update identity_verifications", `identity_verifications:${v.id}`, { status: v.status });
           notify(v.user_id, "identity_reviewed", { decision: v.status, reason });
         });
       },
       async conversations(q) {
-        requireStaff();
+        need("support_chat");
         const rows = [...load().conversations].filter((c) => !q.status || c.status === q.status).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
         return paged(rows.map((c) => {
           const p = profileOf(c.user_id);
@@ -961,7 +1010,7 @@ export function demoApi(): Api {
       async reply(conversationId, body) {
         tx(() => {
           const me = actor();
-          requireStaff();
+          need("support_chat");
           const firstUnread = load().conversations.find((c) => c.id === conversationId)?.user_unread === 0;
           const c = addMessage(conversationId, true, body);
           c.user_unread += 1;
@@ -973,115 +1022,124 @@ export function demoApi(): Api {
       async updateConversation(conversationId, status, assignedTo) {
         tx((d) => {
           actor();
-          requireStaff();
-          if (assignedTo && !d.private.some((p) => p.id === assignedTo && (p.is_admin || p.is_staff))) fail("not_allowed");
+          need("support_chat");
+          if (assignedTo && !d.private.some((p) => p.id === assignedTo && (p.is_admin || (p.is_staff && p.permissions.includes("support_chat"))))) fail("not_allowed");
           const c = d.conversations.find((x) => x.id === conversationId) ?? fail("not_found");
           c.status = status;
           c.assigned_to = assignedTo ?? c.assigned_to;
         });
       },
       async withdrawals(q) {
-        requireAdmin();
+        need("withdrawals");
         return paged(newest(load().withdrawals.filter((w) => !q.status || w.status === q.status)).map((w) => ({ ...w, user: name(w.user_id) })), q);
       },
       async decideWithdrawal(withdrawalId, approve, note) {
         tx((d) => {
-          const me = requireAdmin();
+          const me = need("withdrawals");
           const w = d.withdrawals.find((x) => x.id === withdrawalId) ?? fail("not_found");
+          notMine(w.user_id);
           if (w.status !== "pending") fail("not_allowed");
           if (!approve) {
             walletOf(w.user_id).balance += w.amount;
             record(w.user_id, "refund", w.amount, undefined, "Withdrawal rejected");
           }
-          Object.assign(w, { status: approve ? "approved" : "rejected", admin_note: note || null, reviewed_by: me, reviewed_at: now() });
-          audit("update withdrawals", `withdrawals:${w.id}`, { status: w.status });
+          change("withdrawals", w.id, w, { status: approve ? "approved" : "rejected", admin_note: note || null, reviewed_by: me, reviewed_at: now() });
         });
       },
       async completeWithdrawal(withdrawalId, reference) {
         tx((d) => {
-          const me = requireAdmin();
+          const me = need("withdrawals");
           const w = d.withdrawals.find((x) => x.id === withdrawalId) ?? fail("not_found");
+          notMine(w.user_id);
           if (w.status !== "approved") fail("not_allowed");
-          Object.assign(w, { status: "completed", admin_note: [w.admin_note, reference.trim()].filter(Boolean).join(" · ") || null, reviewed_by: me, reviewed_at: now() });
-          audit("update withdrawals", `withdrawals:${w.id}`, { status: "completed" });
+          change("withdrawals", w.id, w, { status: "completed", admin_note: [w.admin_note, reference.trim()].filter(Boolean).join(" · ") || null, reviewed_by: me, reviewed_at: now() });
         });
       },
       async paymentMethods(q) {
-        requireAdmin();
+        need("payout_methods");
         const rows = newest(load().methods.filter((m) => !q.status || m.verified === (q.status === "verified")));
         return paged(rows.map((m) => ({ ...m, user: name(m.user_id) })), q);
       },
       async verifyMethod(methodId, verified) {
         tx((d) => {
-          requireAdmin();
+          need("payout_methods");
           const m = d.methods.find((x) => x.id === methodId) ?? fail("not_found");
-          m.verified = verified;
-          audit("update payment_methods", `payment_methods:${m.id}`, { verified });
+          notMine(m.user_id);
+          change("payment_methods", m.id, m, { verified });
         });
       },
       async transactions(q) {
-        requireAdmin();
+        need("money");
         return paged(newest(load().transactions.filter((t) => !q.status || t.kind === q.status)).map((t) => ({ ...t, user: name(t.user_id) })), q);
       },
       async earnings(q) {
-        requireAdmin();
+        need("money");
         return paged(newest(load().earnings).map((e) => ({ ...e, task: { title: taskOf(e.task_id).title } })), q);
       },
       async categories() {
-        requireAdmin();
+        need("categories");
         return read((d) => [...d.categories].sort((a, b) => a.sort_order - b.sort_order));
       },
       async saveCategory(category, fresh) {
         tx((d) => {
-          requireAdmin();
+          need("categories");
           if (!/^[a-z0-9_]{2,40}$/.test(category.id) || !/^#[0-9A-Fa-f]{6}$/.test(category.color)) fail("out_of_range");
           const old = d.categories.find((c) => c.id === category.id);
           if (fresh) {
             if (old) fail("duplicate");
             d.categories.push(category);
+            audit("insert categories", `categories:${category.id}`, category);
           } else {
-            Object.assign(old ?? fail("not_found"), category);
+            change("categories", category.id, old ?? fail("not_found"), category);
           }
-          audit(`${fresh ? "insert" : "update"} categories`, `categories:${category.id}`, { active: category.active });
         });
       },
       async publishPolicy(version) {
         tx((d) => {
-          requireAdmin();
+          need("settings");
           if (version <= Math.max(...d.policyVersions)) fail("out_of_range");
           d.policyVersions.push(version);
           audit("insert policy_versions", `policy_versions:${version}`);
         });
       },
       async categoryTaskCount(categoryId) {
-        requireAdmin();
+        need("categories");
         return load().tasks.filter((t) => t.category_id === categoryId).length;
       },
       async deleteCategory(categoryId, moveTo) {
         tx((d) => {
-          requireAdmin();
+          need("categories");
           if (categoryId === "other" || categoryId === moveTo) fail("not_allowed");
           if (!d.categories.some((c) => c.id === categoryId)) fail("not_found");
           const tasks = d.tasks.filter((t) => t.category_id === categoryId);
           if (tasks.length && !d.categories.some((c) => c.id === moveTo)) fail("category_in_use");
           tasks.forEach((t) => (t.category_id = moveTo!));
+          const gone = d.categories.find((c) => c.id === categoryId)!;
           d.categories = d.categories.filter((c) => c.id !== categoryId);
-          audit("delete categories", `categories:${categoryId}`);
+          audit("delete categories", `categories:${categoryId}`, gone);
         });
       },
       async saveSettings(settings) {
         tx((d) => {
-          requireAdmin();
+          need("settings");
           const next = { ...d.settings, ...settings, updated_at: now() };
           if (next.commission_percent < 0 || next.commission_percent > 50) fail("out_of_range");
           if (next.support_whatsapp && !/^\+?[0-9]{8,15}$/.test(next.support_whatsapp)) fail("out_of_range");
+          const risky = next.show_test_otp !== d.settings.show_test_otp || next.allow_dev_top_up !== d.settings.allow_dev_top_up;
+          if (risky && !secretOf(signedIn()).is_admin) fail("not_allowed");
+          const diff = changes(d.settings, next);
           d.settings = next;
-          audit("update app_settings", "app_settings:true", settings as Record<string, string | number | boolean | null>);
+          if (Object.keys(diff).length) audit("update app_settings", "app_settings:true", diff);
         });
       },
       async audit(q) {
-        requireAdmin();
-        return paged(newest(load().audit).map((a) => ({ ...a, actor: name(a.actor_id) })), q);
+        need("activity_log");
+        const tables = q.status ? activityTables(q.status) : null;
+        const { since, before } = activityDays(q);
+        const rows = load().audit.filter(
+          (a) => matches(q, a.actor_name, a.subject_name, a.label) && (!tables || tables.includes(a.target.split(":")[0])) && (!since || a.created_at >= since) && (!before || a.created_at < before),
+        );
+        return paged(newest(rows), q);
       },
     },
   };

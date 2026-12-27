@@ -2,10 +2,11 @@
 // the backend's seed.sql; the rest only makes the screens worth looking at.
 import { approxPoint } from "./places";
 import type { AuditEntry, Bid, ChatMessage, LiveLocation, Row, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, TaskLocation, Transaction, UserLocation, Withdrawal } from "@/lib/api/types";
+import { defaultPermissions } from "@/lib/permissions";
 import { demoCategories } from "./categories";
 
 export type DemoDb = {
-  version: 5;
+  version: 6;
   chats: Row<"task_chats">[];
   chatMessages: ChatMessage[];
   live: LiveLocation[];
@@ -50,7 +51,7 @@ const STAFF = "44444444-4444-4444-4444-444444444444";
 export function seed(): DemoDb {
   const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   const db: DemoDb = {
-    version: 5,
+    version: 6,
     chats: [],
     chatMessages: [],
     live: [],
@@ -74,14 +75,14 @@ export function seed(): DemoDb {
   const user = (id: string, phone: string, password: string, full_name: string, username: string, role: Profile["role"], extra: Partial<Profile> = {}, secret: Partial<ProfilePrivate> = {}) => {
     db.acceptances.push({ id: `accept-${id}`, user_id: id, version: 1, accepted_at: ago(1999), language: "bn", user_agent: null, context: "signup" });
     db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, helper_rating: null, helper_reviews_count: 0, seeker_rating: null, seeker_reviews_count: 0, service_area: null, completed_jobs: 0, verified: true, verified_at: ago(400), deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
-    db.private.push({ id, phone: `88${phone}`, email: null, address: "Mirpur 10, Dhaka", service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
+    db.private.push({ id, phone: `88${phone}`, email: null, address: "Mirpur 10, Dhaka", service_area: null, is_admin: false, is_staff: false, permissions: [], suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
     db.wallets.push({ user_id: id, balance: 0, locked: 0 });
     db.passwords[id] = password;
   };
   user(POSTER, "01700000000", "demo1234", "Demo User", "demo", "both");
   user(HELPER, "01800000000", "helper1234", "Rahim Uddin", "rahim", "both", { active_mode: "helper", rating: 5, reviews_count: 1, helper_rating: 5, helper_reviews_count: 1, completed_jobs: 1, verified: true, verified_at: ago(400) });
   user(ADMIN, "01900000000", "admin1234", "HelperBhai Admin", "admin", "both", {}, { is_admin: true });
-  user(STAFF, "01600000000", "staff1234", "Support Agent", "staff", "both", {}, { is_staff: true });
+  user(STAFF, "01600000000", "staff1234", "Support Agent", "staff", "both", {}, { is_staff: true, permissions: [...defaultPermissions] });
 
   const task = (n: number, poster_id: string, title: string, description: string, category_id: string, budget: number, district: string, area: string | null, hours: number, extra: Partial<DemoDb["tasks"][number]> = {}) => {
     const id = `aaaaaaaa-0000-0000-0000-${String(n).padStart(12, "0")}`;

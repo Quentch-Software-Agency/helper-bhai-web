@@ -10,7 +10,7 @@ import { policyVersion } from "@/lib/policy";
 import { categoryIdFromName, CategorySvgError, readCategorySvg } from "@/lib/category-icons";
 import type { Category, Settings } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
-import { AdminAction } from "./kit";
+import { AdminAction, useIsAdmin } from "./kit";
 
 export function Categories() {
   const { t } = useT();
@@ -160,6 +160,7 @@ export function SettingsPage() {
 function SettingsForm({ initial }: { initial: Settings }) {
   const { t } = useT();
   const [s, setS] = useState(initial);
+  const admin = useIsAdmin();
   const numbers: [keyof Settings, Key][] = [["commission_percent", "settingCommission"], ["top_up_min", "settingTopUpMin"], ["top_up_max", "settingTopUpMax"], ["withdraw_min", "settingWithdrawMin"]];
   const valid = s.commission_percent >= 0 && s.commission_percent <= 50 && s.top_up_min > 0 && s.top_up_max >= s.top_up_min && s.withdraw_min >= 100 && (!s.support_whatsapp || /^\+?\d{8,15}$/.test(s.support_whatsapp));
   const switches: [keyof Settings, Key, Key?][] = [["cash_enabled", "settingCash"], ["allow_dev_top_up", "settingDevTopUp", "settingDevTopUpWarn"], ["show_test_otp", "settingTestOtp", "settingTestOtpWarn"], ["enforce_policy_acceptance", "settingEnforcePolicy", "settingEnforcePolicyWarn"]];
@@ -174,7 +175,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       </div>
       {switches.map(([key, label, warn]) => (
         <div key={key} className="border-t border-line pt-4">
-          <Toggle checked={s[key] as boolean} onChange={(v) => setS({ ...s, [key]: v })} label={t(label)} />
+          <Toggle checked={s[key] as boolean} onChange={(v) => setS({ ...s, [key]: v })} label={t(label)} disabled={!admin && (key === "allow_dev_top_up" || key === "show_test_otp")} />
           {warn && s[key] && warning(t(warn))}
         </div>
       ))}

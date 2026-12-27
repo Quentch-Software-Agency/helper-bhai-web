@@ -55,26 +55,38 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          actor_name: string | null;
           created_at: string;
           details: NonNullable<Json>;
           id: number;
+          label: string | null;
+          subject_id: string | null;
+          subject_name: string | null;
           target: string;
         };
         ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
+          actor_name?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           id?: never;
+          label?: string | null;
+          subject_id?: string | null;
+          subject_name?: string | null;
           target: string;
         };
         Update: {
           action?: string;
           actor_id?: string | null;
+          actor_name?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           id?: never;
+          label?: string | null;
+          subject_id?: string | null;
+          subject_name?: string | null;
           target?: string;
         };
         Relationships: [
@@ -689,6 +701,7 @@ export type Database = {
           id: string;
           is_admin: boolean;
           is_staff: boolean;
+          permissions: string[];
           phone: string | null;
           service_area: string | null;
           signed_up_at: string | null;
@@ -705,6 +718,7 @@ export type Database = {
           id: string;
           is_admin?: boolean;
           is_staff?: boolean;
+          permissions?: string[];
           phone?: string | null;
           service_area?: string | null;
           signed_up_at?: string | null;
@@ -720,6 +734,7 @@ export type Database = {
           id?: string;
           is_admin?: boolean;
           is_staff?: boolean;
+          permissions?: string[];
           phone?: string | null;
           service_area?: string | null;
           signed_up_at?: string | null;
@@ -1347,6 +1362,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      _all_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
       _can_bid: { Args: { p_user_id: string }; Returns: boolean };
       _can_post_tasks: { Args: { p_user_id: string }; Returns: boolean };
       _can_view_evidence: { Args: { p_path: string }; Returns: boolean };
@@ -1380,6 +1396,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      _require: { Args: { p_permission: string }; Returns: string };
       _require_admin: { Args: Record<PropertyKey, never>; Returns: string };
       _require_policy: { Args: { p_user_id: string }; Returns: undefined };
       _require_profile_location: {
@@ -1627,7 +1644,12 @@ export type Database = {
       };
       admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
       admin_set_roles: {
-        Args: { p_is_admin: boolean; p_is_staff: boolean; p_user_id: string };
+        Args: {
+          p_is_admin: boolean;
+          p_is_staff: boolean;
+          p_permissions?: string[];
+          p_user_id: string;
+        };
         Returns: undefined;
       };
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1648,6 +1670,7 @@ export type Database = {
           district: string;
         }[];
       };
+      can: { Args: { p_permission: string }; Returns: boolean };
       cancel_task: {
         Args: { p_task_id: string };
         Returns: {
@@ -1683,6 +1706,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      category_task_count: { Args: { p_id: string }; Returns: number };
       check_sign_up: {
         Args: { p_phone: string; p_username?: string };
         Returns: Json;
@@ -2265,6 +2289,13 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      support_staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          full_name: string;
+          id: string;
+        }[];
       };
       test_otp: { Args: { p_phone: string }; Returns: string };
       unregister_device: { Args: { p_token: string }; Returns: undefined };

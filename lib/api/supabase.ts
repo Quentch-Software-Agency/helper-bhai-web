@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { feedPageSize, toStoredPhone } from "@/lib/rules";
+import { activityDays, activityTables } from "@/lib/activity";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
 import { isChatVideo, toJpeg } from "./images";
 import { adminPageSize, type Api, type Bid, type BidLocation, type ChatSummary, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
@@ -443,11 +444,9 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         if (!profile.data) return null;
         return { ...(profile.data as never as object), wallet: wallet.data, tasks: ok(tasks) as Task[], identity: identity.data?.[0] ?? null, transactions: transactions.data ?? [], acceptances: acceptances.data ?? [] } as never;
       },
-      async staff() {
-        const rows = ok(await db.from("profile_private").select("id, profile:profiles(full_name)").or("is_staff.eq.true,is_admin.eq.true"));
-        return rows.map((r) => ({ id: r.id, full_name: (r.profile as unknown as { full_name: string } | null)?.full_name ?? "" }));
-      },
-      setRoles: async (id, isAdmin, isStaff) => check(await db.rpc("admin_set_roles", { p_user_id: id, p_is_admin: isAdmin, p_is_staff: isStaff })),
+      staff: async () => ok(await db.rpc("support_staff")),
+      setRoles: async (id, isAdmin, isStaff, permissions) =>
+        check(await db.rpc("admin_set_roles", { p_user_id: id, p_is_admin: isAdmin, p_is_staff: isStaff, p_permissions: permissions })),
       suspend: async (id, suspend, reason) => check(await db.rpc("admin_suspend_user", { p_user_id: id, p_suspend: suspend, p_reason: reason || undefined })),
       blockWithdrawals: async (id, blocked) => check(await db.rpc("admin_block_withdrawals", { p_user_id: id, p_blocked: blocked })),
       deleteUser: async (id) => check(await db.rpc("admin_delete_user", { p_user_id: id })),
@@ -510,18 +509,22 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         if (!rows.length) fail("not_found");
       },
       publishPolicy: async (version) => check(await db.rpc("publish_policy_version", { p_version: version })),
-      async categoryTaskCount(id) {
-        const { count, error } = await db.from("tasks").select("id", { count: "exact", head: true }).eq("category_id", id);
-        check({ error });
-        return count ?? 0;
-      },
+      categoryTaskCount: async (id) => ok(await db.rpc("category_task_count", { p_id: id })),
       deleteCategory: async (id, moveTo) => check(await db.rpc("admin_delete_category", { p_id: id, p_move_to: moveTo ?? undefined })),
       async saveSettings(settings) {
         const rows = ok(await db.from("app_settings").update(settings).eq("id", true).select("id"));
         if (!rows.length) fail("not_allowed");
       },
-      audit: async (q) =>
-        listing(await db.from("audit_log").select("*, actor:profiles!audit_log_actor_id_fkey(full_name)", { count: "exact" }).order("created_at", { ascending: false }).range(...range(q))),
+      async audit(q) {
+        let query = db.from("audit_log").select("*", { count: "exact" });
+        const words = clean(q.search);
+        if (words) query = query.or(`actor_name.ilike."*${words}*",subject_name.ilike."*${words}*",label.ilike."*${words}*"`);
+        if (q.status) query = query.or(activityTables(q.status).map((table) => `target.like."${table}:*"`).join(","));
+        const { since, before } = activityDays(q);
+        if (since) query = query.gte("created_at", since);
+        if (before) query = query.lt("created_at", before);
+        return listing(await query.order("created_at", { ascending: false }).range(...range(q)));
+      },
     },
   };
 }

@@ -34,7 +34,8 @@ export type Page<T> = { rows: T[]; next: string | null };
 /** `within`: only tasks at most this many km from the viewer's saved position. */
 export type FeedQuery = { category?: string; district?: string; search?: string; within?: number; cursor?: string | null };
 export type BidLocation = { bid_id: string; district: string | null; area: string | null; distance_km: number | null };
-export type ListQuery = { page?: number; search?: string; status?: string };
+/** `from` and `to` are days (YYYY-MM-DD), both included. */
+export type ListQuery = { page?: number; search?: string; status?: string; from?: string; to?: string };
 export type Listing<T> = { rows: T[]; total: number };
 export const adminPageSize = 20;
 
@@ -71,7 +72,7 @@ export type WithdrawalFull = Withdrawal & { user: Name };
 export type MethodFull = PaymentMethod & { user: Name };
 export type TransactionFull = Transaction & { user: Name };
 export type EarningFull = Earning & { task: { title: string } | null };
-export type AuditFull = AuditEntry & { actor: Name };
+export type AuditFull = AuditEntry;
 
 export type AdminStats = {
   users: { total: number; new_7d: number; suspended: number };
@@ -206,7 +207,7 @@ export interface Api {
     users(q: ListQuery): Promise<Listing<AdminUser>>;
     user(id: string): Promise<AdminUserDetail | null>;
     staff(): Promise<{ id: string; full_name: string }[]>;
-    setRoles(id: string, isAdmin: boolean, isStaff: boolean): Promise<void>;
+    setRoles(id: string, isAdmin: boolean, isStaff: boolean, permissions: string[]): Promise<void>;
     suspend(id: string, suspend: boolean, reason: string): Promise<void>;
     blockWithdrawals(id: string, blocked: boolean): Promise<void>;
     deleteUser(id: string): Promise<void>;

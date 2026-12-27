@@ -48,7 +48,7 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 | `/profile` (`/edit`, `/password`, `/phone`), `/people/[id]` | Account and public profiles |
 | `/login`, `/signup`, `/forgot-password` | Phone or username sign in |
 | `/about`, `/contact`, `/terms`, `/privacy`, `/refund`, `/delivery` | Published policies |
-| `/admin` | Overview, users, tasks, disputes, identity, support (staff); withdrawals, payout methods, transactions, earnings, categories, settings, audit log (admin) |
+| `/admin` | Overview, users, tasks, disputes, identity, support, withdrawals, payout methods, transactions, earnings, categories, settings, activity log. Staff see the sections they have permission for |
 
 ## Where things live
 
