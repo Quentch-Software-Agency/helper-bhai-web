@@ -1,10 +1,12 @@
 // Sample data for demo mode. The first three accounts and four tasks match
 // the backend's seed.sql; the rest only makes the screens worth looking at.
-import type { AuditEntry, Bid, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, Profile, ProfilePrivate, Review, Settings, Task, Transaction, Withdrawal } from "@/lib/api/types";
+import type { AuditEntry, Bid, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, Transaction, Withdrawal } from "@/lib/api/types";
 import { demoCategories } from "./categories";
 
 export type DemoDb = {
-  version: 1;
+  version: 2;
+  policyVersions: number[];
+  acceptances: PolicyAcceptance[];
   passwords: Record<string, string>;
   profiles: Profile[];
   private: ProfilePrivate[];
@@ -42,14 +44,16 @@ const STAFF = "44444444-4444-4444-4444-444444444444";
 export function seed(): DemoDb {
   const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   const db: DemoDb = {
-    version: 1,
+    version: 2,
+    policyVersions: [1],
+    acceptances: [],
     passwords: {},
     profiles: [], private: [], wallets: [],
     categories: structuredClone(demoCategories),
     settings: {
       id: true, commission_percent: 10, top_up_min: 10, top_up_max: 5000, withdraw_min: 100,
       allow_dev_top_up: true, cash_enabled: false, show_test_otp: true,
-      support_whatsapp: "+8801350556824", updated_at: ago(0),
+      support_whatsapp: "+8801350556824", enforce_policy_acceptance: false, updated_at: ago(0),
     },
     tasks: [], bids: [], reviews: [], transactions: [], withdrawals: [], methods: [],
     notifications: [], disputes: [], identities: [], conversations: [], messages: [],
@@ -57,6 +61,7 @@ export function seed(): DemoDb {
   };
 
   const user = (id: string, phone: string, password: string, full_name: string, username: string, role: Profile["role"], extra: Partial<Profile> = {}, secret: Partial<ProfilePrivate> = {}) => {
+    db.acceptances.push({ id: `accept-${id}`, user_id: id, version: 1, accepted_at: ago(1999), language: "bn", user_agent: null, context: "signup" });
     db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: true, verified_at: ago(400), deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
     db.private.push({ id, phone: `88${phone}`, email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
     db.wallets.push({ user_id: id, balance: 0, locked: 0 });

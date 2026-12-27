@@ -8,6 +8,7 @@ export type Database = {
           allow_dev_top_up: boolean;
           cash_enabled: boolean;
           commission_percent: number;
+          enforce_policy_acceptance: boolean;
           id: boolean;
           show_test_otp: boolean;
           support_whatsapp: string | null;
@@ -21,6 +22,7 @@ export type Database = {
           allow_dev_top_up?: boolean;
           cash_enabled?: boolean;
           commission_percent?: number;
+          enforce_policy_acceptance?: boolean;
           id?: boolean;
           show_test_otp?: boolean;
           support_whatsapp?: string | null;
@@ -33,6 +35,7 @@ export type Database = {
           allow_dev_top_up?: boolean;
           cash_enabled?: boolean;
           commission_percent?: number;
+          enforce_policy_acceptance?: boolean;
           id?: boolean;
           show_test_otp?: boolean;
           support_whatsapp?: string | null;
@@ -447,6 +450,79 @@ export type Database = {
             columns: ["task_id"];
             isOneToOne: true;
             referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      policy_acceptances: {
+        Row: {
+          accepted_at: string;
+          context: string;
+          id: string;
+          language: string;
+          user_agent: string | null;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          context: string;
+          id?: string;
+          language: string;
+          user_agent?: string | null;
+          user_id: string;
+          version: number;
+        };
+        Update: {
+          accepted_at?: string;
+          context?: string;
+          id?: string;
+          language?: string;
+          user_agent?: string | null;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "policy_acceptances_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "policy_acceptances_version_fkey";
+            columns: ["version"];
+            isOneToOne: false;
+            referencedRelation: "policy_versions";
+            referencedColumns: ["version"];
+          },
+        ];
+      };
+      policy_versions: {
+        Row: {
+          published_at: string;
+          published_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          published_at?: string;
+          published_by?: string | null;
+          version: number;
+        };
+        Update: {
+          published_at?: string;
+          published_by?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "policy_versions_published_by_fkey";
+            columns: ["published_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -993,10 +1069,12 @@ export type Database = {
         Returns: undefined;
       };
       _require_admin: { Args: Record<PropertyKey, never>; Returns: string };
+      _require_policy: { Args: { p_user_id: string }; Returns: undefined };
       _require_profile_location: {
         Args: { p_user_id: string };
         Returns: undefined;
       };
+      _require_verified: { Args: { p_user_id: string }; Returns: undefined };
       accept_bid: {
         Args: { p_bid_id: string };
         Returns: {
@@ -1026,6 +1104,24 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "tasks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      accept_policies: {
+        Args: { p_context?: string; p_language: string; p_version: number };
+        Returns: {
+          accepted_at: string;
+          context: string;
+          id: string;
+          language: string;
+          user_agent: string | null;
+          user_id: string;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "policy_acceptances";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -1415,6 +1511,20 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "bids";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      publish_policy_version: {
+        Args: { p_version: number };
+        Returns: {
+          published_at: string;
+          published_by: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "policy_versions";
           isOneToOne: true;
           isSetofReturn: false;
         };

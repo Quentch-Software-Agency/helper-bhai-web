@@ -16,7 +16,7 @@ export function demoApi(): Api {
     if (db) return db;
     try {
       const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? "null") as DemoDb | null;
-      db = saved?.version === 1 ? saved : seed();
+      db = saved?.version === 2 ? saved : seed();
     } catch {
       db = seed();
     }
@@ -34,6 +34,10 @@ export function demoApi(): Api {
   const id = () => crypto.randomUUID();
 
   /** Runs one change as a transaction: nothing is kept if it throws. */
+  function requirePolicy(uid: string) {
+    const d = load();
+    if (d.settings.enforce_policy_acceptance && !d.acceptances.some((a) => a.user_id === uid && a.version === Math.max(...d.policyVersions))) fail("policy_required");
+  }
   function tx<T>(change: (db: DemoDb) => T): T {
     const before = JSON.stringify(load());
     try {
@@ -347,6 +351,7 @@ export function demoApi(): Api {
         if (profileOf(uid).role === "helper") fail("not_allowed");
         if (!secretOf(uid).address?.trim()) fail("location_required");
         if (!profileOf(uid).verified) fail("verification_required");
+        requirePolicy(uid);
         checkTask(draft);
         const { keep, files, ...row } = draft;
         const taskId = id();
@@ -376,6 +381,7 @@ export function demoApi(): Api {
         const me = actor();
         if (profileOf(me).role === "seeker") fail("not_allowed");
         if (!profileOf(me).verified) fail("verification_required");
+        requirePolicy(me);
         if (!secretOf(me).address?.trim()) fail("location_required");
         const t = taskOf(taskId);
         if (t.status !== "open" || t.poster_id === me) fail("not_allowed");
@@ -633,6 +639,18 @@ export function demoApi(): Api {
       // Only write when something changes, so open chats do not loop.
       if (c[field] && (field === "staff_unread" || c.user_id === uid)) tx(() => void (conversationOf(c.user_id)![field] = 0));
     },
+    policyState: async () => read((d) => ({
+      latest: Math.max(...d.policyVersions),
+      accepted: d.acceptances.filter((a) => a.user_id === signedIn()).reduce<number | null>((max, a) => Math.max(max ?? 0, a.version), null),
+    })),
+    async acceptPolicies(version, language, context) {
+      tx((d) => {
+        const me = signedIn();
+        if (version !== Math.max(...d.policyVersions)) fail("out_of_range");
+        if (d.acceptances.some((a) => a.user_id === me && a.version === version)) return;
+        d.acceptances.push({ id: id(), user_id: me, version, accepted_at: now(), language, user_agent: navigator.userAgent.slice(0, 300), context });
+      });
+    },
     identity: async () => read((d) => newest(d.identities.filter((v) => v.user_id === signedIn()))[0] ?? null),
     async submitIdentity(selfie, front, back) {
       const [selfie_path, id_front_path, id_back_path] = await Promise.all([dataUrl(selfie, 600), dataUrl(front, 700), dataUrl(back, 700)]);
@@ -690,6 +708,7 @@ export function demoApi(): Api {
           wallet: admin ? walletOf(userId) : null,
           tasks: newest(d.tasks.filter((t) => t.poster_id === userId || t.helper_id === userId)).slice(0, 20).map(withNames),
           identity: newest(d.identities.filter((v) => v.user_id === userId))[0] ?? null,
+          acceptances: d.acceptances.filter((a) => a.user_id === userId).sort((a, b) => b.version - a.version),
           transactions: admin ? newest(d.transactions.filter((t) => t.user_id === userId)).slice(0, 20) : [],
         });
       },
@@ -883,6 +902,14 @@ export function demoApi(): Api {
             Object.assign(old ?? fail("not_found"), category);
           }
           audit(`${fresh ? "insert" : "update"} categories`, `categories:${category.id}`, { active: category.active });
+        });
+      },
+      async publishPolicy(version) {
+        tx((d) => {
+          requireAdmin();
+          if (version <= Math.max(...d.policyVersions)) fail("out_of_range");
+          d.policyVersions.push(version);
+          audit("insert policy_versions", `policy_versions:${version}`);
         });
       },
       async categoryTaskCount(categoryId) {

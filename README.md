@@ -83,6 +83,8 @@ There is no test runner.
 - shurjoPay: the backend has no gateway yet, so top up uses `dev_top_up` and shows as unavailable when that is turned off.
 - Browser push notifications and video calls.
 
+**Changing the Terms or Privacy Policy:** edit `lib/legal.json`, raise `policyVersion` in `lib/policy.ts`, deploy, then in `/admin/settings` press "Ask everyone to accept version N".
+
 ## Artwork credits
 
 Icons are from Phosphor (see [`third_party/ICONS.md`](third_party/ICONS.md)). The logo and Lottie animations are the app's; see [`third_party/ANIMATIONS.md`](third_party/ANIMATIONS.md).

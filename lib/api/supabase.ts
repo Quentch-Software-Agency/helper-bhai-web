@@ -335,6 +335,15 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     messages: async (id) => ok(await db.from("support_messages").select().eq("conversation_id", id).order("id")),
     sendSupport: async (body) => check(await db.rpc("send_support_message", { p_body: body })),
     markSupportRead: async (id) => check(await db.rpc("mark_support_read", { p_conversation_id: id })),
+    async policyState() {
+      const [latest, mine] = await Promise.all([
+        db.from("policy_versions").select("version").order("version", { ascending: false }).limit(1),
+        db.from("policy_acceptances").select("version").eq("user_id", await uid()).order("version", { ascending: false }).limit(1),
+      ]);
+      return { latest: (ok(latest) as { version: number }[])[0]?.version ?? 0, accepted: (ok(mine) as { version: number }[])[0]?.version ?? null };
+    },
+    acceptPolicies: async (version, language, context) =>
+      check(await db.rpc("accept_policies", { p_version: version, p_language: language, p_context: context })),
     async identity() {
       const response = await db.from("identity_verifications").select().eq("user_id", await uid()).order("created_at", { ascending: false }).limit(1);
       return ok(response)[0] ?? null;
@@ -363,16 +372,17 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         return listing(await query.order("created_at", { ascending: false }).range(...range(q)));
       },
       async user(id) {
-        const [profile, wallet, tasks, identity, transactions] = await Promise.all([
+        const [profile, wallet, tasks, identity, transactions, acceptances] = await Promise.all([
           db.from("profiles").select("*, details:profile_private(*)").eq("id", id).maybeSingle(),
           db.from("wallets").select("balance, locked").eq("user_id", id).maybeSingle(),
           db.from("tasks").select(TASK).or(`poster_id.eq.${id},helper_id.eq.${id}`).order("created_at", { ascending: false }).limit(20),
           db.from("identity_verifications").select().eq("user_id", id).order("created_at", { ascending: false }).limit(1),
           db.from("wallet_transactions").select().eq("user_id", id).order("created_at", { ascending: false }).limit(20),
+          db.from("policy_acceptances").select().eq("user_id", id).order("version", { ascending: false }),
         ]);
         check(profile);
         if (!profile.data) return null;
-        return { ...(profile.data as never as object), wallet: wallet.data, tasks: ok(tasks) as Task[], identity: identity.data?.[0] ?? null, transactions: transactions.data ?? [] } as never;
+        return { ...(profile.data as never as object), wallet: wallet.data, tasks: ok(tasks) as Task[], identity: identity.data?.[0] ?? null, transactions: transactions.data ?? [], acceptances: acceptances.data ?? [] } as never;
       },
       async staff() {
         const rows = ok(await db.from("profile_private").select("id, profile:profiles(full_name)").or("is_staff.eq.true,is_admin.eq.true"));
@@ -440,6 +450,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         const rows = ok(await db.from("categories").update(category).eq("id", category.id).select("id"));
         if (!rows.length) fail("not_found");
       },
+      publishPolicy: async (version) => check(await db.rpc("publish_policy_version", { p_version: version })),
       async categoryTaskCount(id) {
         const { count, error } = await db.from("tasks").select("id", { count: "exact", head: true }).eq("category_id", id);
         check({ error });

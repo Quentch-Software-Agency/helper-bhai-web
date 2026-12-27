@@ -44,8 +44,10 @@ export type TaskDraft = {
 };
 
 export type AdminUser = Profile & { details: ProfilePrivate | null };
+export type PolicyAcceptance = Row<"policy_acceptances">;
+export type PolicyState = { latest: number; accepted: number | null };
 export type AdminUserDetail = AdminUser & {
-  wallet: Wallet | null; tasks: Task[]; identity: Identity | null; transactions: Transaction[];
+  acceptances: PolicyAcceptance[]; wallet: Wallet | null; tasks: Task[]; identity: Identity | null; transactions: Transaction[];
 };
 export type DisputeFull = Dispute & { task: Task };
 export type IdentityFull = Identity & { user: Pick<Profile, "full_name" | "photo_path" | "username"> | null };
@@ -157,6 +159,9 @@ export interface Api {
   sendSupport(body: string): Promise<void>;
   markSupportRead(conversationId?: string): Promise<void>;
   identity(): Promise<Identity | null>;
+  /** The latest published policy version, and the latest one this person accepted. */
+  policyState(): Promise<PolicyState>;
+  acceptPolicies(version: number, language: "bn" | "en", context: "signup" | "update"): Promise<void>;
   submitIdentity(selfie: File, front: File, back: File): Promise<void>;
 
   // admin
@@ -183,6 +188,7 @@ export interface Api {
     completeWithdrawal(id: string, reference: string): Promise<void>;
     paymentMethods(q: ListQuery): Promise<Listing<MethodFull>>;
     verifyMethod(id: string, verified: boolean): Promise<void>;
+    publishPolicy(version: number): Promise<void>;
     transactions(q: ListQuery): Promise<Listing<TransactionFull>>;
     earnings(q: ListQuery): Promise<Listing<EarningFull>>;
     categories(): Promise<Category[]>;

@@ -123,6 +123,20 @@ function UserCard({ user }: { user: AdminUserDetail }) {
           </section>
         )}
 
+        <section className="card p-5">
+          <h2 className="font-semibold">{t("policyAcceptances")}</h2>
+          {user.acceptances.length ? (
+            <ul className="mt-2 divide-y divide-line">
+              {user.acceptances.map((a) => (
+                <li key={a.id} className="py-2">
+                  <p className="font-medium">{t("policyRecord", { version: a.version })} · {dateTime(a.accepted_at, lang)}</p>
+                  <p className="text-[12px] break-words text-muted">{t(a.context === "signup" ? "policyAtSignUp" : "policyAtUpdate")} · {a.language === "bn" ? "বাংলা" : "English"}{a.user_agent && ` · ${a.user_agent}`}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-1 text-muted">{t("policyNone")}</p>}
+        </section>
+
         {user.identity && (
           <section className="card p-5">
             <div className="flex items-center justify-between">

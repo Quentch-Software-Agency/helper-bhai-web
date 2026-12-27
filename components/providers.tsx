@@ -4,6 +4,7 @@ import { MutationCache, QueryClient, QueryClientProvider, useQuery, useQueryClie
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
+import { PolicyGate } from "@/components/policy";
 import { api } from "@/lib/api";
 import { errorCode } from "@/lib/api/errors";
 import { translate, type Key, type Lang, type T } from "@/lib/i18n";
@@ -137,7 +138,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <ToastContext value={toast}>
         <LiveUpdates />
-        {children}
+        <PolicyGate>{children}</PolicyGate>
         <div className="pointer-events-none fixed inset-x-0 bottom-24 z-60 flex flex-col items-center gap-2 px-4 md:bottom-6" role="status">
           {toasts.map((x) => (
             <div key={x.id} className="pop flex max-w-md items-center gap-2.5 rounded-xl bg-navy px-4 py-3 text-sm font-medium text-white shadow-pop">
