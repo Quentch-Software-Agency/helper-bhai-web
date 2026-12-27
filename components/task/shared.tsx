@@ -61,6 +61,7 @@ export function TaskCard({ task, note }: { task: Task; note?: React.ReactNode })
       <h3 className="mt-3 line-clamp-2 text-base font-semibold break-words">{task.title}</h3>
       <div className="mt-2 mb-3 flex items-center gap-3 text-[12.5px] text-muted">
         <span className="flex min-w-0 items-center gap-1"><Icon name="pin" className="text-hint" /><span className="truncate">{place(task)}</span></span>
+        {task.distance_km != null && <span className="shrink-0 font-semibold text-brand-ink">{t("kmAway", { km: task.distance_km })}</span>}
         <span className="flex shrink-0 items-center gap-1"><Icon name="clock" className="text-hint" />{timeAgo(task.created_at, t)}</span>
       </div>
       <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">

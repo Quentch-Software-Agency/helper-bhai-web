@@ -12,8 +12,9 @@ import { api } from "@/lib/api";
 import type { AdminUser, AdminUserDetail, Enum, IdentityFull } from "@/lib/api/types";
 import { date, dateTime, taka } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
+import { defaultPermissions, permissionGroups } from "@/lib/permissions";
 import { toLocalPhone } from "@/lib/rules";
-import { AdminAction, AdminList, useIsAdmin } from "./kit";
+import { AdminAction, AdminList, useCan, useIsAdmin } from "./kit";
 
 const roleKey: Record<Enum<"user_role">, Key> = { seeker: "roleSeekerShort", helper: "roleHelperShort", both: "roleBothTitle" };
 const verification: Record<Enum<"verification_status">, [Key, "warning" | "success" | "error"]> = {
@@ -44,6 +45,7 @@ export function Users() {
       title={t("navUsers")}
       load={(q) => api.admin.users(q)}
       search={t("usersSearch")}
+      filters={[["", t("all")], ["seeker", t("roleSeekerShort")], ["helper", t("roleHelperShort")], ["both", t("roleBothTitle")], ["staff", t("badgeStaff")], ["admin", t("badgeAdmin")]]}
       onRow={(u) => router.push(`/admin/users/${u.id}`)}
       columns={[
         { label: t("colName"), wide: true, render: (u) => <span className="inline-flex items-center gap-2"><Avatar name={u.full_name} src={api.photoUrl("avatars", u.photo_path)} className="h-8 w-8" />{u.full_name}</span> },
@@ -71,9 +73,12 @@ export function UserDetail() {
 function UserCard({ user }: { user: AdminUserDetail }) {
   const { t, lang } = useT();
   const admin = useIsAdmin();
+  const can = useCan();
   const self = useMe().data?.id === user.id;
   const [roles, setRoles] = useState(false);
   const d = user.details;
+  // Only an admin acts on an admin or on other staff.
+  const manage = can("manage_users") && (admin || !(d?.is_admin || d?.is_staff));
   const rows: [Key, string | null | undefined][] = [
     ["phoneLabel", toLocalPhone(d?.phone)], ["emailOptional", d?.email], ["addressOptional", d?.address],
     ["usernameLabel", user.username], ["colJoined", date(user.created_at, lang)], ["userReason", d?.suspended_reason],
@@ -93,7 +98,7 @@ function UserCard({ user }: { user: AdminUserDetail }) {
           </dl>
         </section>
 
-        {admin && !user.deleted && (
+        {!user.deleted && (manage || user.wallet) && (
           <section className="card space-y-4 p-5">
             {user.wallet && (
               <dl className="grid grid-cols-2 gap-3">
@@ -101,8 +106,8 @@ function UserCard({ user }: { user: AdminUserDetail }) {
                 <div className="rounded-xl bg-surface-alt p-3"><dt className="text-[12px] text-muted">{t("statEscrow")}</dt><dd className="text-xl font-extrabold">{taka(user.wallet.locked)}</dd></div>
               </dl>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button small variant="secondary" onClick={() => setRoles(true)}>{t("userRoles")}</Button>
+            {manage && <div className="flex flex-wrap gap-2">
+              {admin && <Button small variant="secondary" onClick={() => setRoles(true)}>{t("userRoles")}</Button>}
               <AdminAction
                 label={t(d?.withdraw_blocked ? "userUnblock" : "userBlock")}
                 run={() => api.admin.blockWithdrawals(user.id, !d?.withdraw_blocked)}
@@ -115,12 +120,26 @@ function UserCard({ user }: { user: AdminUserDetail }) {
                     note={d?.suspended_at ? undefined : t("userReason")}
                     run={(note) => api.admin.suspend(user.id, !d?.suspended_at, note)}
                   />
-                  <AdminAction label={t("userDelete")} danger body={t("deleteAccountBody")} run={() => api.admin.deleteUser(user.id)} />
+                  {admin && <AdminAction label={t("userDelete")} danger body={t("deleteAccountBody")} run={() => api.admin.deleteUser(user.id)} />}
                 </>
               )}
-            </div>
+            </div>}
           </section>
         )}
+
+        <section className="card p-5">
+          <h2 className="font-semibold">{t("policyAcceptances")}</h2>
+          {user.acceptances.length ? (
+            <ul className="mt-2 divide-y divide-line">
+              {user.acceptances.map((a) => (
+                <li key={a.id} className="py-2">
+                  <p className="font-medium">{t("policyRecord", { version: a.version })} · {dateTime(a.accepted_at, lang)}</p>
+                  <p className="text-[12px] break-words text-muted">{t(a.context === "signup" ? "policyAtSignUp" : "policyAtUpdate")} · {a.language === "bn" ? "বাংলা" : "English"}{a.user_agent && ` · ${a.user_agent}`}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-1 text-muted">{t("policyNone")}</p>}
+        </section>
 
         {user.identity && (
           <section className="card p-5">
@@ -134,7 +153,7 @@ function UserCard({ user }: { user: AdminUserDetail }) {
       </div>
 
       <div className="space-y-5">
-        <section className="card">
+        {can("view_tasks") && <section className="card">
           <h2 className="p-4 pb-2 font-semibold">{t("navTasks")}</h2>
           {user.tasks.length ? (
             <ul className="divide-y divide-line">
@@ -146,8 +165,8 @@ function UserCard({ user }: { user: AdminUserDetail }) {
               ))}
             </ul>
           ) : <p className="p-4 pt-0 text-muted">{t("emptyList")}</p>}
-        </section>
-        {admin && (
+        </section>}
+        {can("money") && (
           <section className="card">
             <h2 className="p-4 pb-2 font-semibold">{t("navTransactions")}</h2>
             {user.transactions.length ? (
@@ -172,12 +191,25 @@ function Roles({ user, self, onClose }: { user: AdminUserDetail; self: boolean; 
   const { t } = useT();
   const [isAdmin, setAdmin] = useState(!!user.details?.is_admin);
   const [isStaff, setStaff] = useState(!!user.details?.is_staff);
+  const [permissions, setPermissions] = useState<string[]>(user.details?.is_staff ? user.details.permissions : [...defaultPermissions]);
+  const toggle = (p: string) => setPermissions((list) => (list.includes(p) ? list.filter((x) => x !== p) : [...list, p]));
   return (
     <Modal open onClose={onClose} title={t("userRoles")}>
       <div className="space-y-4">
-        <Toggle checked={isAdmin} onChange={setAdmin} label={t("badgeAdmin")} disabled={self} />
+        <Toggle checked={isAdmin} onChange={setAdmin} label={t("badgeAdmin")} hint={t("adminAllHint")} disabled={self} />
         <Toggle checked={isStaff} onChange={setStaff} label={t("badgeStaff")} />
-        <div className="flex justify-end"><AdminAction label={t("save")} variant="primary" small={false} run={async () => { await api.admin.setRoles(user.id, isAdmin, isStaff); onClose(); }} /></div>
+        {isStaff && !isAdmin && permissionGroups.map((group) => (
+          <fieldset key={group.label} className="rounded-xl bg-surface-alt p-3">
+            <legend className="float-left mb-1 w-full text-[12.5px] font-semibold text-muted">{t(group.label)}</legend>
+            {group.items.map((p) => (
+              <label key={p} className="clear-left flex items-center gap-3 py-1">
+                <input type="checkbox" className="h-4 w-4 accent-(--brand)" checked={permissions.includes(p)} onChange={() => toggle(p)} />
+                {t(`perm_${p}`)}
+              </label>
+            ))}
+          </fieldset>
+        ))}
+        <div className="flex justify-end"><AdminAction label={t("save")} variant="primary" small={false} run={async () => { await api.admin.setRoles(user.id, isAdmin, isStaff, permissions); onClose(); }} /></div>
       </div>
     </Modal>
   );
@@ -204,12 +236,23 @@ export function IdentityQueue() {
       />
       {open && (
         <Modal open onClose={() => setOpen(null)} title={open.user?.full_name ?? ""}>
-          <PrivateImages large bucket="identity" paths={[open.selfie_path, open.id_front_path, open.id_back_path]} />
+          <div className="grid grid-cols-2 gap-4">
+            <figure>
+              <figcaption className="text-[13px] font-semibold text-muted">{t("profilePhoto")}</figcaption>
+              <Avatar name={open.user?.full_name ?? ""} src={api.photoUrl("avatars", open.user?.photo_path ?? null)} className="mt-2 h-40 w-40 text-4xl" />
+            </figure>
+            {([["selfie", open.selfie_path], ["idFront", open.id_front_path], ["idBack", open.id_back_path]] as const).map(([label, path]) => (
+              <figure key={label}>
+                <figcaption className="text-[13px] font-semibold text-muted">{t(label)}</figcaption>
+                {path ? <PrivateImages large bucket="identity" paths={[path]} /> : <p className="mt-2 text-error">{t("photoMissing")}</p>}
+              </figure>
+            ))}
+          </div>
           {open.reject_reason && <p className="mt-3 text-muted">{t("verifyReason", { reason: open.reject_reason })}</p>}
           {open.status === "pending" && open.user_id !== me && (
             <div className="mt-6 flex justify-end gap-3">
               <AdminAction label={t("reject")} danger note={t("rejectReason")} noteRequired run={async (note) => { await api.admin.reviewIdentity(open.id, false, note); setOpen(null); }} />
-              <AdminAction label={t("approve")} variant="primary" run={async () => { await api.admin.reviewIdentity(open.id, true, ""); setOpen(null); }} />
+              {open.id_back_path && <AdminAction label={t("approve")} variant="primary" run={async () => { await api.admin.reviewIdentity(open.id, true, ""); setOpen(null); }} />}
             </div>
           )}
         </Modal>

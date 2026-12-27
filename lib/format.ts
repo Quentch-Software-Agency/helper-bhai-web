@@ -18,4 +18,4 @@ export function timeAgo(value: string, t: T) {
 }
 export const duration = (hours: number, t: T) =>
   hours >= 24 && hours % 24 === 0 ? t("daysShort", { count: hours / 24 }) : t("hoursShort", { count: hours });
-export const maskAccount = (v: string) => (v.length <= 6 ? v : `${v.slice(0, 5)}•••${v.slice(-3)}`);
+export const maskAccount = (v: string) => (v.length <= 6 || v.includes("•") ? v : `${v.slice(0, 5)}•••${v.slice(-3)}`);

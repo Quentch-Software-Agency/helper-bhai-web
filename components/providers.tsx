@@ -1,9 +1,11 @@
 "use client";
 
 import { MutationCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
+import { LocationKeeper } from "@/components/location";
+import { PolicyGate } from "@/components/policy";
 import { api } from "@/lib/api";
 import { errorCode } from "@/lib/api/errors";
 import { translate, type Key, type Lang, type T } from "@/lib/i18n";
@@ -137,7 +139,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <ToastContext value={toast}>
         <LiveUpdates />
-        {children}
+        <LocationKeeper />
+        <PolicyGate>{children}</PolicyGate>
         <div className="pointer-events-none fixed inset-x-0 bottom-24 z-60 flex flex-col items-center gap-2 px-4 md:bottom-6" role="status">
           {toasts.map((x) => (
             <div key={x.id} className="pop flex max-w-md items-center gap-2.5 rounded-xl bg-navy px-4 py-3 text-sm font-medium text-white shadow-pop">
@@ -149,6 +152,15 @@ export function Providers({ children }: { children: ReactNode }) {
       </ToastContext>
     </QueryClientProvider>
   );
+}
+
+/**
+ * Next keeps recently visited pages alive, typed values included. This starts
+ * its children over on a fresh visit; browser Back still restores them.
+ */
+export function Fresh({ children }: { children: ReactNode }) {
+  const { bfcacheId } = useRouter();
+  return <Fragment key={bfcacheId}>{children}</Fragment>;
 }
 
 /**

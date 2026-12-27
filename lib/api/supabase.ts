@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { feedPageSize, toStoredPhone } from "@/lib/rules";
+import { activityDays, activityTables } from "@/lib/activity";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
-import { toJpeg } from "./images";
-import { adminPageSize, type Api, type Bid, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
+import { isChatVideo, toJpeg } from "./images";
+import { adminPageSize, type Api, type Bid, type BidLocation, type ChatSummary, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
 
-const TASK = "*, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
-const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating, completed_jobs, verified, photo_path)" as const;
+const TASK = "*, distance_km, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
+const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating:helper_rating, completed_jobs, verified, photo_path)" as const;
 const DEVICES = "hb.devices";
 
 type Failure = { message?: string; code?: string; status?: number };
@@ -59,6 +60,12 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
   }
   const uploadAll = (bucket: string, name: string, files: File[]) => Promise.all(files.map((f) => upload(bucket, name, f)));
 
+  async function setTaskLocation(taskId: string, { location }: TaskDraft) {
+    check(await db.rpc("set_task_location", {
+      p_task_id: taskId, p_lat: location.lat ?? undefined, p_lng: location.lng ?? undefined, p_address: location.address.trim() || undefined,
+    }));
+  }
+
   async function removeOwnFiles(bucket: "avatars" | "task-photos" | "identity", userId: string) {
     const storage = db.storage.from(bucket);
     const listed = await storage.list(userId, { limit: 1000 });
@@ -70,8 +77,9 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
   }
 
   async function taskRow(draft: TaskDraft) {
-    const { keep, files, ...row } = draft;
-    return { ...row, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
+    const { title, description, category_id, budget, payment_type, district, area, show_area, keep, files } = draft;
+    // The position is saved on its own (setTaskLocation).
+    return { category_id, budget, payment_type, district, area, show_area, title: title.trim(), description: description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
   }
 
   return {
@@ -81,6 +89,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       const tables: Record<string, Topic> = {
         tasks: "tasks", bids: "tasks", wallets: "wallet", notifications: "notifications",
         support_conversations: "support", support_messages: "support",
+        task_chats: "chat", chat_messages: "chat", live_locations: "live",
       };
       const channel = db.channel("web-changes");
       for (const [table, topic] of Object.entries(tables)) {
@@ -226,7 +235,8 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     reviews: async (userId) =>
       ok(await db.from("reviews").select("*, reviewer:profiles!reviews_reviewer_id_fkey(full_name)").eq("reviewee_id", userId).order("created_at", { ascending: false }).limit(50)),
 
-    async openTasks({ category, district, search, cursor }) {
+    bidLocations: async (taskId) => ok(await db.rpc("bid_locations", { p_task_id: taskId })) as BidLocation[],
+    async openTasks({ category, district, search, within, cursor }) {
       const current = await this.me();
       let query = db.from("tasks").select(TASK);
       if (current?.profile.role === "seeker" || (current?.profile.role === "both" && current.profile.active_mode === "seeker")) {
@@ -237,6 +247,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       }
       if (category) query = query.eq("category_id", category);
       if (district) query = query.eq("district", district);
+      if (within) query = query.lte("distance_km", within);
       const words = clean(search);
       const parts: string[] = [];
       if (words) parts.push(`or(title.ilike."*${words}*",description.ilike."*${words}*")`);
@@ -262,9 +273,31 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       return (rows as unknown as MyBid[]).filter((r) => r.task);
     },
 
+    places: async () => ok(await db.from("places").select().order("id")),
+    async myLocation() {
+      const response = await db.from("user_locations").select().eq("user_id", await uid()).maybeSingle();
+      check(response);
+      return response.data;
+    },
+    saveLocation: async ({ lat, lng, accuracy }, resume) =>
+      check(await db.rpc("save_my_location", { p_lat: lat, p_lng: lng, p_accuracy: accuracy, p_resume: resume })),
+    setLocationSharing: async (on) => check(await db.rpc("set_location_sharing", { p_on: on })),
+    clearLocation: async () => check(await db.rpc("delete_my_location")),
+    async taskLocation(taskId) {
+      const response = await db.from("task_locations").select().eq("task_id", taskId).maybeSingle();
+      check(response);
+      return response.data;
+    },
+    async geocode(query) {
+      const { data, error } = await db.functions.invoke<{ result: GeoResult | null }>("geocode", { body: query });
+      if (error) fail((error as { context?: Response }).context?.status === 429 ? "too_many_attempts" : "network");
+      return data?.result ?? null;
+    },
     async createTask(draft) {
       const poster_id = await uid();
       const row = ok(await db.from("tasks").insert({ poster_id, ...(await taskRow(draft)) }).select("id").single());
+      // The task is posted either way; without this it shows at its area's centre.
+      if (draft.location.lat != null || draft.location.address.trim()) await setTaskLocation(row.id, draft).catch(() => {});
       return row.id;
     },
     async updateTask(id, draft) {
@@ -273,6 +306,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       delete changes.payment_type;
       const rows = ok(await db.from("tasks").update(changes).eq("id", id).select("id"));
       if (!rows.length) fail("not_allowed");
+      await setTaskLocation(id, draft);
     },
     placeBid: async (taskId, amount, hours, message) =>
       check(await db.rpc("place_bid", { p_task_id: taskId, p_amount: amount, p_delivery_hours: hours, p_message: message.trim() })),
@@ -309,12 +343,14 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     withdraw: async (amount, method, account) => check(await db.rpc("request_withdrawal", { p_amount: amount, p_method: method, p_account: account.trim() })),
     paymentMethods: async () =>
       ok(await db.from("payment_methods").select().eq("user_id", await uid()).order("is_default", { ascending: false }).order("created_at", { ascending: false })),
-    requestBkashCode: async (phone) => check(await db.rpc("request_bkash_code", { p_phone: phone })),
-    async addBkash(phone, code) {
+    requestWalletCode: async (kind, phone) => check(await db.rpc("request_wallet_code", { p_kind: kind, p_phone: phone })),
+    async addWallet(kind, phone, code) {
       // A wrong code comes back empty (the server keeps count of tries).
-      const row = ok(await db.rpc("add_bkash", { p_phone: phone, p_code: code })) as unknown as { id: string | null } | null;
+      const row = ok(await db.rpc("add_wallet", { p_kind: kind, p_phone: phone, p_code: code })) as unknown as { id: string | null } | null;
       if (!row?.id) fail("invalid_otp");
     },
+    addCard: async ({ brand, last4, holderName, bankName }) =>
+      check(await db.rpc("add_card", { p_brand: brand, p_last4: last4, p_holder_name: holderName, p_bank_name: bankName })),
     addBank: async ({ bankName, holderName, account, branch }) =>
       check(await db.rpc("add_payment_method", { p_kind: "bank", p_account: account, p_holder_name: holderName, p_bank_name: bankName, p_branch: branch || undefined })),
     setDefaultMethod: async (id) => check(await db.rpc("set_default_payment_method", { p_method_id: id })),
@@ -333,6 +369,15 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     messages: async (id) => ok(await db.from("support_messages").select().eq("conversation_id", id).order("id")),
     sendSupport: async (body) => check(await db.rpc("send_support_message", { p_body: body })),
     markSupportRead: async (id) => check(await db.rpc("mark_support_read", { p_conversation_id: id })),
+    async policyState() {
+      const [latest, mine] = await Promise.all([
+        db.from("policy_versions").select("version").order("version", { ascending: false }).limit(1),
+        db.from("policy_acceptances").select("version").eq("user_id", await uid()).order("version", { ascending: false }).limit(1),
+      ]);
+      return { latest: (ok(latest) as { version: number }[])[0]?.version ?? 0, accepted: (ok(mine) as { version: number }[])[0]?.version ?? null };
+    },
+    acceptPolicies: async (version, language, context) =>
+      check(await db.rpc("accept_policies", { p_version: version, p_language: language, p_context: context })),
     async identity() {
       const response = await db.from("identity_verifications").select().eq("user_id", await uid()).order("created_at", { ascending: false }).limit(1);
       return ok(response)[0] ?? null;
@@ -341,10 +386,36 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       const [s, f, b] = await Promise.all([
         upload("identity", "selfie", selfie),
         upload("identity", "front", front),
-        back ? upload("identity", "back", back) : undefined,
+        upload("identity", "back", back),
       ]);
       check(await db.rpc("submit_identity_verification", { p_selfie_path: s, p_id_front_path: f, p_id_back_path: b }));
     },
+
+    async chats() {
+      const rows = ok(await db.from("task_chats")
+        .select("*, task:tasks!task_chats_task_id_fkey(title, status), poster:profiles!task_chats_poster_id_fkey(full_name, photo_path), helper:profiles!task_chats_helper_id_fkey(full_name, photo_path)")
+        .order("last_message_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }));
+      return rows as unknown as ChatSummary[];
+    },
+    // The newest 200, oldest first.
+    chatMessages: async (taskId) => ok(await db.from("chat_messages").select().eq("task_id", taskId).order("created_at", { ascending: false }).limit(200)).reverse(),
+    async sendChat(taskId, body, file) {
+      let path: string | undefined;
+      let type: "image" | "video" | undefined;
+      if (file) {
+        type = isChatVideo(file) ? "video" : "image";
+        const blob = type === "video" ? file : await toJpeg(file);
+        const extension = type === "image" ? "jpg" : file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4";
+        path = `${taskId}/${await uid()}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
+        check(await db.storage.from("chat-media").upload(path, blob, { contentType: type === "image" ? "image/jpeg" : file.type }));
+      }
+      check(await db.rpc("send_chat_message", { p_task_id: taskId, p_body: body.trim(), p_media_path: path, p_media_type: type }));
+    },
+    markChatRead: async (taskId) => check(await db.rpc("mark_chat_read", { p_task_id: taskId })),
+    liveLocations: async (taskId) => ok(await db.from("live_locations").select().eq("task_id", taskId)),
+    shareLive: async (taskId, { lat, lng, accuracy }) =>
+      check(await db.rpc("share_live_location", { p_task_id: taskId, p_lat: lat, p_lng: lng, p_accuracy: accuracy })),
+    stopLive: async (taskId) => check(await db.rpc("stop_live_location", { p_task_id: taskId })),
 
     admin: {
       stats: async () => ok(await db.rpc("admin_stats")) as never,
@@ -352,28 +423,30 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         const words = clean(q.search);
         const digits = /^\+?\d+$/.test(words) ? words.replace(/^\+?(88)?/, "") : "";
         // Phone search starts from the private table, name search from profiles.
-        let query = db.from("profiles").select(digits ? "*, details:profile_private!inner(*)" : "*, details:profile_private(*)", { count: "exact" });
+        let query = db.from("profiles").select(digits || q.status === "staff" || q.status === "admin" ? "*, details:profile_private!inner(*)" : "*, details:profile_private(*)", { count: "exact" });
+        if (q.status === "staff") query = query.eq("details.is_staff", true);
+        else if (q.status === "admin") query = query.eq("details.is_admin", true);
+        else if (q.status) query = query.eq("role", q.status as "both");
         if (digits) query = query.like("details.phone", `%${digits}%`);
         else if (words) query = query.or(`full_name.ilike."*${words}*",username.ilike."*${words}*"`);
         return listing(await query.order("created_at", { ascending: false }).range(...range(q)));
       },
       async user(id) {
-        const [profile, wallet, tasks, identity, transactions] = await Promise.all([
+        const [profile, wallet, tasks, identity, transactions, acceptances] = await Promise.all([
           db.from("profiles").select("*, details:profile_private(*)").eq("id", id).maybeSingle(),
           db.from("wallets").select("balance, locked").eq("user_id", id).maybeSingle(),
           db.from("tasks").select(TASK).or(`poster_id.eq.${id},helper_id.eq.${id}`).order("created_at", { ascending: false }).limit(20),
           db.from("identity_verifications").select().eq("user_id", id).order("created_at", { ascending: false }).limit(1),
           db.from("wallet_transactions").select().eq("user_id", id).order("created_at", { ascending: false }).limit(20),
+          db.from("policy_acceptances").select().eq("user_id", id).order("version", { ascending: false }),
         ]);
         check(profile);
         if (!profile.data) return null;
-        return { ...(profile.data as never as object), wallet: wallet.data, tasks: ok(tasks) as Task[], identity: identity.data?.[0] ?? null, transactions: transactions.data ?? [] } as never;
+        return { ...(profile.data as never as object), wallet: wallet.data, tasks: ok(tasks) as Task[], identity: identity.data?.[0] ?? null, transactions: transactions.data ?? [], acceptances: acceptances.data ?? [] } as never;
       },
-      async staff() {
-        const rows = ok(await db.from("profile_private").select("id, profile:profiles(full_name)").or("is_staff.eq.true,is_admin.eq.true"));
-        return rows.map((r) => ({ id: r.id, full_name: (r.profile as unknown as { full_name: string } | null)?.full_name ?? "" }));
-      },
-      setRoles: async (id, isAdmin, isStaff) => check(await db.rpc("admin_set_roles", { p_user_id: id, p_is_admin: isAdmin, p_is_staff: isStaff })),
+      staff: async () => ok(await db.rpc("support_staff")),
+      setRoles: async (id, isAdmin, isStaff, permissions) =>
+        check(await db.rpc("admin_set_roles", { p_user_id: id, p_is_admin: isAdmin, p_is_staff: isStaff, p_permissions: permissions })),
       suspend: async (id, suspend, reason) => check(await db.rpc("admin_suspend_user", { p_user_id: id, p_suspend: suspend, p_reason: reason || undefined })),
       blockWithdrawals: async (id, blocked) => check(await db.rpc("admin_block_withdrawals", { p_user_id: id, p_blocked: blocked })),
       deleteUser: async (id) => check(await db.rpc("admin_delete_user", { p_user_id: id })),
@@ -435,12 +508,23 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         const rows = ok(await db.from("categories").update(category).eq("id", category.id).select("id"));
         if (!rows.length) fail("not_found");
       },
+      publishPolicy: async (version) => check(await db.rpc("publish_policy_version", { p_version: version })),
+      categoryTaskCount: async (id) => ok(await db.rpc("category_task_count", { p_id: id })),
+      deleteCategory: async (id, moveTo) => check(await db.rpc("admin_delete_category", { p_id: id, p_move_to: moveTo ?? undefined })),
       async saveSettings(settings) {
         const rows = ok(await db.from("app_settings").update(settings).eq("id", true).select("id"));
         if (!rows.length) fail("not_allowed");
       },
-      audit: async (q) =>
-        listing(await db.from("audit_log").select("*, actor:profiles!audit_log_actor_id_fkey(full_name)", { count: "exact" }).order("created_at", { ascending: false }).range(...range(q))),
+      async audit(q) {
+        let query = db.from("audit_log").select("*", { count: "exact" });
+        const words = clean(q.search);
+        if (words) query = query.or(`actor_name.ilike."*${words}*",subject_name.ilike."*${words}*",label.ilike."*${words}*"`);
+        if (q.status) query = query.or(activityTables(q.status).map((table) => `target.like."${table}:*"`).join(","));
+        const { since, before } = activityDays(q);
+        if (since) query = query.gte("created_at", since);
+        if (before) query = query.lt("created_at", before);
+        return listing(await query.order("created_at", { ascending: false }).range(...range(q)));
+      },
     },
   };
 }

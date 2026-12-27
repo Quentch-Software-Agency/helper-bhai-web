@@ -1,10 +1,12 @@
 "use client";
 
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { LocationNeeded } from "@/components/location";
+import { ModeCard } from "@/components/shell/mode";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCategories, useMe, usePhone, useT } from "@/components/providers";
-import { CompactFooter, useUnread } from "@/components/shell/shell";
+import { CompactFooter, useChatUnread, useUnread } from "@/components/shell/shell";
 import { Animation, Avatar, Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Me, Task } from "@/lib/api/types";
@@ -18,6 +20,8 @@ const how: [Parameters<typeof Animation>[0]["name"], Key, Key][] = [
   ["escrow", "onboardingTitle4", "onboardingBody4"],
 ];
 
+const distances = [5, 10, 20, 50];
+
 export function HomePage() {
   const { t, lang } = useT();
   const me = useMe().data;
@@ -27,27 +31,33 @@ export function HomePage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [district, setDistrict] = useState("");
+  const [distance, setDistance] = useState(0);
+  // The filter needs a saved position; without one, offer to turn location on.
+  const location = useQuery({ queryKey: ["other", "location"], queryFn: () => api.myLocation(), enabled: !!me }).data;
+  const within = distance && location?.lat != null ? distance : undefined;
+  const needsLocation = !!distance && !within && (!me || location !== undefined);
   useEffect(() => {
     const timer = setTimeout(() => setSearch(text.trim()), 350);
     return () => clearTimeout(timer);
   }, [text]);
 
   const feed = useInfiniteQuery({
-    queryKey: ["tasks", "feed", category, district, search],
-    queryFn: ({ pageParam }) => api.openTasks({ category, district, search, cursor: pageParam }),
+    queryKey: ["tasks", "feed", category, district, search, within],
+    queryFn: ({ pageParam }) => api.openTasks({ category, district, search, within, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next,
     // Phones keep the old list, dimmed, while another filter loads.
     placeholderData: phone ? keepPreviousData : undefined,
   });
   const tasks = feed.data?.pages.flatMap((p) => p.rows);
-  const filtered = !!(category || district || search);
+  const filtered = !!(category || district || search || within);
   const switching = feed.isPlaceholderData;
   const clear = () => {
     setText("");
     setSearch("");
     setCategory("");
     setDistrict("");
+    setDistance(0);
   };
 
   const hour = new Date().getHours();
@@ -56,6 +66,7 @@ export function HomePage() {
   const heading = category ? categoryName(categories?.find((c) => c.id === category), lang) : t("openTasksTitle");
   const list = (
     <>
+      {needsLocation && <LocationNeeded signedIn={!!me} />}
       {!tasks && feed.isError && <LoadError retry={() => void feed.refetch()} />}
       {!tasks && !feed.isError && <div className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => (phone ? <TaskCardSkeleton key={i} /> : <Skeleton key={i} className="h-44" />))}</div>}
       {tasks?.length === 0 && !switching && (
@@ -92,6 +103,8 @@ export function HomePage() {
           </div>
         </div>
 
+        {me && me.profile.role === "both" && <div className="px-6 pt-5"><ModeCard me={me} /></div>}
+
         <section>
           <h2 className="px-6 pt-6 pb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
           <div className="no-scrollbar flex overflow-x-auto px-4 pb-1">
@@ -100,6 +113,9 @@ export function HomePage() {
         </section>
 
         <FilterBar category={categories?.find((c) => c.id === category)} district={district} onDistrict={setDistrict} onClearCategory={() => setCategory("")} />
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-6 pb-1" role="group" aria-label={t("distanceLabel")}>
+          {[0, ...distances].map((d) => <button key={d} type="button" aria-pressed={distance === d} onClick={() => setDistance(d)} className={`chip ${distance === d ? "chip-on" : ""}`}>{d ? t("withinKm", { km: d }) : t("anyDistance")}</button>)}
+        </div>
 
         <section id="tasks" className="px-6">
           <div className="flex items-baseline justify-between gap-3 pt-3 pb-3">
@@ -136,6 +152,7 @@ export function HomePage() {
       </section>
 
       <div className="shell">
+        {me && me.profile.role === "both" && <div className="relative -mt-7 mb-10 max-w-md shadow-pop"><ModeCard me={me} /></div>}
         <div className="card -mt-5 flex items-center gap-4 p-4 sm:p-5">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-2xl text-accent-ink"><Icon name="hand_coins" /></span>
           <div>
@@ -159,6 +176,10 @@ export function HomePage() {
         <section id="tasks" className="mt-10 scroll-mt-20">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold">{heading}</h2>
+            <select value={distance} onChange={(e) => setDistance(Number(e.target.value))} aria-label={t("distanceLabel")} className="input input-sm ml-auto w-auto pr-8">
+              <option value={0}>{t("anyDistance")}</option>
+              {distances.map((d) => <option key={d} value={d}>{t("withinKm", { km: d })}</option>)}
+            </select>
             <label className="flex items-center gap-2">
               <Icon name="pin" className="text-muted" />
               <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label={t("locationLabel")} className="input input-sm w-auto pr-8">
@@ -206,6 +227,7 @@ const Item = ({ task, index }: { task: Task; index: number }) => (
 function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; greeting: string; text: string; onText: (v: string) => void; onSubmit: () => void }) {
   const { t } = useT();
   const unread = useUnread();
+  const chatUnread = useChatUnread();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = ref.current!;
@@ -259,6 +281,12 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
       <Link href={me ? "/profile" : "/login"} aria-label={t(me ? "navProfile" : "signInButton")} className="absolute top-3 left-6 origin-left [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]">
         <Avatar name={name} src={api.photoUrl("avatars", me?.profile.photo_path)} className="h-12 w-12 border-2 border-surface text-base" />
       </Link>
+      {me && (
+        <Link href="/messages" className="absolute top-3 right-[84px] grid h-12 w-12 origin-right place-items-center rounded-full border border-white/10 bg-white/10 text-[19px] [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]" aria-label={t("chatTitle")}>
+          <Icon name="chat" />
+          {chatUnread > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-navy bg-brand px-1 text-[10px] font-extrabold text-on-brand">{Math.min(chatUnread, 99)}</span>}
+        </Link>
+      )}
       {me ? (
         <Link href="/notifications" className={`${round} grid h-12 w-12 place-items-center rounded-full border border-white/10 bg-white/10 text-[19px]`} aria-label={t("notificationsTitle")}>
           <Icon name="bell" />

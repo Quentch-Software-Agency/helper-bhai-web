@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Chat } from "@/components/inbox/chat";
+import { Chat, supportItems } from "@/components/inbox/chat";
 import { useCategories, useMe, useShowError, useT } from "@/components/providers";
 import { bidStatus, categoryName, place, TaskStatus } from "@/components/task/shared";
 import { Avatar, Badge, Button, Empty, Icon, Loaded, Modal, PageHeader, Select, SkeletonList } from "@/components/ui";
@@ -11,7 +11,7 @@ import { PrivateImages } from "@/components/ui/private-images";
 import { api } from "@/lib/api";
 import type { ConversationFull, DisputeFull, Task } from "@/lib/api/types";
 import { date, dateTime, duration, taka, timeAgo } from "@/lib/format";
-import { AdminAction, AdminList, useIsAdmin } from "./kit";
+import { AdminAction, AdminList, useCan } from "./kit";
 
 export function Tasks() {
   const { t, lang } = useT();
@@ -38,7 +38,8 @@ export function Tasks() {
 export function TaskDetail() {
   const { id } = useParams<{ id: string }>();
   const { t, lang } = useT();
-  const admin = useIsAdmin();
+  const can = useCan();
+  const me = useMe().data;
   const categories = useCategories().data;
   const task = useQuery({ queryKey: ["admin", "task", id], queryFn: () => api.task(id) });
   const bids = useQuery({ queryKey: ["admin", "bids", id], queryFn: () => api.bids(id) });
@@ -62,7 +63,7 @@ export function TaskDetail() {
                     <img key={p} src={api.photoUrl("task-photos", p)!} alt="" className="h-24 w-24 rounded-xl object-cover" />
                   ))}
                 </div>
-                {admin && !x.disputed && x.status !== "completed" && x.status !== "cancelled" && (
+                {can("cancel_tasks") && (me?.details.is_admin || (x.poster_id !== me?.id && x.helper_id !== me?.id)) && !x.disputed && x.status !== "completed" && x.status !== "cancelled" && (
                   <AdminAction label={t("adminCancelTask")} danger body={t("cancelTaskBody")} note={t("userReason")} run={(note) => api.admin.cancelTask(x.id, note)} />
                 )}
               </section>
@@ -114,7 +115,10 @@ export function Disputes() {
 
 function DisputeModal({ dispute: d, onClose }: { dispute: DisputeFull; onClose: () => void }) {
   const { t } = useT();
-  const admin = useIsAdmin();
+  const can = useCan();
+  const me = useMe().data;
+  // Nobody but an admin decides their own dispute.
+  const decides = can("decide_disputes") && (me?.details.is_admin || (d.task.poster_id !== me?.id && d.task.helper_id !== me?.id));
   const byPoster = d.opened_by === d.task.poster_id;
   const sides = [
     { who: byPoster ? d.task.poster?.full_name : d.task.helper?.full_name, text: d.reason, photos: d.evidence },
@@ -133,11 +137,11 @@ function DisputeModal({ dispute: d, onClose }: { dispute: DisputeFull; onClose: 
         <div key={i} className="mb-3 rounded-xl bg-surface-alt p-4">
           <p className="text-[12.5px] font-semibold text-muted">{side.who}</p>
           <p className="whitespace-pre-line">{side.text ?? "—"}</p>
-          {admin ? <PrivateImages bucket="dispute-evidence" paths={side.photos} /> : side.photos.length > 0 && <p className="mt-1 text-[12.5px] text-muted">{t("evidenceAdminOnly")}</p>}
+          {can("decide_disputes") ? <PrivateImages bucket="dispute-evidence" paths={side.photos} /> : side.photos.length > 0 && <p className="mt-1 text-[12.5px] text-muted">{t("evidenceAdminOnly")}</p>}
         </div>
       ))}
       {d.admin_note && <p>{t("adminNote")}: {d.admin_note}</p>}
-      {d.status === "open" && admin && (
+      {d.status === "open" && decides && (
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <AdminAction label={t("resolveDismiss")} note={t("resolveNote")} run={decide("dismissed")} />
           <AdminAction label={t("resolveRefund")} danger note={t("resolveNote")} run={decide("refund_poster")} />
@@ -221,7 +225,7 @@ function Thread({ conversation: c, onBack }: { conversation: ConversationFull; o
         </Select>
         <Button small variant="secondary" busy={update.isPending} onClick={() => update.mutate({ status: c.status === "open" ? "closed" : "open" })}>{t(c.status === "open" ? "closeConversation" : "reopenConversation")}</Button>
       </header>
-      <Chat staffView messages={messages} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
+      <Chat messages={supportItems(messages, true, t("supportTeam"))} placeholder={t("supportPlaceholder")} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
     </section>
   );
 }

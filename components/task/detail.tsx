@@ -1,10 +1,11 @@
 "use client";
 
+import { PrivateAddress, TravelDistance } from "@/components/location";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { Fresh, useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { Screen } from "@/components/shell/shell";
 import { Animation, Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, SkeletonList, Stars, Textarea } from "@/components/ui";
 import { TopUpModal } from "@/components/wallet/money-forms";
@@ -14,6 +15,7 @@ import type { Bid, Me, Task } from "@/lib/api/types";
 import { amount, date, duration, taka, timeAgo } from "@/lib/format";
 import { commissionOn, deliveryPresets, hasContactInfo, task as rules } from "@/lib/rules";
 import { DisputePanel } from "./dispute";
+import { LivePanel, MessageButton } from "./live";
 import { bidStatus, CategoryIcon, categoryName, place, TaskStatus } from "./shared";
 
 export function TaskPage() {
@@ -26,7 +28,7 @@ export function TaskPage() {
       <Loaded query={task}>
         {(data) =>
           data ? (
-            <Detail task={data} me={me.data ?? null} />
+            <Fresh><Detail task={data} me={me.data ?? null} /></Fresh>
           ) : (
             <Empty title={t("taskNotFound")}>
               <LinkButton href="/">{t("browseTasks")}</LinkButton>
@@ -72,6 +74,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             </div>
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-4 text-muted">
               <span className="flex items-center gap-1.5"><Icon name="pin" />{place(task)}</span>
+              {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
               <Link href={`/people/${task.poster_id}`} className="flex items-center gap-1.5 hover:text-ink"><Icon name="user" />{t("postedBy", { name: task.poster?.full_name ?? "" })}</Link>
               <span className="flex items-center gap-1.5"><Icon name="calendar" />{date(task.created_at, lang)}</span>
             </div>
@@ -89,6 +92,10 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             )}
           </article>
 
+          {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
+          {(isPoster || isHelper) && <MessageButton task={task} me={me!} />}
+          {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <LivePanel task={task} me={me!} />}
+          {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
           {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
           <section className="card p-5 sm:p-7">
@@ -149,7 +156,9 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
   let action: ReactNode = null;
   const canBid = !me || me.profile.role === "helper" || (me.profile.role === "both" && me.profile.active_mode === "helper");
   if (visitor && canBid && task.status === "open" && !mine) {
-    action = me ? (
+    action = me && !me.profile.verified ? (
+      <LinkButton className="w-full" href="/verify"><Icon name="scan_face" />{t("verifyToBid")}</LinkButton>
+    ) : me ? (
       <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
     ) : (
       <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}><Icon name="bid" />{t("signInToBid")}</LinkButton>
@@ -190,6 +199,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
         <h2 className="mt-3 text-2xl leading-tight font-extrabold break-words">{task.title}</h2>
         <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted">
           <span className="flex items-center gap-1"><Icon name="pin" />{place(task)}</span>
+          {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
           <span className="flex items-center gap-1"><Icon name="clock" />{timeAgo(task.created_at, t)}</span>
         </p>
         <Person id={task.poster_id} name={posterName} caption={t("postedBy", { name: posterName })} />
@@ -230,6 +240,10 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
         </Block>
       )}
 
+      {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
+      {(isPoster || isHelper) && <MessageButton task={task} me={me!} />}
+      {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <LivePanel task={task} me={me!} />}
+      {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
       {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
       {isPoster && task.status === "open" && (
@@ -267,7 +281,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
       )}
       {visitor && !mine && task.status === "open" && <Note icon="lock">{t("bidsPrivate", { count: task.bids_count })}</Note>}
 
-      {isPoster && task.status === "open" && task.bids_count === 0 && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
+      {isPoster && task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
       {isPoster && (task.status === "open" || task.status === "assigned") && !frozen && (
         <ConfirmAction icon="trash" label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
       )}
@@ -421,7 +435,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           </Panel>
         )}
         {review}
-        {task.status === "open" && task.bids_count === 0 && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
+        {task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
         {(task.status === "open" || task.status === "assigned") && !frozen && (
           <ConfirmAction label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
         )}
@@ -460,7 +474,9 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           )}
         </Panel>
       )}
-      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me ? (
+      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me && !me.profile.verified ? (
+        <LinkButton className="w-full" href="/verify"><Icon name="scan_face" />{t("verifyToBid")}</LinkButton>
+      ) : me ? (
         <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
       ) : (
         <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}>{t("signInToBid")}</LinkButton>
@@ -537,6 +553,13 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
       setShortfall(Math.max(1, bid.amount - (await api.wallet()).balance));
     },
   });
+  // One request serves every row (same key).
+  const spot = useQuery({ queryKey: ["tasks", "bid-locations", task.id], queryFn: () => api.bidLocations(task.id), retry: false }).data?.find((l) => l.bid_id === bid.id);
+  const where = spot && [
+    (spot.area ?? spot.district) && t("nearPlace", { place: spot.area ?? spot.district ?? "" }),
+    spot.distance_km != null && t("kmAway", { km: spot.distance_km }),
+  ].filter(Boolean).join(" · ");
+  const nearby = where && <p className="flex items-center gap-1 text-[12.5px] font-semibold text-brand-ink"><Icon name="pin" />{where}</p>;
   const phone = usePhone();
   const dialogs = (
     <>
@@ -562,6 +585,7 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
           </Link>
           {lowest && <Badge tone="success">{t("lowestBid")}</Badge>}
         </div>
+        {nearby && <div className="mt-2">{nearby}</div>}
         <div className="my-3"><BidSummary bid={bid} /></div>
         {bid.status === "pending" ? (
           <Button small className="w-full" onClick={() => setConfirming(true)}><Icon name="check" />{t("acceptBid")}</Button>
@@ -590,6 +614,7 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
           {lowest && task.status === "open" && <Badge tone="success">{t("lowestBid")}</Badge>}
         </div>
       </div>
+      {nearby && <div className="mt-3">{nearby}</div>}
       {bid.message && <p className="mt-3 break-words">{bid.message}</p>}
       <div className="mt-3 flex items-center justify-between gap-3">
         <span className="flex items-center gap-1.5 text-[12.5px] text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</span>

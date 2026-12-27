@@ -1,28 +1,30 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useMe, useT } from "@/components/providers";
+import { useMe, useSessionReset, useShowError, useT } from "@/components/providers";
 import { GuestPrompt, Logo, PrefButtons } from "@/components/shell/shell";
 import { Avatar, Empty, Icon, LinkButton, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Key } from "@/lib/i18n";
+import { hasPermission, type Permission } from "@/lib/permissions";
 
-const nav: { href: string; label: Key; icon: string; admin?: boolean }[] = [
+const nav: { href: string; label: Key; icon: string; need?: Permission }[] = [
   { href: "/admin", label: "navOverview", icon: "grid" },
-  { href: "/admin/users", label: "navUsers", icon: "users" },
-  { href: "/admin/tasks", label: "navTasks", icon: "briefcase" },
-  { href: "/admin/disputes", label: "navDisputes", icon: "scale" },
-  { href: "/admin/identity", label: "navIdentity", icon: "id_card" },
-  { href: "/admin/support", label: "navSupport", icon: "support" },
-  { href: "/admin/withdrawals", label: "navWithdrawals", icon: "upload", admin: true },
-  { href: "/admin/payment-methods", label: "navBanks", icon: "bank", admin: true },
-  { href: "/admin/transactions", label: "navTransactions", icon: "receipt", admin: true },
-  { href: "/admin/earnings", label: "navEarnings", icon: "trending_up", admin: true },
-  { href: "/admin/categories", label: "navCategories", icon: "layers", admin: true },
-  { href: "/admin/settings", label: "navSettings", icon: "settings", admin: true },
-  { href: "/admin/audit", label: "navAudit", icon: "history", admin: true },
+  { href: "/admin/users", label: "navUsers", icon: "users", need: "view_users" },
+  { href: "/admin/tasks", label: "navTasks", icon: "briefcase", need: "view_tasks" },
+  { href: "/admin/disputes", label: "navDisputes", icon: "scale", need: "view_disputes" },
+  { href: "/admin/identity", label: "navIdentity", icon: "id_card", need: "review_identity" },
+  { href: "/admin/support", label: "navSupport", icon: "support", need: "support_chat" },
+  { href: "/admin/withdrawals", label: "navWithdrawals", icon: "upload", need: "withdrawals" },
+  { href: "/admin/payment-methods", label: "navBanks", icon: "bank", need: "payout_methods" },
+  { href: "/admin/transactions", label: "navTransactions", icon: "receipt", need: "money" },
+  { href: "/admin/earnings", label: "navEarnings", icon: "trending_up", need: "money" },
+  { href: "/admin/categories", label: "navCategories", icon: "layers", need: "categories" },
+  { href: "/admin/settings", label: "navSettings", icon: "settings", need: "settings" },
+  { href: "/admin/audit", label: "navAudit", icon: "history", need: "activity_log" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -30,6 +32,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const reset = useSessionReset();
+  const router = useRouter();
+  const showError = useShowError();
+  const leave = useMutation({
+    mutationFn: () => api.signOut(),
+    onSuccess: async () => {
+      router.replace("/login");
+      await reset();
+    },
+    onError: showError,
+  });
 
   if (me.isPending) return <div className="shell py-10"><SkeletonList /></div>;
   if (!me.data) return <GuestPrompt />;
@@ -55,7 +68,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <p className="mt-1 text-[12px] font-semibold text-accent">{t("adminPanel")}{api.demo && ` · ${t("demoBadge")}`}</p>
         </div>
         <nav className="space-y-0.5 p-3">
-          {nav.filter((item) => !item.admin || details.is_admin).map((item) => {
+          {nav.filter((item) => !item.need || hasPermission(details, item.need)).map((item) => {
             const on = item.href === "/admin" ? path === "/admin" : path.startsWith(item.href);
             return (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${on ? "bg-brand text-on-brand" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
@@ -71,6 +84,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
           <PrefButtons className="mt-3 [&_button]:!text-white/80" />
           <Link href="/" className="mt-2 flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-white"><Icon name="chevron_left" />{t("backToSite")}</Link>
+          <button type="button" disabled={leave.isPending} onClick={() => leave.mutate()} className="mt-3 flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-white"><Icon name="logout" />{t("signOut")}</button>
         </div>
       </aside>
       <main className="min-w-0 p-4 sm:p-8">{children}</main>

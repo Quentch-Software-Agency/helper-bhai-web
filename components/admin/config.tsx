@@ -3,13 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSettings, useShowError, useT, useToast } from "@/components/providers";
-import { CategoryIcon } from "@/components/task/shared";
-import { Badge, Button, Field, Input, Loaded, Modal, PageHeader, Toggle } from "@/components/ui";
+import { CategoryIcon, categoryName } from "@/components/task/shared";
+import { Badge, Button, Confirm, Field, Input, Loaded, Modal, PageHeader, Select, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
+import { policyVersion } from "@/lib/policy";
 import { categoryIdFromName, CategorySvgError, readCategorySvg } from "@/lib/category-icons";
 import type { Category, Settings } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
-import { AdminAction } from "./kit";
+import { AdminAction, useIsAdmin } from "./kit";
 
 export function Categories() {
   const { t } = useT();
@@ -34,12 +35,13 @@ export function Categories() {
           </ul>
         )}
       </Loaded>
-      {editing && <CategoryForm {...editing} taken={query.data?.map((c) => c.id) ?? []} onClose={() => setEditing(null)} />}
+      {editing && <CategoryForm {...editing} all={query.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function CategoryForm({ category, fresh, taken, onClose }: { category: Category; fresh: boolean; taken: string[]; onClose: () => void }) {
+function CategoryForm({ category, fresh, all, onClose }: { category: Category; fresh: boolean; all: Category[]; onClose: () => void }) {
+  const taken = all.map((c) => c.id);
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();
@@ -85,8 +87,61 @@ function CategoryForm({ category, fresh, taken, onClose }: { category: Category;
         </div>
         <Toggle checked={c.active} onChange={(active) => setC({ ...c, active })} label={t("badgeActive")} />
         <Button type="submit" className="w-full" busy={save.isPending} disabled={!valid}>{t("save")}</Button>
+        {!fresh && category.id !== "other" && <DeleteCategory category={category} others={all.filter((c) => c.id !== category.id)} onDone={onClose} />}
       </form>
     </Modal>
+  );
+}
+
+function DeleteCategory({ category, others, onDone }: { category: Category; others: Category[]; onDone: () => void }) {
+  const { t, lang } = useT();
+  const toast = useToast();
+  const showError = useShowError();
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [moveTo, setMoveTo] = useState("");
+  const count = useQuery({ queryKey: ["admin", "category-tasks", category.id], queryFn: () => api.admin.categoryTaskCount(category.id), enabled: open }).data;
+  const remove = useMutation({
+    mutationFn: () => api.admin.deleteCategory(category.id, count ? moveTo : null),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["public", "categories"] });
+      toast(t("categoryDeleted"));
+      onDone();
+    },
+    onError: showError,
+  });
+  return (
+    <>
+      <Button variant="danger" className="w-full" onClick={() => setOpen(true)}>{t("deleteCategory")}</Button>
+      <Confirm open={open} onClose={() => setOpen(false)} title={`${t("deleteCategory")} · ${categoryName(category, lang)}`} body={count ? t("categoryMoveBody", { count }) : t("confirmAction")} danger busy={remove.isPending} disabled={count === undefined || (count > 0 && !moveTo)} onConfirm={() => remove.mutate()}>
+        {!!count && (
+          <Field label={t("categoryMoveTo")}>
+            <Select value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+              <option value="" disabled>—</option>
+              {others.map((c) => <option key={c.id} value={c.id}>{categoryName(c, lang)}</option>)}
+            </Select>
+          </Field>
+        )}
+      </Confirm>
+    </>
+  );
+}
+
+/** Asks everyone to accept the policy text this site shows, once it is new. */
+function Policies() {
+  const { t } = useT();
+  const latest = useQuery({ queryKey: ["other", "policy", "latest"], queryFn: () => api.policyState() }).data?.latest;
+  if (latest === undefined) return null;
+  return (
+    <div className="card mt-5 max-w-2xl space-y-3 p-5 sm:p-6">
+      <h2 className="font-semibold">{t("policiesTitle")}</h2>
+      <p className="text-muted">{t("policyVersions", { published: latest, shown: policyVersion })}</p>
+      {policyVersion > latest ? (
+        <AdminAction label={t("policyPublish", { version: policyVersion })} body={t("policyPublishBody")} variant="primary" small={false} run={() => api.admin.publishPolicy(policyVersion)} />
+      ) : (
+        <p className="text-[13px] text-muted">{t("policyUpToDate")}</p>
+      )}
+    </div>
   );
 }
 
@@ -97,6 +152,7 @@ export function SettingsPage() {
     <>
       <PageHeader title={t("navSettings")} />
       <Loaded query={settings}>{(data) => <SettingsForm key={data.updated_at} initial={data} />}</Loaded>
+      <Policies />
     </>
   );
 }
@@ -104,9 +160,10 @@ export function SettingsPage() {
 function SettingsForm({ initial }: { initial: Settings }) {
   const { t } = useT();
   const [s, setS] = useState(initial);
+  const admin = useIsAdmin();
   const numbers: [keyof Settings, Key][] = [["commission_percent", "settingCommission"], ["top_up_min", "settingTopUpMin"], ["top_up_max", "settingTopUpMax"], ["withdraw_min", "settingWithdrawMin"]];
   const valid = s.commission_percent >= 0 && s.commission_percent <= 50 && s.top_up_min > 0 && s.top_up_max >= s.top_up_min && s.withdraw_min >= 100 && (!s.support_whatsapp || /^\+?\d{8,15}$/.test(s.support_whatsapp));
-  const switches: [keyof Settings, Key, Key?][] = [["cash_enabled", "settingCash"], ["allow_dev_top_up", "settingDevTopUp", "settingDevTopUpWarn"], ["show_test_otp", "settingTestOtp", "settingTestOtpWarn"]];
+  const switches: [keyof Settings, Key, Key?][] = [["cash_enabled", "settingCash"], ["allow_dev_top_up", "settingDevTopUp", "settingDevTopUpWarn"], ["show_test_otp", "settingTestOtp", "settingTestOtpWarn"], ["enforce_policy_acceptance", "settingEnforcePolicy", "settingEnforcePolicyWarn"]];
   const warning = (text: ReactNode) => <p className="mt-2 rounded-xl bg-error/10 p-3 text-[13px] text-error">{text}</p>;
   return (
     <div className="card max-w-2xl space-y-5 p-5 sm:p-6">
@@ -118,7 +175,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       </div>
       {switches.map(([key, label, warn]) => (
         <div key={key} className="border-t border-line pt-4">
-          <Toggle checked={s[key] as boolean} onChange={(v) => setS({ ...s, [key]: v })} label={t(label)} />
+          <Toggle checked={s[key] as boolean} onChange={(v) => setS({ ...s, [key]: v })} label={t(label)} disabled={!admin && (key === "allow_dev_top_up" || key === "show_test_otp")} />
           {warn && s[key] && warning(t(warn))}
         </div>
       ))}

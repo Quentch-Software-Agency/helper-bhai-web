@@ -31,8 +31,11 @@ export type UserStats = { tasks_done: number; rating: number | null; reviews: nu
 export type Me = { id: string; profile: Profile; details: ProfilePrivate };
 
 export type Page<T> = { rows: T[]; next: string | null };
-export type FeedQuery = { category?: string; district?: string; search?: string; cursor?: string | null };
-export type ListQuery = { page?: number; search?: string; status?: string };
+/** `within`: only tasks at most this many km from the viewer's saved position. */
+export type FeedQuery = { category?: string; district?: string; search?: string; within?: number; cursor?: string | null };
+export type BidLocation = { bid_id: string; district: string | null; area: string | null; distance_km: number | null };
+/** `from` and `to` are days (YYYY-MM-DD), both included. */
+export type ListQuery = { page?: number; search?: string; status?: string; from?: string; to?: string };
 export type Listing<T> = { rows: T[]; total: number };
 export const adminPageSize = 20;
 
@@ -41,11 +44,26 @@ export type TaskDraft = {
   payment_type: Enum<"payment_type">; district: string; area: string | null; show_area: boolean;
   /** Stored photo paths to keep, followed by new files to upload. */
   keep: string[]; files: File[];
+  /** Exact position and private directions; kept from everyone but the hired helper. */
+  location: { lat: number | null; lng: number | null; address: string };
 };
+export type Place = Row<"places">;
+export type UserLocation = Row<"user_locations">;
+export type TaskLocation = Row<"task_locations">;
+export type GeoResult = { lat?: number; lng?: number; area?: string | null; label: string };
+
+export type Person = { full_name: string; photo_path: string | null } | null;
+/** The chat between a poster and the helper they hired. */
+export type ChatSummary = Row<"task_chats"> & { task: { title: string; status: Enum<"task_status"> }; poster: Person; helper: Person };
+export type ChatMessage = Row<"chat_messages">;
+export type LiveLocation = Row<"live_locations">;
+export const chatLimits = { body: 1000, imageBytes: 25 * 1024 * 1024, videoBytes: 25 * 1024 * 1024, videoTypes: ["video/mp4", "video/webm", "video/quicktime"] };
 
 export type AdminUser = Profile & { details: ProfilePrivate | null };
+export type PolicyAcceptance = Row<"policy_acceptances">;
+export type PolicyState = { latest: number; accepted: number | null };
 export type AdminUserDetail = AdminUser & {
-  wallet: Wallet | null; tasks: Task[]; identity: Identity | null; transactions: Transaction[];
+  acceptances: PolicyAcceptance[]; wallet: Wallet | null; tasks: Task[]; identity: Identity | null; transactions: Transaction[];
 };
 export type DisputeFull = Dispute & { task: Task };
 export type IdentityFull = Identity & { user: Pick<Profile, "full_name" | "photo_path" | "username"> | null };
@@ -54,7 +72,7 @@ export type WithdrawalFull = Withdrawal & { user: Name };
 export type MethodFull = PaymentMethod & { user: Name };
 export type TransactionFull = Transaction & { user: Name };
 export type EarningFull = Earning & { task: { title: string } | null };
-export type AuditFull = AuditEntry & { actor: Name };
+export type AuditFull = AuditEntry;
 
 export type AdminStats = {
   users: { total: number; new_7d: number; suspended: number };
@@ -66,9 +84,11 @@ export type AdminStats = {
   tasks_per_day: { day: string; count: number }[];
 };
 
-export type PrivateBucket = "dispute-evidence" | "identity";
-export type Topic = "tasks" | "wallet" | "notifications" | "support" | "other";
+export type PrivateBucket = "dispute-evidence" | "identity" | "chat-media";
+export type Topic = "tasks" | "wallet" | "notifications" | "support" | "chat" | "live" | "other";
 
+export type WalletKind = "bkash" | "nagad" | "rocket";
+export type CardDraft = { brand: string; last4: string; holderName: string; bankName: string };
 export type SignUp = { name: string; phone: string; password: string; username: string; role: Enum<"user_role"> };
 
 export interface Api {
@@ -115,9 +135,20 @@ export interface Api {
   openTasks(q: FeedQuery): Promise<Page<Task>>;
   task(id: string): Promise<Task | null>;
   bids(taskId: string): Promise<Bid[]>;
+  /** For the poster: where bidders are, roughly. Those not sharing are left out. */
+  bidLocations(taskId: string): Promise<BidLocation[]>;
   postedBy(userId: string): Promise<Task[]>;
   assignedTo(userId: string): Promise<Task[]>;
   bidsBy(userId: string): Promise<MyBid[]>;
+  places(): Promise<Place[]>;
+  myLocation(): Promise<UserLocation | null>;
+  /** `resume`: the person asked for it, which also undoes "delete my location". */
+  saveLocation(position: { lat: number; lng: number; accuracy: number }, resume: boolean): Promise<void>;
+  setLocationSharing(on: boolean): Promise<void>;
+  clearLocation(): Promise<void>;
+  taskLocation(taskId: string): Promise<TaskLocation | null>;
+  /** Looks a place name up, or names a position. */
+  geocode(query: { q: string } | { lat: number; lng: number }): Promise<GeoResult | null>;
   createTask(draft: TaskDraft): Promise<string>;
   updateTask(id: string, draft: TaskDraft): Promise<void>;
   placeBid(taskId: string, amount: number, hours: number, message: string): Promise<void>;
@@ -140,8 +171,9 @@ export interface Api {
   topUp(amount: number): Promise<void>;
   withdraw(amount: number, method: Enum<"payout_method">, account: string): Promise<void>;
   paymentMethods(): Promise<PaymentMethod[]>;
-  requestBkashCode(phone: string): Promise<void>;
-  addBkash(phone: string, code: string): Promise<void>;
+  requestWalletCode(kind: WalletKind, phone: string): Promise<void>;
+  addWallet(kind: WalletKind, phone: string, code: string): Promise<void>;
+  addCard(card: CardDraft): Promise<void>;
   addBank(bank: { bankName: string; holderName: string; account: string; branch: string }): Promise<void>;
   setDefaultMethod(id: string): Promise<void>;
   removeMethod(id: string): Promise<void>;
@@ -154,7 +186,20 @@ export interface Api {
   sendSupport(body: string): Promise<void>;
   markSupportRead(conversationId?: string): Promise<void>;
   identity(): Promise<Identity | null>;
-  submitIdentity(selfie: File, front: File, back: File | null): Promise<void>;
+  /** The latest published policy version, and the latest one this person accepted. */
+  policyState(): Promise<PolicyState>;
+  acceptPolicies(version: number, language: "bn" | "en", context: "signup" | "update"): Promise<void>;
+  submitIdentity(selfie: File, front: File, back: File): Promise<void>;
+
+  // chat and live location, between the poster and the hired helper
+  chats(): Promise<ChatSummary[]>;
+  chatMessages(taskId: string): Promise<ChatMessage[]>;
+  sendChat(taskId: string, body: string, file: File | null): Promise<void>;
+  markChatRead(taskId: string): Promise<void>;
+  /** My own position, and the other person's while it is fresh. */
+  liveLocations(taskId: string): Promise<LiveLocation[]>;
+  shareLive(taskId: string, position: { lat: number; lng: number; accuracy: number }): Promise<void>;
+  stopLive(taskId: string): Promise<void>;
 
   // admin
   admin: {
@@ -162,7 +207,7 @@ export interface Api {
     users(q: ListQuery): Promise<Listing<AdminUser>>;
     user(id: string): Promise<AdminUserDetail | null>;
     staff(): Promise<{ id: string; full_name: string }[]>;
-    setRoles(id: string, isAdmin: boolean, isStaff: boolean): Promise<void>;
+    setRoles(id: string, isAdmin: boolean, isStaff: boolean, permissions: string[]): Promise<void>;
     suspend(id: string, suspend: boolean, reason: string): Promise<void>;
     blockWithdrawals(id: string, blocked: boolean): Promise<void>;
     deleteUser(id: string): Promise<void>;
@@ -180,10 +225,14 @@ export interface Api {
     completeWithdrawal(id: string, reference: string): Promise<void>;
     paymentMethods(q: ListQuery): Promise<Listing<MethodFull>>;
     verifyMethod(id: string, verified: boolean): Promise<void>;
+    publishPolicy(version: number): Promise<void>;
     transactions(q: ListQuery): Promise<Listing<TransactionFull>>;
     earnings(q: ListQuery): Promise<Listing<EarningFull>>;
     categories(): Promise<Category[]>;
     saveCategory(category: Category, fresh: boolean): Promise<void>;
+    categoryTaskCount(id: string): Promise<number>;
+    /** `moveTo` takes the category's tasks; needed when it has any. */
+    deleteCategory(id: string, moveTo: string | null): Promise<void>;
     saveSettings(settings: Partial<Settings>): Promise<void>;
     audit(q: ListQuery): Promise<Listing<AuditFull>>;
   };

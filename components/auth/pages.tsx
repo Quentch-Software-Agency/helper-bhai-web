@@ -4,9 +4,11 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
-import { usePhone, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
+import { Fresh, usePhone, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
 import { HeaderAction, LanguageSwitch, Logo, PrefButtons } from "@/components/shell/shell";
 import { Button, Field, Icon, Input, PasswordInput } from "@/components/ui";
+import { LocationStep } from "@/components/location";
+import { PolicyCheckbox } from "@/components/policy";
 import { api } from "@/lib/api";
 import { demoAccounts } from "@/lib/api/demo/seed";
 import type { Enum, SignUp } from "@/lib/api/types";
@@ -86,7 +88,7 @@ function useEnter() {
   };
 }
 
-export const LoginPage = () => <Suspense><Login /></Suspense>;
+export const LoginPage = () => <Suspense><Fresh><Login /></Fresh></Suspense>;
 function Login() {
   const { t } = useT();
   const showError = useShowError();
@@ -145,8 +147,9 @@ const roles: [Enum<"user_role">, string, Key, Key, string][] = [
   ["both", "users", "roleBothTitle", "roleBothBody", "max-md:bg-info/12 max-md:text-info"],
 ];
 
-export function SignUpPage() {
-  const { t } = useT();
+export const SignUpPage = () => <Fresh><SignUpFlow /></Fresh>;
+function SignUpFlow() {
+  const { t, lang } = useT();
   const showError = useShowError();
   const reset = useSessionReset();
   const router = useRouter();
@@ -154,6 +157,7 @@ export function SignUpPage() {
   const [data, setData] = useState<SignUp>({ name: "", phone: "", username: "", password: "", role: "both" });
   const [confirm, setConfirm] = useState("");
   const [tried, setTried] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const set = (key: keyof SignUp, value: string) => setData({ ...data, [key]: value });
 
   const errors = {
@@ -165,17 +169,22 @@ export function SignUpPage() {
   };
   const start = useMutation({ mutationFn: () => api.startSignUp(data), onSuccess: () => setStep(3), onError: showError });
   const finish = useMutation({
-    mutationFn: (code: string) => api.finishSignUp(data, code),
+    mutationFn: async (code: string) => {
+      await api.finishSignUp(data, code);
+      // If this fails the account exists; the policy screen asks again.
+      const state = await api.policyState();
+      await api.acceptPolicies(state.latest, lang, "signup").catch(showError);
+    },
     onSuccess: async () => {
       await reset();
-      router.replace("/");
+      setStep(4);
     },
     onError: showError,
   });
-  const steps: Key[] = ["signUpStepDetails", "signUpStepRole", "signUpStepVerify"];
+  const steps: Key[] = ["signUpStepDetails", "signUpStepRole", "signUpStepVerify", "locationStep"];
 
   return (
-    <AuthFrame title={t(step === 2 ? "roleTitle" : step === 3 ? "otpTitle" : "signUpTitle")} subtitle={t(step === 2 ? "roleSubtitle" : "signUpSubtitle")} onBack={() => (step > 1 ? setStep(step === 3 ? 2 : 1) : router.push("/login"))}>
+    <AuthFrame title={t(step === 2 ? "roleTitle" : step === 3 ? "otpTitle" : step === 4 ? "locationStep" : "signUpTitle")} subtitle={t(step === 2 ? "roleSubtitle" : "signUpSubtitle")} onBack={() => (step === 4 ? router.replace("/") : step > 1 ? setStep(step === 3 ? 2 : 1) : router.push("/login"))}>
       <ol className="mb-6 flex gap-2">
         {steps.map((key, i) => (
           <li key={key} aria-current={step === i + 1 ? "step" : undefined} className="flex-1">
@@ -224,15 +233,15 @@ export function SignUpPage() {
               {data.role === role && <Icon name="check_circle" className="shrink-0 text-lg text-brand md:!hidden" />}
             </button>
           ))}
-          <p className="text-[12.5px] text-muted">
-            {t("agreeNote")} <Link href="/terms" className="link">{t("termsOfService")}</Link> · <Link href="/privacy" className="link">{t("privacyPolicy")}</Link>
-          </p>
+          <PolicyCheckbox checked={agreed} onChange={setAgreed} />
           <div className="flex gap-3">
             <Button variant="secondary" onClick={() => setStep(1)}>{t("back")}</Button>
-            <Button className="flex-1" busy={start.isPending} onClick={() => start.mutate()}>{t("sendCodeButton")}</Button>
+            <Button className="flex-1" busy={start.isPending} disabled={!agreed} onClick={() => start.mutate()}>{t("sendCodeButton")}</Button>
           </div>
         </div>
       )}
+
+      {step === 4 && <LocationStep onDone={() => router.replace("/")} />}
 
       {step === 3 && (
         <>
@@ -244,7 +253,8 @@ export function SignUpPage() {
   );
 }
 
-export function ForgotPasswordPage() {
+export const ForgotPasswordPage = () => <Fresh><Forgot /></Fresh>;
+function Forgot() {
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();

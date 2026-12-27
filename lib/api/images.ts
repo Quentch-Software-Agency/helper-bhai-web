@@ -1,4 +1,5 @@
 import { ApiError } from "./errors";
+import { chatLimits } from "./types";
 
 /** Shrinks a chosen photo to a JPEG no wider or taller than `max` pixels. */
 export async function toJpeg(file: File, max = 1600): Promise<Blob> {
@@ -18,4 +19,15 @@ export async function toJpeg(file: File, max = 1600): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new ApiError("bad_file"))), "image/jpeg", 0.82),
   );
+}
+
+/** Whether a chosen file can go into a chat as a video; photos return false. */
+export function isChatVideo(file: File) {
+  if (file.type.startsWith("image/")) {
+    if (file.size > chatLimits.imageBytes) throw new ApiError("file_too_big");
+    return false;
+  }
+  if (!chatLimits.videoTypes.includes(file.type)) throw new ApiError("bad_media");
+  if (file.size > chatLimits.videoBytes) throw new ApiError("file_too_big");
+  return true;
 }

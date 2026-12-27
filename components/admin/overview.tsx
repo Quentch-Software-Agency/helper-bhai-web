@@ -8,11 +8,11 @@ import { api } from "@/lib/api";
 import { amount, taka } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { DailyChart } from "./chart";
-import { useIsAdmin } from "./kit";
+import { useCan } from "./kit";
 
 export function Overview() {
   const { t } = useT();
-  const admin = useIsAdmin();
+  const can = useCan();
   const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.admin.stats(), refetchInterval: 30_000 });
   return (
     <>
@@ -31,8 +31,8 @@ export function Overview() {
             ["statTopUps30", taka(s.money.top_ups_30d)],
           ];
           const queues: [Key, number, string, string, boolean][] = [
-            ["navDisputes", s.disputes_open, "/admin/disputes", "scale", true],
-            ["navWithdrawals", s.withdrawals_pending.count, "/admin/withdrawals", "upload", admin],
+            ["navDisputes", s.disputes_open, "/admin/disputes", "scale", can("view_disputes")],
+            ["navWithdrawals", s.withdrawals_pending.count, "/admin/withdrawals", "upload", can("withdrawals")],
           ];
           return (
             <div className="space-y-6">

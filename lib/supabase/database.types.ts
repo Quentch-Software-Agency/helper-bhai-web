@@ -1,6 +1,11 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2";
+  };
   public: {
     Tables: {
       app_settings: {
@@ -8,6 +13,7 @@ export type Database = {
           allow_dev_top_up: boolean;
           cash_enabled: boolean;
           commission_percent: number;
+          enforce_policy_acceptance: boolean;
           id: boolean;
           show_test_otp: boolean;
           support_whatsapp: string | null;
@@ -21,6 +27,7 @@ export type Database = {
           allow_dev_top_up?: boolean;
           cash_enabled?: boolean;
           commission_percent?: number;
+          enforce_policy_acceptance?: boolean;
           id?: boolean;
           show_test_otp?: boolean;
           support_whatsapp?: string | null;
@@ -33,6 +40,7 @@ export type Database = {
           allow_dev_top_up?: boolean;
           cash_enabled?: boolean;
           commission_percent?: number;
+          enforce_policy_acceptance?: boolean;
           id?: boolean;
           show_test_otp?: boolean;
           support_whatsapp?: string | null;
@@ -47,26 +55,38 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          actor_name: string | null;
           created_at: string;
           details: NonNullable<Json>;
           id: number;
+          label: string | null;
+          subject_id: string | null;
+          subject_name: string | null;
           target: string;
         };
         ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
+          actor_name?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           id?: never;
+          label?: string | null;
+          subject_id?: string | null;
+          subject_name?: string | null;
           target: string;
         };
         Update: {
           action?: string;
           actor_id?: string | null;
+          actor_name?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           id?: never;
+          label?: string | null;
+          subject_id?: string | null;
+          subject_name?: string | null;
           target?: string;
         };
         Relationships: [
@@ -146,7 +166,7 @@ export type Database = {
         Insert: {
           active?: boolean;
           color: string;
-          icon: string;
+          icon?: string;
           icon_svg?: string | null;
           id: string;
           name_bn: string;
@@ -164,6 +184,52 @@ export type Database = {
           sort_order?: number;
         };
         Relationships: [];
+      };
+      chat_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          media_path: string | null;
+          media_type: string | null;
+          sender_id: string;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          media_path?: string | null;
+          media_type?: string | null;
+          sender_id: string;
+          task_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          media_path?: string | null;
+          media_type?: string | null;
+          sender_id?: string;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "task_chats";
+            referencedColumns: ["task_id"];
+          },
+        ];
       };
       device_tokens: {
         Row: {
@@ -266,6 +332,41 @@ export type Database = {
           },
         ];
       };
+      geocode_cache: {
+        Row: {
+          created_at: string;
+          key: string;
+          result: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key: string;
+          result: NonNullable<Json>;
+        };
+        Update: {
+          created_at?: string;
+          key?: string;
+          result?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      geocode_throttle: {
+        Row: {
+          id: boolean;
+          next_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          next_at?: string;
+        };
+        Update: {
+          id?: boolean;
+          next_at?: string;
+        };
+        Relationships: [];
+      };
       identity_verifications: {
         Row: {
           created_at: string;
@@ -314,6 +415,49 @@ export type Database = {
           },
           {
             foreignKeyName: "identity_verifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      live_locations: {
+        Row: {
+          accuracy: number | null;
+          lat: number;
+          lng: number;
+          task_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy?: number | null;
+          lat: number;
+          lng: number;
+          task_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accuracy?: number | null;
+          lat?: number;
+          lng?: number;
+          task_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "live_locations_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "live_locations_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -418,6 +562,31 @@ export type Database = {
           },
         ];
       };
+      places: {
+        Row: {
+          area: string | null;
+          district: string;
+          id: number;
+          lat: number;
+          lng: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          area?: string | null;
+          district: string;
+          id?: never;
+          lat: number;
+          lng: number;
+        };
+        Update: {
+          area?: string | null;
+          district?: string;
+          id?: never;
+          lat?: number;
+          lng?: number;
+        };
+        Relationships: [];
+      };
       platform_earnings: {
         Row: {
           commission: number;
@@ -451,6 +620,79 @@ export type Database = {
           },
         ];
       };
+      policy_acceptances: {
+        Row: {
+          accepted_at: string;
+          context: string;
+          id: string;
+          language: string;
+          user_agent: string | null;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          context: string;
+          id?: string;
+          language: string;
+          user_agent?: string | null;
+          user_id: string;
+          version: number;
+        };
+        Update: {
+          accepted_at?: string;
+          context?: string;
+          id?: string;
+          language?: string;
+          user_agent?: string | null;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "policy_acceptances_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "policy_acceptances_version_fkey";
+            columns: ["version"];
+            isOneToOne: false;
+            referencedRelation: "policy_versions";
+            referencedColumns: ["version"];
+          },
+        ];
+      };
+      policy_versions: {
+        Row: {
+          published_at: string;
+          published_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          published_at?: string;
+          published_by?: string | null;
+          version: number;
+        };
+        Update: {
+          published_at?: string;
+          published_by?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "policy_versions_published_by_fkey";
+            columns: ["published_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profile_private: {
         Row: {
           address: string | null;
@@ -459,6 +701,7 @@ export type Database = {
           id: string;
           is_admin: boolean;
           is_staff: boolean;
+          permissions: string[];
           phone: string | null;
           service_area: string | null;
           signed_up_at: string | null;
@@ -475,6 +718,7 @@ export type Database = {
           id: string;
           is_admin?: boolean;
           is_staff?: boolean;
+          permissions?: string[];
           phone?: string | null;
           service_area?: string | null;
           signed_up_at?: string | null;
@@ -490,6 +734,7 @@ export type Database = {
           id?: string;
           is_admin?: boolean;
           is_staff?: boolean;
+          permissions?: string[];
           phone?: string | null;
           service_area?: string | null;
           signed_up_at?: string | null;
@@ -516,11 +761,16 @@ export type Database = {
           created_at: string;
           deleted: boolean;
           full_name: string;
+          helper_rating: number | null;
+          helper_reviews_count: number;
           id: string;
           photo_path: string | null;
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          seeker_rating: number | null;
+          seeker_reviews_count: number;
+          service_area: string | null;
           service_categories: string[];
           skills: string[];
           updated_at: string;
@@ -537,11 +787,16 @@ export type Database = {
           created_at?: string;
           deleted?: boolean;
           full_name: string;
+          helper_rating?: number | null;
+          helper_reviews_count?: number;
           id: string;
           photo_path?: string | null;
           rating?: number | null;
           reviews_count?: number;
           role?: Database["public"]["Enums"]["user_role"];
+          seeker_rating?: number | null;
+          seeker_reviews_count?: number;
+          service_area?: string | null;
           service_categories?: string[];
           skills?: string[];
           updated_at?: string;
@@ -557,11 +812,16 @@ export type Database = {
           created_at?: string;
           deleted?: boolean;
           full_name?: string;
+          helper_rating?: number | null;
+          helper_reviews_count?: number;
           id?: string;
           photo_path?: string | null;
           rating?: number | null;
           reviews_count?: number;
           role?: Database["public"]["Enums"]["user_role"];
+          seeker_rating?: number | null;
+          seeker_reviews_count?: number;
+          service_area?: string | null;
           service_categories?: string[];
           skills?: string[];
           updated_at?: string;
@@ -579,6 +839,7 @@ export type Database = {
           id: string;
           rating: number;
           reviewee_id: string;
+          reviewee_role: Database["public"]["Enums"]["active_profile_mode"];
           reviewer_id: string;
           task_id: string;
         };
@@ -589,6 +850,7 @@ export type Database = {
           id?: string;
           rating: number;
           reviewee_id: string;
+          reviewee_role: Database["public"]["Enums"]["active_profile_mode"];
           reviewer_id: string;
           task_id: string;
         };
@@ -598,6 +860,7 @@ export type Database = {
           id?: string;
           rating?: number;
           reviewee_id?: string;
+          reviewee_role?: Database["public"]["Enums"]["active_profile_mode"];
           reviewer_id?: string;
           task_id?: string;
         };
@@ -720,10 +983,101 @@ export type Database = {
           },
         ];
       };
+      task_chats: {
+        Row: {
+          created_at: string;
+          helper_id: string;
+          helper_unread: number;
+          last_message: string | null;
+          last_message_at: string | null;
+          poster_id: string;
+          poster_unread: number;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          helper_id: string;
+          helper_unread?: number;
+          last_message?: string | null;
+          last_message_at?: string | null;
+          poster_id: string;
+          poster_unread?: number;
+          task_id: string;
+        };
+        Update: {
+          created_at?: string;
+          helper_id?: string;
+          helper_unread?: number;
+          last_message?: string | null;
+          last_message_at?: string | null;
+          poster_id?: string;
+          poster_unread?: number;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_chats_helper_id_fkey";
+            columns: ["helper_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_chats_poster_id_fkey";
+            columns: ["poster_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_chats_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: true;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      task_locations: {
+        Row: {
+          address: string | null;
+          lat: number | null;
+          lng: number | null;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_locations_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: true;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tasks: {
         Row: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -744,11 +1098,14 @@ export type Database = {
           title: string;
           updated_at: string;
           work_done: boolean;
+          distance_km: number | null;
         };
-        ComputedFields: never;
+        ComputedFields: "distance_km";
         Insert: {
           accepted_bid_id?: string | null;
           agreed_amount?: number | null;
+          approx_lat?: number | null;
+          approx_lng?: number | null;
           area?: string | null;
           bids_count?: number;
           budget: number;
@@ -773,6 +1130,8 @@ export type Database = {
         Update: {
           accepted_bid_id?: string | null;
           agreed_amount?: number | null;
+          approx_lat?: number | null;
+          approx_lng?: number | null;
           area?: string | null;
           bids_count?: number;
           budget?: number;
@@ -820,6 +1179,45 @@ export type Database = {
             foreignKeyName: "tasks_poster_id_fkey";
             columns: ["poster_id"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_locations: {
+        Row: {
+          accuracy: number | null;
+          lat: number | null;
+          lng: number | null;
+          paused: boolean;
+          sharing: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy?: number | null;
+          lat?: number | null;
+          lng?: number | null;
+          paused?: boolean;
+          sharing?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accuracy?: number | null;
+          lat?: number | null;
+          lng?: number | null;
+          paused?: boolean;
+          sharing?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_locations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -964,11 +1362,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      _all_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      _can_bid: { Args: { p_user_id: string }; Returns: boolean };
+      _can_post_tasks: { Args: { p_user_id: string }; Returns: boolean };
       _can_view_evidence: { Args: { p_path: string }; Returns: boolean };
       _delete_account: { Args: { p_user: string }; Returns: undefined };
       _fail: { Args: { code: string }; Returns: undefined };
+      _geocode_slot: { Args: Record<PropertyKey, never>; Returns: boolean };
       _has_bid_on: { Args: { p_task_id: string }; Returns: boolean };
       _has_contact_info: { Args: { t: string }; Returns: boolean };
+      _km: {
+        Args: { lat1: number; lat2: number; lng1: number; lng2: number };
+        Returns: number;
+      };
       _me: { Args: Record<PropertyKey, never>; Returns: string };
       _notify: {
         Args: {
@@ -990,12 +1396,22 @@ export type Database = {
         };
         Returns: undefined;
       };
+      _require: { Args: { p_permission: string }; Returns: string };
       _require_admin: { Args: Record<PropertyKey, never>; Returns: string };
+      _require_policy: { Args: { p_user_id: string }; Returns: undefined };
+      _require_profile_location: {
+        Args: { p_user_id: string };
+        Returns: undefined;
+      };
+      _require_verified: { Args: { p_user_id: string }; Returns: undefined };
+      _sync_role_ratings: { Args: { p_user: string }; Returns: undefined };
       accept_bid: {
         Args: { p_bid_id: string };
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1024,8 +1440,52 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      accept_policies: {
+        Args: { p_context?: string; p_language: string; p_version: number };
+        Returns: {
+          accepted_at: string;
+          context: string;
+          id: string;
+          language: string;
+          user_agent: string | null;
+          user_id: string;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "policy_acceptances";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       add_bkash: {
         Args: { p_code: string; p_phone: string };
+        Returns: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_methods";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      add_card: {
+        Args: {
+          p_bank_name: string;
+          p_brand: string;
+          p_holder_name: string;
+          p_last4: string;
+        };
         Returns: {
           account: string;
           bank_name: string | null;
@@ -1072,6 +1532,31 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      add_wallet: {
+        Args: {
+          p_code: string;
+          p_kind: Database["public"]["Enums"]["payment_method_kind"];
+          p_phone: string;
+        };
+        Returns: {
+          account: string;
+          bank_name: string | null;
+          branch: string | null;
+          created_at: string;
+          holder_name: string | null;
+          id: string;
+          is_default: boolean;
+          kind: Database["public"]["Enums"]["payment_method_kind"];
+          user_id: string;
+          verified: boolean;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_methods";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       admin_block_withdrawals: {
         Args: { p_blocked: boolean; p_user_id: string };
         Returns: undefined;
@@ -1081,6 +1566,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1151,9 +1638,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_delete_category: {
+        Args: { p_id: string; p_move_to?: string };
+        Returns: undefined;
+      };
       admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
       admin_set_roles: {
-        Args: { p_is_admin: boolean; p_is_staff: boolean; p_user_id: string };
+        Args: {
+          p_is_admin: boolean;
+          p_is_staff: boolean;
+          p_permissions?: string[];
+          p_user_id: string;
+        };
         Returns: undefined;
       };
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1165,11 +1661,23 @@ export type Database = {
         Args: { p_id: string; p_verified: boolean };
         Returns: undefined;
       };
+      bid_locations: {
+        Args: { p_task_id: string };
+        Returns: {
+          area: string;
+          bid_id: string;
+          distance_km: number;
+          district: string;
+        }[];
+      };
+      can: { Args: { p_permission: string }; Returns: boolean };
       cancel_task: {
         Args: { p_task_id: string };
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1198,7 +1706,11 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      check_sign_up: { Args: { p_phone: string; p_username?: string }; Returns: Json };
+      category_task_count: { Args: { p_id: string }; Returns: number };
+      check_sign_up: {
+        Args: { p_phone: string; p_username?: string };
+        Returns: Json;
+      };
       claim_sms: {
         Args: { p_id: number };
         Returns: {
@@ -1213,19 +1725,29 @@ export type Database = {
           p_username?: string;
         };
         Returns: {
+          about_me: string | null;
+          active_mode: Database["public"]["Enums"]["active_profile_mode"];
           completed_jobs: number;
           created_at: string;
           deleted: boolean;
           full_name: string;
+          helper_rating: number | null;
+          helper_reviews_count: number;
           id: string;
           photo_path: string | null;
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          seeker_rating: number | null;
+          seeker_reviews_count: number;
+          service_area: string | null;
+          service_categories: string[];
+          skills: string[];
           updated_at: string;
           username: string | null;
           verified: boolean;
           verified_at: string | null;
+          work_experience: string | null;
         };
         SetofOptions: {
           from: "*";
@@ -1234,7 +1756,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      delete_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      delete_my_location: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       dev_top_up: {
         Args: { p_amount: number };
         Returns: {
@@ -1250,16 +1779,34 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      finish_sms: { Args: { p_error?: string; p_id: number; p_ok: boolean }; Returns: undefined };
+      distance_km: {
+        Args: {
+          t: Omit<
+            Database["public"]["Tables"]["tasks"]["Row"],
+            Database["public"]["Tables"]["tasks"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
+      finish_sms: {
+        Args: { p_error?: string; p_id: number; p_ok: boolean };
+        Returns: undefined;
+      };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_suspended: { Args: Record<PropertyKey, never>; Returns: boolean };
-      mark_all_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined };
+      mark_all_notifications_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      mark_chat_read: { Args: { p_task_id: string }; Returns: undefined };
       mark_done: {
         Args: { p_task_id: string };
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1288,7 +1835,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      mark_support_read: { Args: { p_conversation_id?: string }; Returns: undefined };
+      mark_support_read: {
+        Args: { p_conversation_id?: string };
+        Returns: undefined;
+      };
       open_dispute: {
         Args: { p_evidence?: string[]; p_reason: string; p_task_id: string };
         Returns: {
@@ -1314,7 +1864,12 @@ export type Database = {
       };
       phone_for_username: { Args: { p_username: string }; Returns: Json };
       place_bid: {
-        Args: { p_amount: number; p_delivery_hours: number; p_message?: string; p_task_id: string };
+        Args: {
+          p_amount: number;
+          p_delivery_hours: number;
+          p_message?: string;
+          p_task_id: string;
+        };
         Returns: {
           amount: number;
           created_at: string;
@@ -1333,13 +1888,35 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      record_username_failure: { Args: { p_username: string }; Returns: undefined };
-      register_device: { Args: { p_platform?: string; p_token: string }; Returns: undefined };
+      publish_policy_version: {
+        Args: { p_version: number };
+        Returns: {
+          published_at: string;
+          published_by: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "policy_versions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_username_failure: {
+        Args: { p_username: string };
+        Returns: undefined;
+      };
+      register_device: {
+        Args: { p_platform?: string; p_token: string };
+        Returns: undefined;
+      };
       release_payment: {
         Args: { p_task_id: string };
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1368,7 +1945,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      remove_payment_method: { Args: { p_method_id: string }; Returns: undefined };
+      remove_payment_method: {
+        Args: { p_method_id: string };
+        Returns: undefined;
+      };
       reply_support: {
         Args: { p_body: string; p_conversation_id: string };
         Returns: {
@@ -1387,9 +1967,12 @@ export type Database = {
         };
       };
       request_bkash_code: { Args: { p_phone: string }; Returns: undefined };
-      set_active_mode: {
-        Args: { p_mode: Database["public"]["Enums"]["active_profile_mode"] };
-        Returns: Database["public"]["Tables"]["profiles"]["Row"];
+      request_wallet_code: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["payment_method_kind"];
+          p_phone: string;
+        };
+        Returns: undefined;
       };
       request_withdrawal: {
         Args: {
@@ -1444,7 +2027,11 @@ export type Database = {
         };
       };
       respond_dispute: {
-        Args: { p_dispute_id: string; p_evidence?: string[]; p_response: string };
+        Args: {
+          p_dispute_id: string;
+          p_evidence?: string[];
+          p_response: string;
+        };
         Returns: {
           admin_note: string | null;
           created_at: string;
@@ -1487,6 +2074,52 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      save_my_location: {
+        Args: {
+          p_accuracy?: number;
+          p_lat: number;
+          p_lng: number;
+          p_resume?: boolean;
+        };
+        Returns: {
+          accuracy: number | null;
+          lat: number | null;
+          lng: number | null;
+          paused: boolean;
+          sharing: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "user_locations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      send_chat_message: {
+        Args: {
+          p_body?: string;
+          p_media_path?: string;
+          p_media_type?: string;
+          p_task_id: string;
+        };
+        Returns: {
+          body: string;
+          created_at: string;
+          id: string;
+          media_path: string | null;
+          media_type: string | null;
+          sender_id: string;
+          task_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "chat_messages";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       send_support_message: {
         Args: { p_body: string };
         Returns: {
@@ -1504,12 +2137,70 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      set_default_payment_method: { Args: { p_method_id: string }; Returns: undefined };
+      set_active_mode: {
+        Args: { p_mode: Database["public"]["Enums"]["active_profile_mode"] };
+        Returns: {
+          about_me: string | null;
+          active_mode: Database["public"]["Enums"]["active_profile_mode"];
+          completed_jobs: number;
+          created_at: string;
+          deleted: boolean;
+          full_name: string;
+          helper_rating: number | null;
+          helper_reviews_count: number;
+          id: string;
+          photo_path: string | null;
+          rating: number | null;
+          reviews_count: number;
+          role: Database["public"]["Enums"]["user_role"];
+          seeker_rating: number | null;
+          seeker_reviews_count: number;
+          service_area: string | null;
+          service_categories: string[];
+          skills: string[];
+          updated_at: string;
+          username: string | null;
+          verified: boolean;
+          verified_at: string | null;
+          work_experience: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "profiles";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_default_payment_method: {
+        Args: { p_method_id: string };
+        Returns: undefined;
+      };
+      set_location_sharing: { Args: { p_on: boolean }; Returns: undefined };
+      set_task_location: {
+        Args: {
+          p_address?: string;
+          p_lat?: number;
+          p_lng?: number;
+          p_task_id: string;
+        };
+        Returns: undefined;
+      };
+      share_live_location: {
+        Args: {
+          p_accuracy?: number;
+          p_lat: number;
+          p_lng: number;
+          p_task_id: string;
+        };
+        Returns: undefined;
+      };
       start_work: {
         Args: { p_task_id: string };
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1538,8 +2229,13 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      stop_live_location: { Args: { p_task_id: string }; Returns: undefined };
       submit_identity_verification: {
-        Args: { p_id_back_path?: string; p_id_front_path: string; p_selfie_path: string };
+        Args: {
+          p_id_back_path?: string;
+          p_id_front_path: string;
+          p_selfie_path: string;
+        };
         Returns: {
           created_at: string;
           id: string;
@@ -1564,6 +2260,8 @@ export type Database = {
         Returns: {
           accepted_bid_id: string | null;
           agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
           area: string | null;
           bids_count: number;
           budget: number;
@@ -1592,10 +2290,22 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      support_staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          full_name: string;
+          id: string;
+        }[];
+      };
       test_otp: { Args: { p_phone: string }; Returns: string };
       unregister_device: { Args: { p_token: string }; Returns: undefined };
       update_bid: {
-        Args: { p_amount: number; p_bid_id: string; p_delivery_hours: number; p_message?: string };
+        Args: {
+          p_amount: number;
+          p_bid_id: string;
+          p_delivery_hours: number;
+          p_message?: string;
+        };
         Returns: {
           amount: number;
           created_at: string;
@@ -1662,8 +2372,10 @@ export type Database = {
         | "dispute_opened"
         | "dispute_resolved"
         | "support_reply"
-        | "identity_reviewed";
-      payment_method_kind: "bkash" | "bank";
+        | "identity_reviewed"
+        | "task_updated"
+        | "chat_message";
+      payment_method_kind: "bkash" | "bank" | "nagad" | "rocket" | "card";
       payment_type: "wallet" | "cash";
       payout_method: "bkash" | "nagad" | "rocket" | "card" | "bank";
       support_status: "open" | "closed";
@@ -1699,7 +2411,9 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
@@ -1723,7 +2437,9 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -1746,7 +2462,9 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -1769,7 +2487,9 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -1784,7 +2504,9 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
@@ -1793,6 +2515,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      active_profile_mode: ["seeker", "helper"],
       bid_status: ["pending", "accepted", "rejected", "withdrawn"],
       dispute_status: ["open", "refund_poster", "pay_helper", "dismissed"],
       notification_kind: [
@@ -1806,8 +2529,10 @@ export const Constants = {
         "dispute_resolved",
         "support_reply",
         "identity_reviewed",
+        "task_updated",
+        "chat_message",
       ],
-      payment_method_kind: ["bkash", "bank"],
+      payment_method_kind: ["bkash", "bank", "nagad", "rocket", "card"],
       payment_type: ["wallet", "cash"],
       payout_method: ["bkash", "nagad", "rocket", "card", "bank"],
       support_status: ["open", "closed"],
