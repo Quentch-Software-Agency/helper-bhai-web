@@ -19,6 +19,7 @@ function describe(n: Notification, t: T): { icon: string; title: Key; body: stri
     case "new_bid": return { icon: "bid", title: "notifNewBidTitle", body: t("notifNewBidNoName", { amount: money, task }), href: link };
     case "bid_accepted": return { icon: "thumbs_up", title: "notifBidAcceptedTitle", body: t("notifBidAcceptedBody", { task }), href: link };
     case "task_updated": return { icon: "edit", title: "notifTaskUpdatedTitle", body: t("notifTaskUpdatedBody", { task }), href: link };
+    case "chat_message": return { icon: "chat", title: "notifChatTitle", body: t("notifChatBody", { name: data.name ?? "", task }), href: n.task_id ? `/messages/${n.task_id}` : "/messages" };
     case "work_done": return { icon: "check_circle", title: "notifCompletedTitle", body: t("notifCompletedBody", { task }), href: link };
     case "payment_released": return { icon: "hand_coins", title: "notifPaymentTitle", body: t("notifPaymentBody", { amount: money }), href: "/wallet" };
     case "top_up": return { icon: "wallet", title: "notifTopUpTitle", body: t("notifTopUpBody", { amount: money }), href: "/wallet" };

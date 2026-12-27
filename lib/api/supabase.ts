@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { feedPageSize, toStoredPhone } from "@/lib/rules";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
-import { toJpeg } from "./images";
-import { adminPageSize, type Api, type Bid, type BidLocation, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
+import { isChatVideo, toJpeg } from "./images";
+import { adminPageSize, type Api, type Bid, type BidLocation, type ChatSummary, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
 
 const TASK = "*, distance_km, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
 const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating:helper_rating, completed_jobs, verified, photo_path)" as const;
@@ -88,6 +88,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       const tables: Record<string, Topic> = {
         tasks: "tasks", bids: "tasks", wallets: "wallet", notifications: "notifications",
         support_conversations: "support", support_messages: "support",
+        task_chats: "chat", chat_messages: "chat", live_locations: "live",
       };
       const channel = db.channel("web-changes");
       for (const [table, topic] of Object.entries(tables)) {
@@ -388,6 +389,32 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       ]);
       check(await db.rpc("submit_identity_verification", { p_selfie_path: s, p_id_front_path: f, p_id_back_path: b }));
     },
+
+    async chats() {
+      const rows = ok(await db.from("task_chats")
+        .select("*, task:tasks!task_chats_task_id_fkey(title, status), poster:profiles!task_chats_poster_id_fkey(full_name, photo_path), helper:profiles!task_chats_helper_id_fkey(full_name, photo_path)")
+        .order("last_message_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }));
+      return rows as unknown as ChatSummary[];
+    },
+    // The newest 200, oldest first.
+    chatMessages: async (taskId) => ok(await db.from("chat_messages").select().eq("task_id", taskId).order("created_at", { ascending: false }).limit(200)).reverse(),
+    async sendChat(taskId, body, file) {
+      let path: string | undefined;
+      let type: "image" | "video" | undefined;
+      if (file) {
+        type = isChatVideo(file) ? "video" : "image";
+        const blob = type === "video" ? file : await toJpeg(file);
+        const extension = type === "image" ? "jpg" : file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4";
+        path = `${taskId}/${await uid()}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
+        check(await db.storage.from("chat-media").upload(path, blob, { contentType: type === "image" ? "image/jpeg" : file.type }));
+      }
+      check(await db.rpc("send_chat_message", { p_task_id: taskId, p_body: body.trim(), p_media_path: path, p_media_type: type }));
+    },
+    markChatRead: async (taskId) => check(await db.rpc("mark_chat_read", { p_task_id: taskId })),
+    liveLocations: async (taskId) => ok(await db.from("live_locations").select().eq("task_id", taskId)),
+    shareLive: async (taskId, { lat, lng, accuracy }) =>
+      check(await db.rpc("share_live_location", { p_task_id: taskId, p_lat: lat, p_lng: lng, p_accuracy: accuracy })),
+    stopLive: async (taskId) => check(await db.rpc("stop_live_location", { p_task_id: taskId })),
 
     admin: {
       stats: async () => ok(await db.rpc("admin_stats")) as never,

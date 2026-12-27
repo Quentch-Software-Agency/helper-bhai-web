@@ -15,6 +15,7 @@ import type { Bid, Me, Task } from "@/lib/api/types";
 import { amount, date, duration, taka, timeAgo } from "@/lib/format";
 import { commissionOn, deliveryPresets, hasContactInfo, task as rules } from "@/lib/rules";
 import { DisputePanel } from "./dispute";
+import { LivePanel, MessageButton } from "./live";
 import { bidStatus, CategoryIcon, categoryName, place, TaskStatus } from "./shared";
 
 export function TaskPage() {
@@ -92,6 +93,8 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
           </article>
 
           {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
+          {(isPoster || isHelper) && <MessageButton task={task} me={me!} />}
+          {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <LivePanel task={task} me={me!} />}
           {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
           {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
@@ -238,6 +241,8 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
       )}
 
       {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
+      {(isPoster || isHelper) && <MessageButton task={task} me={me!} />}
+      {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <LivePanel task={task} me={me!} />}
       {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
       {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 

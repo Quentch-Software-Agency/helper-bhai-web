@@ -55,6 +55,16 @@ export const useUnread = () => {
   return query.data?.filter((n) => !n.read).length ?? 0;
 };
 
+export const useChats = () => {
+  const me = useMe().data;
+  return useQuery({ queryKey: ["chat", "list", me?.id], queryFn: () => api.chats(), enabled: !!me });
+};
+
+export const useChatUnread = () => {
+  const me = useMe().data?.id;
+  return useChats().data?.reduce((sum, c) => sum + (c.poster_id === me ? c.poster_unread : c.helper_unread), 0) ?? 0;
+};
+
 const tabs: { href: string; label: Key; icon: string; active?: string }[] = [
   { href: "/", label: "navHome", icon: "home", active: "home_fill" },
   { href: "/post", label: "navPostTask", icon: "plus" },
@@ -69,6 +79,7 @@ function Header() {
   const { t } = useT();
   const path = usePathname();
   const unread = useUnread();
+  const chatUnread = useChatUnread();
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
       <div className="shell flex h-16 items-center gap-4">
@@ -86,6 +97,10 @@ function Header() {
           {me ? (
             <>
               {me.profile.role === "both" && <ModeSwitch me={me} />}
+              <Link href="/messages" className="btn-ghost relative grid h-10 w-10 place-items-center rounded-lg text-xl" aria-label={t("chatTitle")}>
+                <Icon name="chat" />
+                {chatUnread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(chatUnread, 99)}</span>}
+              </Link>
               <Link href="/notifications" className="btn-ghost relative grid h-10 w-10 place-items-center rounded-lg text-xl" aria-label={t("notificationsTitle")}>
                 <Icon name="bell" />
                 {unread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(unread, 99)}</span>}

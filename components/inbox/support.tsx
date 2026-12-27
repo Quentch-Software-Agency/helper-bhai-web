@@ -7,7 +7,7 @@ import { HeaderAction, RequireAuth, Screen } from "@/components/shell/shell";
 import { Animation, Icon } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
-import { Chat } from "./chat";
+import { Chat, supportItems } from "./chat";
 
 export function SupportPage() {
   return <RequireAuth>{(me) => <Support me={me} />}</RequireAuth>;
@@ -45,7 +45,7 @@ function Support({ me }: { me: Me }) {
           <div className="m-auto p-6 text-center"><Animation name="chat" /><p className="text-muted">{t("supportEmpty")}</p></div>
         )}
         <div className={`flex min-h-0 flex-col ${messages.length ? "flex-1" : ""}`}>
-          <Chat messages={messages} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
+          <Chat messages={supportItems(messages, false, t("supportTeam"))} placeholder={t("supportPlaceholder")} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
         </div>
       </section>
     </Screen>

@@ -173,6 +173,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      chat_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          media_path: string | null;
+          media_type: string | null;
+          sender_id: string;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          media_path?: string | null;
+          media_type?: string | null;
+          sender_id: string;
+          task_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          media_path?: string | null;
+          media_type?: string | null;
+          sender_id?: string;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "task_chats";
+            referencedColumns: ["task_id"];
+          },
+        ];
+      };
       device_tokens: {
         Row: {
           created_at: string;
@@ -357,6 +403,49 @@ export type Database = {
           },
           {
             foreignKeyName: "identity_verifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      live_locations: {
+        Row: {
+          accuracy: number | null;
+          lat: number;
+          lng: number;
+          task_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy?: number | null;
+          lat: number;
+          lng: number;
+          task_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accuracy?: number | null;
+          lat?: number;
+          lng?: number;
+          task_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "live_locations_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "live_locations_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -875,6 +964,62 @@ export type Database = {
             columns: ["sender_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      task_chats: {
+        Row: {
+          created_at: string;
+          helper_id: string;
+          helper_unread: number;
+          last_message: string | null;
+          last_message_at: string | null;
+          poster_id: string;
+          poster_unread: number;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          helper_id: string;
+          helper_unread?: number;
+          last_message?: string | null;
+          last_message_at?: string | null;
+          poster_id: string;
+          poster_unread?: number;
+          task_id: string;
+        };
+        Update: {
+          created_at?: string;
+          helper_id?: string;
+          helper_unread?: number;
+          last_message?: string | null;
+          last_message_at?: string | null;
+          poster_id?: string;
+          poster_unread?: number;
+          task_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_chats_helper_id_fkey";
+            columns: ["helper_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_chats_poster_id_fkey";
+            columns: ["poster_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_chats_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: true;
+            referencedRelation: "tasks";
             referencedColumns: ["id"];
           },
         ];
@@ -1630,6 +1775,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      mark_chat_read: { Args: { p_task_id: string }; Returns: undefined };
       mark_done: {
         Args: { p_task_id: string };
         Returns: {
@@ -1927,6 +2073,29 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      send_chat_message: {
+        Args: {
+          p_body?: string;
+          p_media_path?: string;
+          p_media_type?: string;
+          p_task_id: string;
+        };
+        Returns: {
+          body: string;
+          created_at: string;
+          id: string;
+          media_path: string | null;
+          media_type: string | null;
+          sender_id: string;
+          task_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "chat_messages";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       send_support_message: {
         Args: { p_body: string };
         Returns: {
@@ -1992,6 +2161,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      share_live_location: {
+        Args: {
+          p_accuracy?: number;
+          p_lat: number;
+          p_lng: number;
+          p_task_id: string;
+        };
+        Returns: undefined;
+      };
       start_work: {
         Args: { p_task_id: string };
         Returns: {
@@ -2027,6 +2205,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      stop_live_location: { Args: { p_task_id: string }; Returns: undefined };
       submit_identity_verification: {
         Args: {
           p_id_back_path?: string;
@@ -2163,7 +2342,8 @@ export type Database = {
         | "dispute_resolved"
         | "support_reply"
         | "identity_reviewed"
-        | "task_updated";
+        | "task_updated"
+        | "chat_message";
       payment_method_kind: "bkash" | "bank" | "nagad" | "rocket" | "card";
       payment_type: "wallet" | "cash";
       payout_method: "bkash" | "nagad" | "rocket" | "card" | "bank";
@@ -2319,6 +2499,7 @@ export const Constants = {
         "support_reply",
         "identity_reviewed",
         "task_updated",
+        "chat_message",
       ],
       payment_method_kind: ["bkash", "bank", "nagad", "rocket", "card"],
       payment_type: ["wallet", "cash"],

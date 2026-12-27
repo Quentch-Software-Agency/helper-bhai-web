@@ -211,6 +211,7 @@ function Own({ me }: { me: Me }) {
               <>
                 <div className={rowClass}><RowIcon name="translate" /><span className="flex-1 font-semibold">{t("language")}</span><LanguageSwitch /></div>
                 <div className={rowClass}><RowIcon name={theme === "dark" ? "moon" : "sun"} /><span className="flex-1"><Toggle checked={theme === "dark"} onChange={(v) => setTheme(v ? "dark" : "light")} label={t("darkMode")} /></span></div>
+                <Row icon="chat" label={t("chatTitle")} href="/messages" />
                 <Row icon="bell" label={t("notificationsTitle")} href="/notifications" />
                 <Row icon="scan_face" label={t("identityVerification")} hint={verification} href="/verify" />
               </>

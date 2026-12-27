@@ -43,6 +43,7 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 | `/tasks/[taskId]`, `/tasks/[taskId]/edit` | Bids, hiring, progress, payment, disputes, reviews |
 | `/post`, `/my-tasks` | Post and track work |
 | `/wallet`, `/payment-methods` | Balance, escrow, top up, withdrawals, bKash, Nagad, Rocket, bank and card |
+| `/messages`, `/messages/[taskId]` | Chat between a poster and the hired helper, with photos and video |
 | `/notifications`, `/support`, `/verify` | Updates, live chat, identity check |
 | `/profile` (`/edit`, `/password`, `/phone`), `/people/[id]` | Account and public profiles |
 | `/login`, `/signup`, `/forgot-password` | Phone or username sign in |

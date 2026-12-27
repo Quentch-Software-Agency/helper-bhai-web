@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Chat } from "@/components/inbox/chat";
+import { Chat, supportItems } from "@/components/inbox/chat";
 import { useCategories, useMe, useShowError, useT } from "@/components/providers";
 import { bidStatus, categoryName, place, TaskStatus } from "@/components/task/shared";
 import { Avatar, Badge, Button, Empty, Icon, Loaded, Modal, PageHeader, Select, SkeletonList } from "@/components/ui";
@@ -221,7 +221,7 @@ function Thread({ conversation: c, onBack }: { conversation: ConversationFull; o
         </Select>
         <Button small variant="secondary" busy={update.isPending} onClick={() => update.mutate({ status: c.status === "open" ? "closed" : "open" })}>{t(c.status === "open" ? "closeConversation" : "reopenConversation")}</Button>
       </header>
-      <Chat staffView messages={messages} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
+      <Chat messages={supportItems(messages, true, t("supportTeam"))} placeholder={t("supportPlaceholder")} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />
     </section>
   );
 }

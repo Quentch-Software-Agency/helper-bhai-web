@@ -51,6 +51,13 @@ export type UserLocation = Row<"user_locations">;
 export type TaskLocation = Row<"task_locations">;
 export type GeoResult = { lat?: number; lng?: number; area?: string | null; label: string };
 
+export type Person = { full_name: string; photo_path: string | null } | null;
+/** The chat between a poster and the helper they hired. */
+export type ChatSummary = Row<"task_chats"> & { task: { title: string; status: Enum<"task_status"> }; poster: Person; helper: Person };
+export type ChatMessage = Row<"chat_messages">;
+export type LiveLocation = Row<"live_locations">;
+export const chatLimits = { body: 1000, imageBytes: 25 * 1024 * 1024, videoBytes: 25 * 1024 * 1024, videoTypes: ["video/mp4", "video/webm", "video/quicktime"] };
+
 export type AdminUser = Profile & { details: ProfilePrivate | null };
 export type PolicyAcceptance = Row<"policy_acceptances">;
 export type PolicyState = { latest: number; accepted: number | null };
@@ -76,8 +83,8 @@ export type AdminStats = {
   tasks_per_day: { day: string; count: number }[];
 };
 
-export type PrivateBucket = "dispute-evidence" | "identity";
-export type Topic = "tasks" | "wallet" | "notifications" | "support" | "other";
+export type PrivateBucket = "dispute-evidence" | "identity" | "chat-media";
+export type Topic = "tasks" | "wallet" | "notifications" | "support" | "chat" | "live" | "other";
 
 export type WalletKind = "bkash" | "nagad" | "rocket";
 export type CardDraft = { brand: string; last4: string; holderName: string; bankName: string };
@@ -182,6 +189,16 @@ export interface Api {
   policyState(): Promise<PolicyState>;
   acceptPolicies(version: number, language: "bn" | "en", context: "signup" | "update"): Promise<void>;
   submitIdentity(selfie: File, front: File, back: File): Promise<void>;
+
+  // chat and live location, between the poster and the hired helper
+  chats(): Promise<ChatSummary[]>;
+  chatMessages(taskId: string): Promise<ChatMessage[]>;
+  sendChat(taskId: string, body: string, file: File | null): Promise<void>;
+  markChatRead(taskId: string): Promise<void>;
+  /** My own position, and the other person's while it is fresh. */
+  liveLocations(taskId: string): Promise<LiveLocation[]>;
+  shareLive(taskId: string, position: { lat: number; lng: number; accuracy: number }): Promise<void>;
+  stopLive(taskId: string): Promise<void>;
 
   // admin
   admin: {

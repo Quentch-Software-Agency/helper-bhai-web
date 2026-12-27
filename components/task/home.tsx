@@ -6,7 +6,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCategories, useMe, usePhone, useT } from "@/components/providers";
-import { CompactFooter, useUnread } from "@/components/shell/shell";
+import { CompactFooter, useChatUnread, useUnread } from "@/components/shell/shell";
 import { Animation, Avatar, Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Me, Task } from "@/lib/api/types";
@@ -227,6 +227,7 @@ const Item = ({ task, index }: { task: Task; index: number }) => (
 function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; greeting: string; text: string; onText: (v: string) => void; onSubmit: () => void }) {
   const { t } = useT();
   const unread = useUnread();
+  const chatUnread = useChatUnread();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = ref.current!;
@@ -280,6 +281,12 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
       <Link href={me ? "/profile" : "/login"} aria-label={t(me ? "navProfile" : "signInButton")} className="absolute top-3 left-6 origin-left [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]">
         <Avatar name={name} src={api.photoUrl("avatars", me?.profile.photo_path)} className="h-12 w-12 border-2 border-surface text-base" />
       </Link>
+      {me && (
+        <Link href="/messages" className="absolute top-3 right-[84px] grid h-12 w-12 origin-right place-items-center rounded-full border border-white/10 bg-white/10 text-[19px] [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]" aria-label={t("chatTitle")}>
+          <Icon name="chat" />
+          {chatUnread > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-navy bg-brand px-1 text-[10px] font-extrabold text-on-brand">{Math.min(chatUnread, 99)}</span>}
+        </Link>
+      )}
       {me ? (
         <Link href="/notifications" className={`${round} grid h-12 w-12 place-items-center rounded-full border border-white/10 bg-white/10 text-[19px]`} aria-label={t("notificationsTitle")}>
           <Icon name="bell" />

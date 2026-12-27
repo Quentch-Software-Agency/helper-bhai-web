@@ -1,11 +1,14 @@
 // Sample data for demo mode. The first three accounts and four tasks match
 // the backend's seed.sql; the rest only makes the screens worth looking at.
 import { approxPoint } from "./places";
-import type { AuditEntry, Bid, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, TaskLocation, Transaction, UserLocation, Withdrawal } from "@/lib/api/types";
+import type { AuditEntry, Bid, ChatMessage, LiveLocation, Row, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, TaskLocation, Transaction, UserLocation, Withdrawal } from "@/lib/api/types";
 import { demoCategories } from "./categories";
 
 export type DemoDb = {
-  version: 4;
+  version: 5;
+  chats: Row<"task_chats">[];
+  chatMessages: ChatMessage[];
+  live: LiveLocation[];
   userLocations: UserLocation[];
   taskLocations: TaskLocation[];
   policyVersions: number[];
@@ -47,7 +50,10 @@ const STAFF = "44444444-4444-4444-4444-444444444444";
 export function seed(): DemoDb {
   const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   const db: DemoDb = {
-    version: 4,
+    version: 5,
+    chats: [],
+    chatMessages: [],
+    live: [],
     userLocations: [],
     taskLocations: [],
     policyVersions: [1],
@@ -112,5 +118,6 @@ export function seed(): DemoDb {
 
   db.notifications.push({ id: "n-1", user_id: POSTER, kind: "new_bid", data: { title: "Fix the ceiling fan in the bedroom", amount: "450" }, task_id: fan, read: false, push_sent_at: null, created_at: ago(1) });
   db.notifications.push({ id: "n-2", user_id: POSTER, kind: "welcome", data: { name: "Demo User" }, task_id: null, read: true, push_sent_at: null, created_at: ago(2000) });
+  db.chats = db.tasks.filter((t) => t.helper_id).map((t) => ({ task_id: t.id, poster_id: t.poster_id, helper_id: t.helper_id!, poster_unread: 0, helper_unread: 0, last_message: null, last_message_at: null, created_at: t.updated_at }));
   return db;
 }

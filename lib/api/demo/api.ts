@@ -4,7 +4,7 @@ import { distanceKm, nearestPlace } from "@/lib/location";
 import { approxPoint, demoPlaces } from "./places";
 import { commissionOn, feedPageSize, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
-import { toJpeg } from "@/lib/api/images";
+import { isChatVideo, toJpeg } from "@/lib/api/images";
 import { adminPageSize, type Api, type Bid, type Enum, type ListQuery, type Listing, type Me, type Notification, type SignUp, type Task, type TaskDraft, type Topic } from "@/lib/api/types";
 import { demoCode, seed, type DemoDb } from "./seed";
 
@@ -18,7 +18,7 @@ export function demoApi(): Api {
     if (db) return db;
     try {
       const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? "null") as DemoDb | null;
-      db = saved?.version === 4 ? saved : seed();
+      db = saved?.version === 5 ? saved : seed();
     } catch {
       db = seed();
     }
@@ -48,6 +48,8 @@ export function demoApi(): Api {
     const before = JSON.stringify(load());
     try {
       const result = change(load());
+      // As the database does: a shared position ends with the task.
+      db!.live = db!.live.filter((l) => db!.tasks.some((t) => t.id === l.task_id && (t.status === "assigned" || t.status === "in_progress")));
       try {
         localStorage.setItem(DB_KEY, JSON.stringify(db));
       } catch {
@@ -200,6 +202,7 @@ export function demoApi(): Api {
     d.methods = d.methods.filter((m) => m.user_id !== userId);
     d.notifications = d.notifications.filter((n) => n.user_id !== userId);
     d.userLocations = d.userLocations.filter((l) => l.user_id !== userId);
+    d.live = d.live.filter((l) => l.user_id !== userId);
     d.taskLocations = d.taskLocations.filter((l) => !d.tasks.some((t) => t.id === l.task_id && t.poster_id === userId));
     d.identities.filter((v) => v.user_id === userId).forEach((v) => Object.assign(v, { selfie_path: "", id_front_path: "", id_back_path: null }));
     delete d.passwords[userId];
@@ -212,6 +215,11 @@ export function demoApi(): Api {
   const matches = (q: ListQuery, ...values: (string | null | undefined)[]) =>
     !q.search?.trim() || values.some((v) => v?.toLowerCase().includes(q.search!.trim().toLowerCase()));
 
+  const chatOf = (taskId: string, userId: string) => load().chats.find((c) => c.task_id === taskId && (c.poster_id === userId || c.helper_id === userId));
+  const person = (userId: string) => {
+    const p = profileOf(userId);
+    return { full_name: p.full_name, photo_path: p.photo_path };
+  };
   const conversationOf = (userId: string) => load().conversations.find((c) => c.user_id === userId);
   function addMessage(conversationId: string, from_staff: boolean, raw: string) {
     const body = raw.trim();
@@ -502,6 +510,7 @@ export function demoApi(): Api {
           if (x.task_id === t.id && x.status === "pending") x.status = x.id === b.id ? "accepted" : "rejected";
         });
         Object.assign(t, { status: "assigned", helper_id: b.helper_id, accepted_bid_id: b.id, agreed_amount: b.amount, updated_at: now() });
+        d.chats.push({ task_id: t.id, poster_id: t.poster_id, helper_id: b.helper_id, poster_unread: 0, helper_unread: 0, last_message: null, last_message_at: null, created_at: now() });
         notify(b.helper_id, "bid_accepted", { title: t.title, amount: String(b.amount) }, t.id);
       });
     },
@@ -732,6 +741,64 @@ export function demoApi(): Api {
         const me = actor();
         if (profileOf(me).verified || d.identities.some((v) => v.user_id === me && v.status === "pending")) fail("not_allowed");
         d.identities.push({ id: id(), user_id: me, selfie_path: selfie_path!, id_front_path: id_front_path!, id_back_path, status: "pending", reject_reason: null, reviewed_by: null, reviewed_at: null, created_at: now() });
+      });
+    },
+
+    chats: async () => read((d) => {
+      const me = signedIn();
+      return d.chats
+        .filter((c) => c.poster_id === me || c.helper_id === me)
+        .sort((a, b) => (b.last_message_at ?? b.created_at).localeCompare(a.last_message_at ?? a.created_at))
+        .map((c) => ({ ...c, task: { title: taskOf(c.task_id).title, status: taskOf(c.task_id).status }, poster: person(c.poster_id), helper: person(c.helper_id) }));
+    }),
+    chatMessages: async (taskId) => read((d) => (chatOf(taskId, signedIn()) ? d.chatMessages.filter((m) => m.task_id === taskId) : [])),
+    async sendChat(taskId, raw, file) {
+      // A video only lasts until the page is reloaded: browser storage is too small for one.
+      const media_type = file ? (isChatVideo(file) ? "video" : "image") : null;
+      const media_path = file ? (media_type === "video" ? URL.createObjectURL(file) : await dataUrl(file, 800)) : null;
+      tx((d) => {
+        const me = actor();
+        const c = chatOf(taskId, me) ?? fail("not_found");
+        const t = taskOf(taskId);
+        if (t.status === "cancelled") fail("chat_closed");
+        const body = raw.trim();
+        if (body.length > 1000 || (!body && !media_path)) fail("out_of_range");
+        d.chatMessages.push({ id: id(), task_id: taskId, sender_id: me, body, media_path, media_type, created_at: now() });
+        const toPoster = me === c.helper_id;
+        const unread = toPoster ? c.poster_unread : c.helper_unread;
+        Object.assign(c, { last_message: body.slice(0, 120) || null, last_message_at: now(), ...(toPoster ? { poster_unread: unread + 1 } : { helper_unread: unread + 1 }) });
+        if (!unread) notify(toPoster ? c.poster_id : c.helper_id, "chat_message", { title: t.title, name: profileOf(me).full_name }, taskId);
+      });
+    },
+    async markChatRead(taskId) {
+      const me = actor();
+      const c = chatOf(taskId, me);
+      // Only write when something changes, so an open chat does not loop.
+      if (!c || !(c.poster_id === me ? c.poster_unread : c.helper_unread)) return;
+      tx(() => {
+        const chat = chatOf(taskId, me)!;
+        if (chat.poster_id === me) chat.poster_unread = 0;
+        else chat.helper_unread = 0;
+      });
+    },
+    liveLocations: async (taskId) => read((d) => {
+      const me = signedIn();
+      const party = !!chatOf(taskId, me);
+      const fresh = Date.now() - 15 * 60_000;
+      return d.live.filter((l) => l.task_id === taskId && (l.user_id === me || (party && Date.parse(l.updated_at) > fresh)));
+    }),
+    async shareLive(taskId, { lat, lng, accuracy }) {
+      tx((d) => {
+        const me = actor();
+        const t = taskOf(taskId);
+        if ((t.poster_id !== me && t.helper_id !== me) || (t.status !== "assigned" && t.status !== "in_progress")) fail("not_allowed");
+        d.live = [...d.live.filter((l) => l.task_id !== taskId || l.user_id !== me), { task_id: taskId, user_id: me, lat, lng, accuracy, updated_at: now() }];
+      });
+    },
+    async stopLive(taskId) {
+      tx((d) => {
+        const me = signedIn();
+        d.live = d.live.filter((l) => l.task_id !== taskId || l.user_id !== me);
       });
     },
 
