@@ -157,7 +157,7 @@ export interface Api {
   sendSupport(body: string): Promise<void>;
   markSupportRead(conversationId?: string): Promise<void>;
   identity(): Promise<Identity | null>;
-  submitIdentity(selfie: File, front: File, back: File | null): Promise<void>;
+  submitIdentity(selfie: File, front: File, back: File): Promise<void>;
 
   // admin
   admin: {

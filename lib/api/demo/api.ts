@@ -346,6 +346,7 @@ export function demoApi(): Api {
         const uid = actor();
         if (profileOf(uid).role === "helper") fail("not_allowed");
         if (!secretOf(uid).address?.trim()) fail("location_required");
+        if (!profileOf(uid).verified) fail("verification_required");
         checkTask(draft);
         const { keep, files, ...row } = draft;
         const taskId = id();
@@ -374,6 +375,7 @@ export function demoApi(): Api {
       tx((d) => {
         const me = actor();
         if (profileOf(me).role === "seeker") fail("not_allowed");
+        if (!profileOf(me).verified) fail("verification_required");
         if (!secretOf(me).address?.trim()) fail("location_required");
         const t = taskOf(taskId);
         if (t.status !== "open" || t.poster_id === me) fail("not_allowed");
@@ -390,6 +392,7 @@ export function demoApi(): Api {
     async updateBid(bidId, amount, hours, message) {
       tx((d) => {
         const me = actor();
+        if (!profileOf(me).verified) fail("verification_required");
         const b = d.bids.find((x) => x.id === bidId && x.helper_id === me) ?? fail("not_found");
         if (b.status !== "pending" || taskOf(b.task_id).status !== "open") fail("not_allowed");
         checkBid(amount, hours, message);
@@ -632,7 +635,7 @@ export function demoApi(): Api {
     },
     identity: async () => read((d) => newest(d.identities.filter((v) => v.user_id === signedIn()))[0] ?? null),
     async submitIdentity(selfie, front, back) {
-      const [selfie_path, id_front_path, id_back_path] = await Promise.all([dataUrl(selfie, 600), dataUrl(front, 700), back ? dataUrl(back, 700) : null]);
+      const [selfie_path, id_front_path, id_back_path] = await Promise.all([dataUrl(selfie, 600), dataUrl(front, 700), dataUrl(back, 700)]);
       tx((d) => {
         const me = actor();
         if (profileOf(me).verified || d.identities.some((v) => v.user_id === me && v.status === "pending")) fail("not_allowed");
@@ -780,6 +783,7 @@ export function demoApi(): Api {
           const me = actor();
           const v = d.identities.find((x) => x.id === verificationId) ?? fail("not_found");
           if (v.status !== "pending" || v.user_id === me) fail("not_allowed");
+          if (approve && !v.id_back_path) fail("id_back_missing");
           Object.assign(v, { status: approve ? "approved" : "rejected", reject_reason: approve ? null : reason || null, reviewed_by: me, reviewed_at: now() });
           if (approve) Object.assign(profileOf(v.user_id), { verified: true, verified_at: now() });
           audit("update identity_verifications", `identity_verifications:${v.id}`, { status: v.status });

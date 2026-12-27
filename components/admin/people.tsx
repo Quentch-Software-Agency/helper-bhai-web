@@ -205,12 +205,23 @@ export function IdentityQueue() {
       />
       {open && (
         <Modal open onClose={() => setOpen(null)} title={open.user?.full_name ?? ""}>
-          <PrivateImages large bucket="identity" paths={[open.selfie_path, open.id_front_path, open.id_back_path]} />
+          <div className="grid grid-cols-2 gap-4">
+            <figure>
+              <figcaption className="text-[13px] font-semibold text-muted">{t("profilePhoto")}</figcaption>
+              <Avatar name={open.user?.full_name ?? ""} src={api.photoUrl("avatars", open.user?.photo_path ?? null)} className="mt-2 h-40 w-40 text-4xl" />
+            </figure>
+            {([["selfie", open.selfie_path], ["idFront", open.id_front_path], ["idBack", open.id_back_path]] as const).map(([label, path]) => (
+              <figure key={label}>
+                <figcaption className="text-[13px] font-semibold text-muted">{t(label)}</figcaption>
+                {path ? <PrivateImages large bucket="identity" paths={[path]} /> : <p className="mt-2 text-error">{t("photoMissing")}</p>}
+              </figure>
+            ))}
+          </div>
           {open.reject_reason && <p className="mt-3 text-muted">{t("verifyReason", { reason: open.reject_reason })}</p>}
           {open.status === "pending" && open.user_id !== me && (
             <div className="mt-6 flex justify-end gap-3">
               <AdminAction label={t("reject")} danger note={t("rejectReason")} noteRequired run={async (note) => { await api.admin.reviewIdentity(open.id, false, note); setOpen(null); }} />
-              <AdminAction label={t("approve")} variant="primary" run={async () => { await api.admin.reviewIdentity(open.id, true, ""); setOpen(null); }} />
+              {open.id_back_path && <AdminAction label={t("approve")} variant="primary" run={async () => { await api.admin.reviewIdentity(open.id, true, ""); setOpen(null); }} />}
             </div>
           )}
         </Modal>

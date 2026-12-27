@@ -89,6 +89,11 @@ function Own({ me }: { me: Me }) {
   const done = [profile.photo_path, details.email, details.address].filter(Boolean).length;
   const incomplete = done < 3;
   const phone = usePhone();
+  const identity = useQuery({ queryKey: ["other", "identity", me.id], queryFn: () => api.identity() }).data;
+  const verification = profile.verified || identity?.status === "approved" ? t("verifiedBadge")
+    : identity?.status === "pending" ? t("statusPending")
+    : identity?.status === "rejected" ? t("statusRejected", { reason: identity.reject_reason ?? "" })
+    : identity === undefined ? undefined : t("statusNotSubmitted");
 
   const role = useMutation({
     mutationFn: (value: Enum<"user_role">) => api.updateProfile({ role: value }),
@@ -180,7 +185,7 @@ function Own({ me }: { me: Me }) {
                 <Icon name="chevron_right" className="text-muted" />
               </button>
             ) : (
-              <Row icon="id_card" label={t("identityVerification")} href="/verify" />
+              <Row icon="id_card" label={t("identityVerification")} hint={verification} href="/verify" />
             )}
             {(details.is_admin || details.is_staff) && <Row icon="shield_check" label={t("adminPanel")} href="/admin" />}
           </Section>
@@ -194,7 +199,7 @@ function Own({ me }: { me: Me }) {
                 <div className={rowClass}><RowIcon name="translate" /><span className="flex-1 font-semibold">{t("language")}</span><LanguageSwitch /></div>
                 <div className={rowClass}><RowIcon name={theme === "dark" ? "moon" : "sun"} /><span className="flex-1"><Toggle checked={theme === "dark"} onChange={(v) => setTheme(v ? "dark" : "light")} label={t("darkMode")} /></span></div>
                 <Row icon="bell" label={t("notificationsTitle")} href="/notifications" />
-                <Row icon="scan_face" label={t("identityVerification")} href="/verify" />
+                <Row icon="scan_face" label={t("identityVerification")} hint={verification} href="/verify" />
               </>
             ) : (
               <>

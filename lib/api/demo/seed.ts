@@ -57,7 +57,7 @@ export function seed(): DemoDb {
   };
 
   const user = (id: string, phone: string, password: string, full_name: string, username: string, role: Profile["role"], extra: Partial<Profile> = {}, secret: Partial<ProfilePrivate> = {}) => {
-    db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: false, verified_at: null, deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
+    db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: true, verified_at: ago(400), deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
     db.private.push({ id, phone: `88${phone}`, email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
     db.wallets.push({ user_id: id, balance: 0, locked: 0 });
     db.passwords[id] = password;

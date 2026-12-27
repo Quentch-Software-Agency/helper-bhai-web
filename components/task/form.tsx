@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequireAuth, Screen } from "@/components/shell/shell";
+import { VerifiedOnly } from "@/components/verify/gate";
 import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -16,9 +17,9 @@ export function PostPage() {
   const { t } = useT();
   return (
     <RequireAuth>
-      {() => (
+      {(me) => (
         <Screen title={t("postTaskTitle")} subtitle={t("postTaskSubtitle")} className="max-w-3xl">
-          <TaskForm />
+          <VerifiedOnly me={me}><TaskForm /></VerifiedOnly>
         </Screen>
       )}
     </RequireAuth>

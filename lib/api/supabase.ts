@@ -343,7 +343,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       const [s, f, b] = await Promise.all([
         upload("identity", "selfie", selfie),
         upload("identity", "front", front),
-        back ? upload("identity", "back", back) : undefined,
+        upload("identity", "back", back),
       ]);
       check(await db.rpc("submit_identity_verification", { p_selfie_path: s, p_id_front_path: f, p_id_back_path: b }));
     },

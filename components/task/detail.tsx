@@ -149,7 +149,9 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
   let action: ReactNode = null;
   const canBid = !me || me.profile.role === "helper" || (me.profile.role === "both" && me.profile.active_mode === "helper");
   if (visitor && canBid && task.status === "open" && !mine) {
-    action = me ? (
+    action = me && !me.profile.verified ? (
+      <LinkButton className="w-full" href="/verify"><Icon name="scan_face" />{t("verifyToBid")}</LinkButton>
+    ) : me ? (
       <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
     ) : (
       <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}><Icon name="bid" />{t("signInToBid")}</LinkButton>
@@ -460,7 +462,9 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           )}
         </Panel>
       )}
-      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me ? (
+      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me && !me.profile.verified ? (
+        <LinkButton className="w-full" href="/verify"><Icon name="scan_face" />{t("verifyToBid")}</LinkButton>
+      ) : me ? (
         <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
       ) : (
         <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}>{t("signInToBid")}</LinkButton>

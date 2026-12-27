@@ -1,10 +1,11 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useShowError, useT } from "@/components/providers";
+import { CameraCapture } from "@/components/verify/camera";
 import { RequireAuth, Screen } from "@/components/shell/shell";
-import { Animation, Button, Icon, Loaded, PhotoPicker } from "@/components/ui";
+import { Animation, Button, Icon, Loaded } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 
@@ -16,6 +17,12 @@ function Verify({ me }: { me: Me }) {
   const { t } = useT();
   // Identity checks are not in the live feed, so check on a timer too.
   const request = useQuery({ queryKey: ["other", "identity", me.id], queryFn: () => api.identity(), refetchInterval: 30_000 });
+  const client = useQueryClient();
+  const approved = request.data?.status === "approved";
+  useEffect(() => {
+    // The badge, posting and bidding follow the profile, so read it again.
+    if (approved && !me.profile.verified) void client.invalidateQueries({ queryKey: ["me"] });
+  }, [approved, me.profile.verified, client]);
   return (
     <Screen title={t("verifyTitle")} subtitle={t("verifyIntro")} back="/profile" wideBack="/profile" className="max-w-2xl">
       <div className="max-md:pt-3">
@@ -46,28 +53,34 @@ function Verify({ me }: { me: Me }) {
 function Form() {
   const { t } = useT();
   const showError = useShowError();
-  const [selfie, setSelfie] = useState<File[]>([]);
-  const [front, setFront] = useState<File[]>([]);
-  const [back, setBack] = useState<File[]>([]);
-  const send = useMutation({ mutationFn: () => api.submitIdentity(selfie[0], front[0], back[0] ?? null), onError: showError });
-  const rows = [
-    { label: "selfie", icon: "scan_face", files: selfie, set: setSelfie, capture: "user" },
-    { label: "idFront", icon: "id_card", files: front, set: setFront, capture: undefined },
-    { label: "idBack", icon: "id_card", files: back, set: setBack, capture: undefined },
+  const [selfie, setSelfie] = useState<File | null>(null);
+  const [front, setFront] = useState<File | null>(null);
+  const [back, setBack] = useState<File | null>(null);
+  const send = useMutation({ mutationFn: () => api.submitIdentity(selfie!, front!, back!), onError: showError });
+  const nid = [
+    { label: "idFront", file: front, set: setFront },
+    { label: "idBack", file: back, set: setBack },
   ] as const;
+  const ready = !!(selfie && front && back);
   return (
-    <form className="card space-y-5 p-5 sm:p-6" onSubmit={(e) => { e.preventDefault(); if (selfie[0] && front[0]) send.mutate(); }}>
-      {rows.map((row) => (
+    <form className="card space-y-6 p-5 sm:p-6" onSubmit={(e) => { e.preventDefault(); if (ready) send.mutate(); }}>
+      <div>
+        <p className="mb-1 flex items-center gap-2 font-semibold"><Icon name="scan_face" />{t("selfie")}</p>
+        <p className="mb-2 text-[13px] text-muted">{t("selfieHint")}</p>
+        <CameraCapture facing="user" file={selfie} onChange={setSelfie} />
+      </div>
+      {nid.map((row) => (
         <div key={row.label}>
-          <p className="mb-2 flex items-center gap-2 font-semibold">
-            <Icon name={row.icon} />{t(row.label)}
-            {row.label === "idBack" && <span className="text-[12.5px] font-normal text-muted">({t("optional")})</span>}
-          </p>
-          <PhotoPicker files={row.files} onChange={row.set} max={1} capture={row.capture} />
+          <p className="mb-2 flex items-center gap-2 font-semibold"><Icon name="id_card" />{t(row.label)}</p>
+          <CameraCapture facing="environment" file={row.file} onChange={row.set} />
+          <label className="link mt-2 inline-block cursor-pointer text-[13px] focus-within:outline-2 focus-within:outline-brand">
+            {t("uploadInstead")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { row.set(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+          </label>
         </div>
       ))}
       <p className="flex items-center gap-2 text-[13px] text-muted"><Icon name="lock" />{t("verifyPrivacy")}</p>
-      <Button type="submit" className="w-full" busy={send.isPending} disabled={!selfie[0] || !front[0]}>{t("verifySubmit")}</Button>
+      <Button type="submit" className="w-full" busy={send.isPending} disabled={!ready}>{t("verifySubmit")}</Button>
     </form>
   );
 }
