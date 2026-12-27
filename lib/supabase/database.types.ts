@@ -597,11 +597,16 @@ export type Database = {
           created_at: string;
           deleted: boolean;
           full_name: string;
+          helper_rating: number | null;
+          helper_reviews_count: number;
           id: string;
           photo_path: string | null;
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          seeker_rating: number | null;
+          seeker_reviews_count: number;
+          service_area: string | null;
           service_categories: string[];
           skills: string[];
           updated_at: string;
@@ -618,11 +623,16 @@ export type Database = {
           created_at?: string;
           deleted?: boolean;
           full_name: string;
+          helper_rating?: number | null;
+          helper_reviews_count?: number;
           id: string;
           photo_path?: string | null;
           rating?: number | null;
           reviews_count?: number;
           role?: Database["public"]["Enums"]["user_role"];
+          seeker_rating?: number | null;
+          seeker_reviews_count?: number;
+          service_area?: string | null;
           service_categories?: string[];
           skills?: string[];
           updated_at?: string;
@@ -638,11 +648,16 @@ export type Database = {
           created_at?: string;
           deleted?: boolean;
           full_name?: string;
+          helper_rating?: number | null;
+          helper_reviews_count?: number;
           id?: string;
           photo_path?: string | null;
           rating?: number | null;
           reviews_count?: number;
           role?: Database["public"]["Enums"]["user_role"];
+          seeker_rating?: number | null;
+          seeker_reviews_count?: number;
+          service_area?: string | null;
           service_categories?: string[];
           skills?: string[];
           updated_at?: string;
@@ -660,6 +675,7 @@ export type Database = {
           id: string;
           rating: number;
           reviewee_id: string;
+          reviewee_role: Database["public"]["Enums"]["active_profile_mode"];
           reviewer_id: string;
           task_id: string;
         };
@@ -670,6 +686,7 @@ export type Database = {
           id?: string;
           rating: number;
           reviewee_id: string;
+          reviewee_role: Database["public"]["Enums"]["active_profile_mode"];
           reviewer_id: string;
           task_id: string;
         };
@@ -679,6 +696,7 @@ export type Database = {
           id?: string;
           rating?: number;
           reviewee_id?: string;
+          reviewee_role?: Database["public"]["Enums"]["active_profile_mode"];
           reviewer_id?: string;
           task_id?: string;
         };
@@ -1080,6 +1098,7 @@ export type Database = {
         Returns: undefined;
       };
       _require_verified: { Args: { p_user_id: string }; Returns: undefined };
+      _sync_role_ratings: { Args: { p_user: string }; Returns: undefined };
       accept_bid: {
         Args: { p_bid_id: string };
         Returns: {
@@ -1384,11 +1403,16 @@ export type Database = {
           created_at: string;
           deleted: boolean;
           full_name: string;
+          helper_rating: number | null;
+          helper_reviews_count: number;
           id: string;
           photo_path: string | null;
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          seeker_rating: number | null;
+          seeker_reviews_count: number;
+          service_area: string | null;
           service_categories: string[];
           skills: string[];
           updated_at: string;
@@ -1730,11 +1754,16 @@ export type Database = {
           created_at: string;
           deleted: boolean;
           full_name: string;
+          helper_rating: number | null;
+          helper_reviews_count: number;
           id: string;
           photo_path: string | null;
           rating: number | null;
           reviews_count: number;
           role: Database["public"]["Enums"]["user_role"];
+          seeker_rating: number | null;
+          seeker_reviews_count: number;
+          service_area: string | null;
           service_categories: string[];
           skills: string[];
           updated_at: string;

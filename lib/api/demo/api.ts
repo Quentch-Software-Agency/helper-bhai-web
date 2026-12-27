@@ -16,7 +16,7 @@ export function demoApi(): Api {
     if (db) return db;
     try {
       const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? "null") as DemoDb | null;
-      db = saved?.version === 2 ? saved : seed();
+      db = saved?.version === 3 ? saved : seed();
     } catch {
       db = seed();
     }
@@ -89,7 +89,7 @@ export function demoApi(): Api {
   const withNames = (t: DemoDb["tasks"][number]): Task => ({ ...t, poster: name(t.poster_id), helper: name(t.helper_id) });
   const withHelper = (b: DemoDb["bids"][number]): Bid => {
     const p = profileOf(b.helper_id);
-    return { ...b, helper: { full_name: p.full_name, rating: p.rating, completed_jobs: p.completed_jobs, verified: p.verified, photo_path: p.photo_path } };
+    return { ...b, helper: { full_name: p.full_name, rating: p.helper_rating, completed_jobs: p.completed_jobs, verified: p.verified, photo_path: p.photo_path } };
   };
   const newest = <T extends { created_at: string }>(rows: T[]) => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
@@ -182,8 +182,9 @@ export function demoApi(): Api {
       closeBids(t.id);
       t.status = "cancelled";
     });
-    Object.assign(profileOf(userId), { full_name: "Deleted user", username: null, photo_path: null, deleted: true });
-    Object.assign(secret, { phone: null, email: null, address: null, deleted_at: now(), is_admin: false, is_staff: false });
+    Object.assign(profileOf(userId), { full_name: "Deleted user", username: null, photo_path: null, deleted: true, about_me: null, skills: [], work_experience: null, service_categories: [], service_area: null });
+    d.acceptances.filter((a) => a.user_id === userId).forEach((a) => (a.user_agent = null));
+    Object.assign(secret, { phone: null, email: null, address: null, service_area: null, deleted_at: now(), is_admin: false, is_staff: false });
     d.methods = d.methods.filter((m) => m.user_id !== userId);
     d.notifications = d.notifications.filter((n) => n.user_id !== userId);
     d.identities.filter((v) => v.user_id === userId).forEach((v) => Object.assign(v, { selfie_path: "", id_front_path: "", id_back_path: null }));
@@ -241,7 +242,7 @@ export function demoApi(): Api {
         if (userByPhone(phone)) fail("phone_taken");
         if (username && userByName(username)) fail("username_taken");
         const uid = id();
-        d.profiles.push({ id: uid, full_name: fullName.trim(), username: username || null, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: false, verified_at: null, deleted: false, created_at: now(), updated_at: now() });
+        d.profiles.push({ id: uid, full_name: fullName.trim(), username: username || null, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, helper_rating: null, helper_reviews_count: 0, seeker_rating: null, seeker_reviews_count: 0, service_area: null, completed_jobs: 0, verified: false, verified_at: null, deleted: false, created_at: now(), updated_at: now() });
         d.private.push({ id: uid, phone: toStoredPhone(phone), email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: now(), updated_at: now() });
         d.wallets.push({ user_id: uid, balance: 0, locked: 0 });
         d.passwords[uid] = password;
@@ -281,8 +282,10 @@ export function demoApi(): Api {
     },
     async updateProfile({ full_name, role, email, address, service_area, about_me, skills, work_experience, service_categories, photo }) {
       const photo_path = photo ? await dataUrl(photo, 320) : undefined;
-      tx(() => {
+      tx((d) => {
         const uid = signedIn();
+        if (service_categories?.some((c) => !d.categories.some((x) => x.id === c))) fail("out_of_range");
+        if (service_area !== undefined) profileOf(uid).service_area = service_area;
         Object.assign(profileOf(uid), { ...(full_name !== undefined && { full_name }), ...(role && { role }), ...(about_me !== undefined && { about_me }), ...(skills && { skills }), ...(work_experience !== undefined && { work_experience }), ...(service_categories && { service_categories }), ...(photo_path && { photo_path }) });
         Object.assign(secretOf(uid), { ...(email !== undefined && { email }), ...(address !== undefined && { address }), ...(service_area !== undefined && { service_area }) });
       });
@@ -488,9 +491,13 @@ export function demoApi(): Api {
         if (t.status !== "completed" || (byPoster ? t.poster_reviewed : t.helper_reviewed)) fail("not_allowed");
         if (rating < 1 || rating > 5) fail("out_of_range");
         const other = byPoster ? t.helper_id! : t.poster_id;
-        d.reviews.push({ id: id(), task_id: t.id, reviewer_id: me, reviewee_id: other, rating, comment: comment.trim(), created_at: now() });
+        d.reviews.push({ id: id(), task_id: t.id, reviewer_id: me, reviewee_id: other, reviewee_role: byPoster ? "helper" : "seeker", rating, comment: comment.trim(), created_at: now() });
         const theirs = d.reviews.filter((r) => r.reviewee_id === other);
         Object.assign(profileOf(other), { rating: Math.round((theirs.reduce((s, r) => s + r.rating, 0) / theirs.length) * 10) / 10, reviews_count: theirs.length });
+        const side = byPoster ? "helper" : "seeker";
+        const same = theirs.filter((r) => r.reviewee_role === side);
+        const average = Math.round((same.reduce((s, r) => s + r.rating, 0) / same.length) * 10) / 10;
+        Object.assign(profileOf(other), { [`${side}_rating`]: average, [`${side}_reviews_count`]: same.length });
         if (byPoster) t.poster_reviewed = true;
         else t.helper_reviewed = true;
       });

@@ -4,7 +4,7 @@ import type { AuditEntry, Bid, Category, Conversation, Dispute, Earning, Identit
 import { demoCategories } from "./categories";
 
 export type DemoDb = {
-  version: 2;
+  version: 3;
   policyVersions: number[];
   acceptances: PolicyAcceptance[];
   passwords: Record<string, string>;
@@ -44,7 +44,7 @@ const STAFF = "44444444-4444-4444-4444-444444444444";
 export function seed(): DemoDb {
   const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   const db: DemoDb = {
-    version: 2,
+    version: 3,
     policyVersions: [1],
     acceptances: [],
     passwords: {},
@@ -62,13 +62,13 @@ export function seed(): DemoDb {
 
   const user = (id: string, phone: string, password: string, full_name: string, username: string, role: Profile["role"], extra: Partial<Profile> = {}, secret: Partial<ProfilePrivate> = {}) => {
     db.acceptances.push({ id: `accept-${id}`, user_id: id, version: 1, accepted_at: ago(1999), language: "bn", user_agent: null, context: "signup" });
-    db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, completed_jobs: 0, verified: true, verified_at: ago(400), deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
+    db.profiles.push({ id, full_name, username, role, active_mode: role === "helper" ? "helper" : "seeker", about_me: null, skills: [], work_experience: null, service_categories: [], photo_path: null, rating: null, reviews_count: 0, helper_rating: null, helper_reviews_count: 0, seeker_rating: null, seeker_reviews_count: 0, service_area: null, completed_jobs: 0, verified: true, verified_at: ago(400), deleted: false, created_at: ago(2000), updated_at: ago(2000), ...extra });
     db.private.push({ id, phone: `88${phone}`, email: null, address: null, service_area: null, is_admin: false, is_staff: false, suspended_at: null, suspended_reason: null, withdraw_blocked: false, deleted_at: null, signed_up_at: ago(2000), updated_at: ago(2000), ...secret });
     db.wallets.push({ user_id: id, balance: 0, locked: 0 });
     db.passwords[id] = password;
   };
   user(POSTER, "01700000000", "demo1234", "Demo User", "demo", "both");
-  user(HELPER, "01800000000", "helper1234", "Rahim Uddin", "rahim", "both", { active_mode: "helper", rating: 5, reviews_count: 1, completed_jobs: 1, verified: true, verified_at: ago(400) });
+  user(HELPER, "01800000000", "helper1234", "Rahim Uddin", "rahim", "both", { active_mode: "helper", rating: 5, reviews_count: 1, helper_rating: 5, helper_reviews_count: 1, completed_jobs: 1, verified: true, verified_at: ago(400) });
   user(ADMIN, "01900000000", "admin1234", "HelperBhai Admin", "admin", "both", {}, { is_admin: true });
   user(STAFF, "01600000000", "staff1234", "Support Agent", "staff", "both", {}, { is_staff: true });
 
@@ -93,7 +93,7 @@ export function seed(): DemoDb {
   bid(1, fan, 450, 3, "I can come this afternoon with a new capacitor if needed.");
   db.tasks[0].bids_count = 1;
   db.tasks.find((t) => t.id === done)!.accepted_bid_id = bid(2, done, 1100, 24, "I can finish it in one day.", "accepted");
-  db.reviews.push({ id: "review-1", task_id: done, reviewer_id: POSTER, reviewee_id: HELPER, rating: 5, comment: "Neat work and on time.", created_at: ago(250) });
+  db.reviews.push({ id: "review-1", task_id: done, reviewer_id: POSTER, reviewee_id: HELPER, reviewee_role: "helper", rating: 5, comment: "Neat work and on time.", created_at: ago(250) });
   db.earnings.push({ id: 1, task_id: done, gross: 1100, commission: 110, created_at: ago(260) });
 
   const tx = (user_id: string, kind: Transaction["kind"], amount: number, hours: number, extra: Partial<Transaction> = {}) =>

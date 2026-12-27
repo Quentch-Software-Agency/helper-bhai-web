@@ -1,5 +1,6 @@
 "use client";
 
+import { ModeCard } from "@/components/shell/mode";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -92,6 +93,8 @@ export function HomePage() {
           </div>
         </div>
 
+        {me && me.profile.role === "both" && <div className="px-6 pt-5"><ModeCard me={me} /></div>}
+
         <section>
           <h2 className="px-6 pt-6 pb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
           <div className="no-scrollbar flex overflow-x-auto px-4 pb-1">
@@ -136,6 +139,7 @@ export function HomePage() {
       </section>
 
       <div className="shell">
+        {me && me.profile.role === "both" && <div className="relative -mt-7 mb-10 max-w-md shadow-pop"><ModeCard me={me} /></div>}
         <div className="card -mt-5 flex items-center gap-4 p-4 sm:p-5">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-2xl text-accent-ink"><Icon name="hand_coins" /></span>
           <div>

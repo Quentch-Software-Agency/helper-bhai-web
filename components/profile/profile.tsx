@@ -1,31 +1,41 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { ModeCard } from "@/components/shell/mode";
+import { CameraCapture } from "@/components/verify/camera";
+import { categoryName } from "@/components/task/shared";
+import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { OtpForm } from "@/components/auth/otp";
-import { useMe, usePhone, usePrefs, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
+import { useCategories, useMe, usePhone, usePrefs, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
 import { HeaderAction, LanguageSwitch, RequireAuth, Screen } from "@/components/shell/shell";
 import { Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, PasswordInput, PhotoPicker, Stars, Tabs, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { Enum, Me, Profile } from "@/lib/api/types";
+import type { Enum, Me, Profile, Review } from "@/lib/api/types";
 import { date } from "@/lib/format";
 import type { Key } from "@/lib/i18n";
 import { isValidEmail, isValidPhone, passwordMin, toLocalPhone } from "@/lib/rules";
 
-function Stats({ id }: { id: string }) {
+/** Jobs done, then the two ratings: what others said about each side. */
+function Stats({ profile }: { profile: Profile }) {
   const { t } = useT();
-  const phone = usePhone();
-  const stats = useQuery({ queryKey: ["tasks", "stats", id], queryFn: () => api.stats(id) }).data;
-  const items: [Key, ReactNode, string][] = [["statTasksDone", stats?.tasks_done ?? "–", "check_circle"], ["statRating", stats?.rating ?? (phone ? "—" : t("noRating")), "star_filled"], ["statReviews", stats?.reviews ?? "–", "chat"]];
+  const stats = useQuery({ queryKey: ["tasks", "stats", profile.id], queryFn: () => api.stats(profile.id) }).data;
+  const sides = ([
+    ["helper", "ratingAsHelper", profile.helper_rating, profile.helper_reviews_count],
+    ["seeker", "ratingAsSeeker", profile.seeker_rating, profile.seeker_reviews_count],
+  ] as const).filter(([side]) => profile.role === "both" || profile.role === side);
+  const card = "card flex flex-col-reverse items-center p-4 text-center max-md:px-2 max-md:py-3 max-md:shadow-none";
   return (
-    <dl className="grid grid-cols-3 gap-3 max-md:gap-2">
-      {items.map(([label, value, icon]) => (
-        <div key={label} className="card flex flex-col-reverse items-center p-4 text-center max-md:px-2 max-md:py-3 max-md:shadow-none">
-          <dt className="text-[12.5px] text-muted">{t(label)}</dt>
-          <dd className="text-2xl font-extrabold max-md:text-xl max-md:font-bold">{value}</dd>
-          <Icon name={icon} className="mb-1 text-[13px] text-brand md:!hidden" />
+    <dl className={`grid gap-3 max-md:gap-2 ${sides.length === 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div className={card}>
+        <dt className="text-[12.5px] text-muted">{t("statTasksDone")}</dt>
+        <dd className="text-2xl font-extrabold max-md:text-xl max-md:font-bold">{stats?.tasks_done ?? "–"}</dd>
+      </div>
+      {sides.map(([side, label, rating, count]) => (
+        <div key={side} className={card}>
+          <dt className="text-[12.5px] text-muted">{t(label, { count })}</dt>
+          <dd className="flex items-center gap-1 text-2xl font-extrabold max-md:text-xl max-md:font-bold">{rating ?? "—"}<Icon name="star_filled" className="text-[14px] text-brand" /></dd>
         </div>
       ))}
     </dl>
@@ -154,7 +164,8 @@ function Own({ me }: { me: Me }) {
             <p className="mb-2 text-[13px] font-semibold text-muted max-md:text-base max-md:text-ink">{t("accountType")}</p>
             <Tabs value={profile.role} onChange={(v) => v !== profile.role && role.mutate(v)} tabs={phone ? [["helper", t("roleHelperShort")], ["seeker", t("roleSeekerShort")], ["both", t("roleBothTitle")]] : [["seeker", t("roleSeekerShort")], ["helper", t("roleHelperShort")], ["both", t("roleBothTitle")]]} />
           </div>
-          <Stats id={me.id} />
+          <ModeCard me={me} />
+          <Stats profile={profile} />
           {incomplete &&
             (phone ? (
               <Link href="/profile/edit" className="press flex items-center gap-3 rounded-3xl border border-brand/30 bg-linear-to-r from-brand-soft to-surface p-4">
@@ -262,7 +273,10 @@ function Edit({ me }: { me: Me }) {
   const [about, setAbout] = useState(me.profile.about_me ?? "");
   const [skills, setSkills] = useState((me.profile.skills ?? []).join(", "));
   const [experience, setExperience] = useState(me.profile.work_experience ?? "");
-  const [categories, setCategories] = useState((me.profile.service_categories ?? []).join(", "));
+  const [categories, setCategories] = useState<string[]>(me.profile.service_categories ?? []);
+  const allCategories = useCategories().data ?? [];
+  const [camera, setCamera] = useState(false);
+  const { lang } = useT();
   const [photo, setPhoto] = useState<File[]>([]);
   const phone = usePhone();
   const preview = useMemo(() => (photo[0] ? URL.createObjectURL(photo[0]) : null), [photo]);
@@ -275,7 +289,7 @@ function Edit({ me }: { me: Me }) {
       service_area: serviceArea.trim() || null, about_me: about.trim() || null,
       skills: skills.split(",").map((x) => x.trim()).filter(Boolean),
       work_experience: experience.trim() || null,
-      service_categories: categories.split(",").map((x) => x.trim()).filter(Boolean), photo: photo[0],
+      service_categories: categories, photo: photo[0],
     }),
     onSuccess: () => {
       setPhoto([]);
@@ -304,6 +318,11 @@ function Edit({ me }: { me: Me }) {
             </div>
           </div>
         )}
+        {camera ? (
+          <CameraCapture facing="user" file={photo[0] ?? null} onChange={(file) => setPhoto(file ? [file] : [])} />
+        ) : (
+          <Button small variant="secondary" onClick={() => setCamera(true)}><Icon name="camera" />{t("useCamera")}</Button>
+        )}
         <Field icon="user" label={t("nameLabel")} error={nameOk ? undefined : t("errorNameRequired")}><Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
         <Field icon="mail" label={t("emailOptional")} error={emailOk ? undefined : t("errorEmailInvalid")}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field icon="pin" label={t("addressOptional")}><Input value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} /></Field>
@@ -312,7 +331,15 @@ function Edit({ me }: { me: Me }) {
           <Field label={t("aboutMeLabel")}><Textarea value={about} maxLength={1000} onChange={(e) => setAbout(e.target.value)} /></Field>
           <Field label={t("skillsLabel")} hint={t("commaSeparatedHint")}><Input value={skills} onChange={(e) => setSkills(e.target.value)} /></Field>
           <Field label={t("experienceLabel")}><Textarea value={experience} maxLength={2000} onChange={(e) => setExperience(e.target.value)} /></Field>
-          <Field label={t("serviceCategoriesLabel")} hint={t("commaSeparatedHint")}><Input value={categories} onChange={(e) => setCategories(e.target.value)} /></Field>
+          <fieldset>
+            <legend className="mb-2 text-[13px] font-semibold">{t("serviceCategoriesLabel")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {allCategories.map((c) => {
+                const on = categories.includes(c.id);
+                return <button key={c.id} type="button" aria-pressed={on} onClick={() => setCategories(on ? categories.filter((x) => x !== c.id) : [...categories, c.id])} className={`chip ${on ? "chip-on" : ""}`}>{categoryName(c, lang)}</button>;
+              })}
+            </div>
+          </fieldset>
         </>}
         <Button type="submit" className="w-full" busy={save.isPending} disabled={!nameOk || !emailOk}><Icon name="check" className="md:!hidden" />{t("save")}</Button>
       </form>
@@ -388,9 +415,44 @@ function Phone({ me }: { me: Me }) {
   );
 }
 
+function Reviews({ profile, query }: { profile: Profile; query: UseQueryResult<Review[]> }) {
+  const { t, lang } = useT();
+  const [side, setSide] = useState<"helper" | "seeker">(profile.role === "seeker" ? "seeker" : "helper");
+  return (
+    <section>
+      <h2 className="mb-3 text-xl font-bold">{t("reviewsTitle")}</h2>
+      <div className="mb-3">
+        <Tabs value={side} onChange={setSide} tabs={[["helper", t("reviewsAsHelper", { count: profile.helper_reviews_count })], ["seeker", t("reviewsAsSeeker", { count: profile.seeker_reviews_count })]]} />
+      </div>
+      <Loaded query={query}>
+        {(all) => {
+          const rows = all.filter((r) => r.reviewee_role === side);
+          return rows.length ? (
+            <ul className="card rows divide-y divide-line">
+              {rows.map((r) => (
+                <li key={r.id} className="p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold">{r.reviewer?.full_name}</span>
+                    <Stars value={r.rating} />
+                  </div>
+                  {r.comment && <p className="mt-1 break-words">{r.comment}</p>}
+                  <p className="text-[12px] text-muted">{date(r.created_at, lang)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted">{t("noReviews")}</p>
+          );
+        }}
+      </Loaded>
+    </section>
+  );
+}
+
 export function PersonPage() {
   const { id } = useParams<{ id: string }>();
   const { t, lang } = useT();
+  const categories = useCategories().data ?? [];
   const me = useMe().data;
   const profile = useQuery({ queryKey: ["tasks", "profile", id], queryFn: () => api.profile(id) });
   const reviews = useQuery({ queryKey: ["tasks", "reviews", id], queryFn: () => api.reviews(id) });
@@ -404,38 +466,17 @@ export function PersonPage() {
           ) : (
             <>
               <Identity profile={data}>{me?.id === data.id && <Link href="/profile" className="link text-[13px]">{t("editProfile")}</Link>}</Identity>
-              {(data.role === "helper" || data.role === "both") && (data.about_me || data.skills?.length || data.work_experience || data.service_categories?.length) && (
+              {(data.role === "helper" || data.role === "both") && (data.about_me || data.skills?.length || data.work_experience || data.service_categories?.length || data.service_area) && (
                 <section className="card space-y-3 p-5">
                   {data.about_me && <p className="whitespace-pre-line">{data.about_me}</p>}
                   {data.skills?.length ? <p><span className="font-semibold">{t("skillsLabel")}: </span>{data.skills.join(", ")}</p> : null}
-                  {data.service_categories?.length ? <p><span className="font-semibold">{t("serviceCategoriesLabel")}: </span>{data.service_categories.join(", ")}</p> : null}
+                  {data.service_categories?.length ? <p><span className="font-semibold">{t("serviceCategoriesLabel")}: </span>{categories.filter((c) => data.service_categories.includes(c.id)).map((c) => categoryName(c, lang)).join(", ")}</p> : null}
+                  {data.service_area && <p><span className="font-semibold">{t("serviceAreaLabel")}: </span>{data.service_area}</p>}
                   {data.work_experience && <p className="whitespace-pre-line"><span className="font-semibold">{t("experienceLabel")}: </span>{data.work_experience}</p>}
                 </section>
               )}
-              <Stats id={data.id} />
-              <section>
-                <h2 className="mb-3 text-xl font-bold">{t("reviewsTitle")}</h2>
-                <Loaded query={reviews}>
-                  {(rows) =>
-                    rows.length ? (
-                      <ul className="card rows divide-y divide-line">
-                        {rows.map((r) => (
-                          <li key={r.id} className="p-4">
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="font-semibold">{r.reviewer?.full_name}</span>
-                              <Stars value={r.rating} />
-                            </div>
-                            {r.comment && <p className="mt-1 break-words">{r.comment}</p>}
-                            <p className="text-[12px] text-muted">{date(r.created_at, lang)}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-muted">{t("noReviews")}</p>
-                    )
-                  }
-                </Loaded>
-              </section>
+              <Stats profile={data} />
+              <Reviews profile={data} query={reviews} />
             </>
           )
         }

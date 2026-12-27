@@ -6,7 +6,7 @@ import { toJpeg } from "./images";
 import { adminPageSize, type Api, type Bid, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
 
 const TASK = "*, poster:profiles!tasks_poster_id_fkey(full_name), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
-const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating, completed_jobs, verified, photo_path)" as const;
+const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating:helper_rating, completed_jobs, verified, photo_path)" as const;
 const DEVICES = "hb.devices";
 
 type Failure = { message?: string; code?: string; status?: number };
