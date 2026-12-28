@@ -13,8 +13,7 @@ export function VerifiedOnly({ me, children }: { me: Me; children: React.ReactNo
   const fresh = useQuery({ queryKey: ["me"], queryFn: () => api.me(), refetchInterval: me.profile.verified ? false : 30_000 }).data;
   if ((fresh ?? me).profile.verified) return children;
   return (
-    <Empty title={t("verifyNeeded")}>
-      <p className="mb-4 text-muted">{t("verifyNeededBody")}</p>
+    <Empty title={t("verifyNeeded")} body={t("verifyNeededBody")}>
       <LinkButton href="/verify">{t("verifyNow")}</LinkButton>
     </Empty>
   );
