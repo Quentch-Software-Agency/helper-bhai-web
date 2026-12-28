@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { TaskPinFields, type TaskPin } from "@/components/location";
+import { TaskPinFields, usePlaces, type TaskPin } from "@/components/location";
 import { RequireAuth, Screen } from "@/components/shell/shell";
 import { VerifiedOnly } from "@/components/verify/gate";
 import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
@@ -11,7 +11,7 @@ import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPick
 import { api } from "@/lib/api";
 import type { Enum, Me, Task, TaskLocation } from "@/lib/api/types";
 import { amount } from "@/lib/format";
-import { dhakaAreas, districts, hasContactInfo, task as rules } from "@/lib/rules";
+import { districts, hasContactInfo, task as rules } from "@/lib/rules";
 import { CategoryGlyph, categoryName } from "./shared";
 
 export function PostPage() {
@@ -59,6 +59,7 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   const showError = useShowError();
   const categories = useCategories().data ?? [];
   const cash = useSettings().data?.cash_enabled ?? false;
+  const places = usePlaces().data ?? [];
   const me = useMe().data;
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
@@ -112,6 +113,7 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
 
   const phone = usePhone();
   const helperMode = me?.profile.role === "helper" || (me?.profile.role === "both" && me.profile.active_mode === "helper");
+  const missingProfileAddress = !me?.details.address?.trim();
   if (!task && helperMode) {
     return (
       <Empty
@@ -123,6 +125,16 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
           <Icon name={me?.profile.role === "both" ? "users" : "search"} />
           {t(me?.profile.role === "both" ? "navProfile" : "browseTasks")}
         </LinkButton>
+      </Empty>
+    );
+  }
+  if (!task && me && missingProfileAddress) {
+    return (
+      <Empty
+        title={t("postProfileTitle")}
+        body={t("postProfileAddressMissing")}
+      >
+        <LinkButton href="/profile/edit"><Icon name="edit" />{t("editProfile")}</LinkButton>
       </Empty>
     );
   }
@@ -141,11 +153,15 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
       onRemoveKept={(src) => setKeep(keep.filter((p) => api.photoUrl("task-photos", p) !== src))}
     />
   );
-  const pinFields = (
-    <TaskPinFields district={district} area={area} pin={pin} address={address} auto={!task} onPin={setPin} onAddress={setAddress} onPlace={(d, a) => { setDistrict(d); setArea(a); }} />
-  );
   // GPS can name a district outside the short list.
   const districtChoices = district && !districts.includes(district) ? [...districts, district] : districts;
+  const listedAreaChoices = [...new Set(places.filter((place) => place.district === district && place.area).map((place) => place.area!))];
+  const areaChoices = task && area && !listedAreaChoices.some((choice) => choice.toLowerCase() === area.toLowerCase())
+    ? [...listedAreaChoices, area]
+    : listedAreaChoices;
+  const pinFields = (
+    <TaskPinFields district={district} area={area} pin={pin} address={address} auto={!task} showAddress={false} onPin={setPin} onAddress={setAddress} onPlace={(d, a) => { setDistrict(d); const match = places.find((place) => place.district === d && place.area?.toLowerCase() === a.toLowerCase())?.area ?? ""; setArea(match); }} />
+  );
   const problem = (text?: string) => tried && text && <p className="mt-2 text-[12.5px] font-medium text-error">{text}</p>;
 
   if (phone) {
@@ -182,18 +198,12 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
             ))}
           </div>
           {problem(errors.district)}
-          {district === "Dhaka" && (
+          {areaChoices.length > 0 && (
             <button type="button" onClick={() => setPicking(true)} className="press mt-3 flex w-full items-center gap-3 rounded-xl bg-surface-alt p-3 text-left">
               <Icon name="map" className="text-[19px] text-brand-ink" />
               <span className="flex-1"><span className="block text-[12.5px] text-muted">{t("areaLabel")}</span><span className="block text-[12.5px] font-semibold">{area || t("pickArea")}</span></span>
               <Icon name="chevron_right" className="text-muted" />
             </button>
-          )}
-          {district && district !== "Dhaka" && (
-            <label className="mt-3 block">
-              <span className="mb-1 block text-[13px] font-semibold">{t("areaLabel")}</span>
-              <Input value={area} maxLength={80} onChange={(e) => setArea(e.target.value)} placeholder={t("searchArea")} />
-            </label>
           )}
           <div className="mt-4">{pinFields}</div>
           <div className="mt-4 text-[12.5px]"><Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} /></div>
@@ -218,7 +228,7 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
           </div>
         </Card>
         <Button type="submit" className="w-full" busy={save.isPending}><Icon name={task ? "check" : "send"} />{t(task ? "save" : "postNow")}</Button>
-        {picking && <AreaPicker selected={area} onPick={(a) => { setArea(a); setPicking(false); }} onClose={() => setPicking(false)} />}
+        {picking && <AreaPicker selected={area} options={areaChoices} onPick={(a) => { setArea(a); setPicking(false); }} onClose={() => setPicking(false)} />}
       </form>
     );
   }
@@ -257,10 +267,12 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
               {districtChoices.map((d) => <option key={d}>{d}</option>)}
             </Select>
           </Field>
-          {district && (
+          {district && areaChoices.length > 0 && (
             <Field label={t("areaLabel")}>
-              <Input list="areas" value={area} maxLength={80} onChange={(e) => setArea(e.target.value)} placeholder={t("searchArea")} />
-              <datalist id="areas">{district === "Dhaka" && dhakaAreas.map((a) => <option key={a} value={a} />)}</datalist>
+              <Select value={area} onChange={(e) => setArea(e.target.value)}>
+                <option value="">{t("pickArea")}</option>
+                {areaChoices.map((a) => <option key={a} value={a}>{a}</option>)}
+              </Select>
             </Field>
           )}
         </div>
@@ -303,13 +315,11 @@ function Card({ title, hint, index, children }: { title: string; hint?: string; 
   );
 }
 
-function AreaPicker({ selected, onPick, onClose }: { selected: string; onPick: (area: string) => void; onClose: () => void }) {
+function AreaPicker({ selected, options, onPick, onClose }: { selected: string; options: string[]; onPick: (area: string) => void; onClose: () => void }) {
   const { t } = useT();
   const [query, setQuery] = useState("");
   const typed = query.trim();
-  const areas = dhakaAreas.filter((a) => a.toLowerCase().includes(typed.toLowerCase()));
-  // Wide screens take any area, so a typed one can be chosen here too.
-  if (typed && !areas.some((a) => a.toLowerCase() === typed.toLowerCase())) areas.push(typed);
+  const areas = options.filter((a) => a.toLowerCase().includes(typed.toLowerCase()));
   return (
     <Modal open onClose={onClose} title={t("pickArea")}>
       <label className="relative mb-2 block">

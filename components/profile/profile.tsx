@@ -4,7 +4,7 @@ import { LocationSettings } from "@/components/location";
 import { ModeCard } from "@/components/shell/mode";
 import { CameraCapture } from "@/components/verify/camera";
 import { categoryName } from "@/components/task/shared";
-import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -269,6 +269,7 @@ function Edit({ me }: { me: Me }) {
   const { t } = useT();
   const toast = useToast();
   const showError = useShowError();
+  const client = useQueryClient();
   const [name, setName] = useState(me.profile.full_name);
   const [email, setEmail] = useState(me.details.email ?? "");
   const [address, setAddress] = useState(me.details.address ?? "");
@@ -294,8 +295,9 @@ function Edit({ me }: { me: Me }) {
       work_experience: experience.trim() || null,
       service_categories: categories, photo: photo[0],
     }),
-    onSuccess: () => {
+    onSuccess: async () => {
       setPhoto([]);
+      await client.invalidateQueries({ queryKey: ["me"] });
       toast(t("profileSaved"));
     },
     onError: showError,
@@ -328,7 +330,7 @@ function Edit({ me }: { me: Me }) {
         )}
         <Field icon="user" label={t("nameLabel")} error={nameOk ? undefined : t("errorNameRequired")}><Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
         <Field icon="mail" label={t("emailOptional")} error={emailOk ? undefined : t("errorEmailInvalid")}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field icon="pin" label={t("addressOptional")}><Input value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} /></Field>
+        <Field icon="pin" label={t("profileAddressPostingLabel")} hint={t("profileAddressPostingHint")}><Input value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} /></Field>
         {(me.profile.role === "helper" || me.profile.role === "both") && <>
           <Field icon="pin" label={t("serviceAreaLabel")}><Input value={serviceArea} maxLength={200} onChange={(e) => setServiceArea(e.target.value)} /></Field>
           <Field label={t("aboutMeLabel")}><Textarea value={about} maxLength={1000} onChange={(e) => setAbout(e.target.value)} /></Field>

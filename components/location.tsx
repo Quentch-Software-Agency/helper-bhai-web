@@ -153,8 +153,8 @@ export function LocationSettings() {
 export type TaskPin = { lat: number; lng: number } | null;
 
 /** The task's position: from GPS or looked up from the area, plus private directions. */
-export function TaskPinFields({ district, area, pin, address, auto, onPin, onPlace, onAddress }: {
-  district: string; area: string; pin: TaskPin; address: string; auto: boolean;
+export function TaskPinFields({ district, area, pin, address, auto, showAddress = true, onPin, onPlace, onAddress }: {
+  district: string; area: string; pin: TaskPin; address: string; auto: boolean; showAddress?: boolean;
   onPin: (pin: TaskPin) => void; onPlace: (district: string, area: string) => void; onAddress: (address: string) => void;
 }) {
   const { t } = useT();
@@ -207,11 +207,11 @@ export function TaskPinFields({ district, area, pin, address, auto, onPin, onPla
       ) : (
         <p className="text-[13px] text-muted">{t("pinNone")}</p>
       )}
-      <label className="block">
+      {showAddress && <label className="block">
         <span className="mb-1 block text-[13px] font-semibold">{t("privateAddress")}</span>
         <Input value={address} maxLength={200} onChange={(e) => onAddress(e.target.value)} placeholder={t("privateAddressHint")} />
         <span className="mt-1 block text-[12px] text-muted">{t("privateAddressNote")}</span>
-      </label>
+      </label>}
       <OsmCredit />
     </div>
   );
