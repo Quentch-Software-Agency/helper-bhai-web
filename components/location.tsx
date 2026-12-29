@@ -13,7 +13,7 @@ export const usePlaces = () => useQuery({ queryKey: ["public", "places"], queryF
 
 export function OsmCredit() {
   const { t } = useT();
-  return <p className="text-[11.5px] text-muted">{t("placeNamesFrom")} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="link">© OpenStreetMap</a></p>;
+  return <p className="text-xs text-muted">{t("placeNamesFrom")} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="link">© OpenStreetMap</a></p>;
 }
 
 /**
@@ -60,8 +60,8 @@ export function LocationStep({ onDone }: { onDone: () => void }) {
   const refused = allow.data === false;
   return (
     <div className="space-y-4">
-      <p className="flex gap-3 rounded-2xl bg-surface-alt p-4"><Icon name="pin" className="mt-0.5 text-2xl text-brand" /><span>{t("locationWhy")}</span></p>
-      {refused && <p role="alert" className="text-[13px] text-error">{t("locationLimited")}</p>}
+      <p className="flex gap-3 rounded bg-surface-alt p-4"><Icon name="pin" className="mt-0.5 text-2xl text-brand" /><span>{t("locationWhy")}</span></p>
+      {refused && <p role="alert" className="text-sm text-error">{t("locationLimited")}</p>}
       <Button className="w-full" busy={allow.isPending} onClick={() => allow.mutate()}>{t("locationAllow")}</Button>
       <Button variant="secondary" className="w-full" onClick={onDone}>{t(refused ? "continueButton" : "notNow")}</Button>
     </div>
@@ -74,9 +74,9 @@ export function LocationNeeded({ signedIn }: { signedIn: boolean }) {
   const toast = useToast();
   const allow = useAllow(() => toast(t("locationSaved")));
   return (
-    <div className="card mb-3 flex flex-wrap items-center gap-3 p-4">
+    <div className="mb-3 flex flex-wrap items-center gap-3 rounded border border-line p-4">
       <Icon name="pin" className="text-2xl text-brand" />
-      <p className="min-w-40 flex-1 text-[13px]">{t("distanceNeedsLocation")}</p>
+      <p className="min-w-40 flex-1 text-sm">{t("distanceNeedsLocation")}</p>
       {signedIn ? <Button small busy={allow.isPending} onClick={() => allow.mutate()}>{t("locationAllow")}</Button> : <LinkButton small href="/login">{t("signInButton")}</LinkButton>}
     </div>
   );
@@ -97,8 +97,8 @@ export function TravelDistance({ task, poster }: { task: Task; poster: boolean }
   }
   if (straight == null) return null;
   return (
-    <div className="card flex items-center gap-3 p-4">
-      <Icon name="map" className="text-xl text-brand" />
+    <div className="flex items-center gap-3 border-y border-line py-3">
+      <Icon name="map" className="text-xl text-brand-ink" />
       <p className="font-semibold">{t(poster ? "travelHelper" : "travelMine", { km: Math.round(straight * 13) / 10 })}</p>
     </div>
   );
@@ -121,8 +121,8 @@ export function LocationSettings() {
 
   return (
     <section>
-      <h2 className="eyebrow mb-2 text-[13px] font-semibold text-muted">{t("locationSettings")}</h2>
-      <div className="card space-y-3 p-4">
+      <h2 className="section mb-3 text-xl font-bold">{t("locationSettings")}</h2>
+      <div className="space-y-3">
         <Loaded query={saved}>
           {(data) => {
             const has = data?.lat != null && data.lng != null;
@@ -130,8 +130,8 @@ export function LocationSettings() {
             return (
               <>
                 <p className="font-semibold">{has ? t("locationOnFile", { place: near ? [near.area, near.district].filter(Boolean).join(", ") : "—", time: timeAgo(data.updated_at, t) }) : t("locationNone")}</p>
-                {permission === "denied" && <p className="text-[13px] text-error">{t("locationBlocked")}</p>}
-                {!has && <p className="text-[13px] text-muted">{t("locationLimited")}</p>}
+                {permission === "denied" && <p className="text-sm text-error">{t("locationBlocked")}</p>}
+                {!has && <p className="text-sm text-muted">{t("locationLimited")}</p>}
                 <Button small variant={has ? "secondary" : "primary"} busy={allow.isPending} onClick={() => allow.mutate()}><Icon name="pin" />{t(has ? "locationUpdate" : "locationAllow")}</Button>
                 {has && (
                   <>
@@ -143,7 +143,7 @@ export function LocationSettings() {
             );
           }}
         </Loaded>
-        <p className="text-[12px] text-muted">{t("locationPrivate")}</p>
+        <p className="text-xs text-muted">{t("locationPrivate")}</p>
         <OsmCredit />
       </div>
     </section>
@@ -200,17 +200,17 @@ export function TaskPinFields({ district, area, pin, address, auto, showAddress 
         {district && <Button small variant="secondary" busy={look.isPending} onClick={() => look.mutate()}><Icon name="search" />{t("findArea")}</Button>}
       </div>
       {pin ? (
-        <p className="flex flex-wrap items-center gap-2 text-[13px]">
+        <p className="flex flex-wrap items-center gap-2 text-sm">
           <Icon name="check_circle" className="text-success" />{t("pinSet")}
           <button type="button" className="link" onClick={() => onPin(null)}>{t("pinRemove")}</button>
         </p>
       ) : (
-        <p className="text-[13px] text-muted">{t("pinNone")}</p>
+        <p className="text-sm text-muted">{t("pinNone")}</p>
       )}
       {showAddress && <label className="block">
-        <span className="mb-1 block text-[13px] font-semibold">{t("privateAddress")}</span>
+        <span className="mb-1 block text-xs font-semibold">{t("privateAddress")}</span>
         <Input value={address} maxLength={200} onChange={(e) => onAddress(e.target.value)} placeholder={t("privateAddressHint")} />
-        <span className="mt-1 block text-[12px] text-muted">{t("privateAddressNote")}</span>
+        <span className="mt-1 block text-xs text-muted">{t("privateAddressNote")}</span>
       </label>}
       <OsmCredit />
     </div>
@@ -223,12 +223,12 @@ export function PrivateAddress({ taskId }: { taskId: string }) {
   const data = useQuery({ queryKey: ["tasks", "location", taskId], queryFn: () => api.taskLocation(taskId) }).data;
   if (!data || (!data.address && data.lat == null)) return null;
   return (
-    <div className="card flex items-start gap-3 p-4">
-      <Icon name="pin" className="mt-0.5 text-xl text-brand" />
+    <div className="flex items-start gap-3 border-y border-line py-3">
+      <Icon name="pin" className="mt-0.5 text-xl text-brand-ink" />
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] text-muted">{t("exactAddress")}</p>
+        <p className="text-xs text-muted">{t("exactAddress")}</p>
         {data.address && <p className="font-semibold break-words">{data.address}</p>}
-        {data.lat != null && <a className="link text-[13px]" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=17/${data.lat}/${data.lng}`}>{t("openInMaps")}</a>}
+        {data.lat != null && <a className="link text-sm" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=17/${data.lat}/${data.lng}`}>{t("openInMaps")}</a>}
       </div>
     </div>
   );

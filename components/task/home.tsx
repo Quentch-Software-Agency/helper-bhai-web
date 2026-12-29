@@ -5,11 +5,11 @@ import { ModeCard } from "@/components/shell/mode";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useCategories, useMe, usePhone, useT } from "@/components/providers";
-import { Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
+import { Button, Empty, Icon, LinkButton, LoadError } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Me, Task } from "@/lib/api/types";
 import { districts } from "@/lib/rules";
-import { CategoryGlyph, categoryName, TaskCard, TaskCardSkeleton } from "./shared";
+import { breakable, CategoryGlyph, categoryName, TaskCard, TaskCardSkeleton } from "./shared";
 
 const distances = [5, 10, 20, 50];
 
@@ -59,20 +59,20 @@ export function HomePage() {
     <>
       {needsLocation && <LocationNeeded signedIn={!!me} />}
       {!tasks && feed.isError && <LoadError retry={() => void feed.refetch()} />}
-      {!tasks && !feed.isError && <div className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => (phone ? <TaskCardSkeleton key={i} /> : <Skeleton key={i} className="h-44" />))}</div>}
+      {!tasks && !feed.isError && <div className="rows">{[0, 1, 2].map((i) => <TaskCardSkeleton key={i} />)}</div>}
       {tasks?.length === 0 && !switching && (
-        <Empty animation="searching" title={t("noTasksTitle")} body={t("noTasksBody")}>
+        <Empty ghost="tasks" title={t("noTasksTitle")} body={t("noTasksBody")}>
           {filtered && <Button variant={phone ? "primary" : "secondary"} onClick={clear}>{phone && <Icon name="refresh" />}{t("clearFilters")}</Button>}
         </Empty>
       )}
       {!!tasks?.length && (
-        <div className={`grid gap-3 transition-opacity md:grid-cols-2 md:gap-4 lg:grid-cols-3 ${switching ? "opacity-50" : ""}`}>
+        <div className={`rows transition-opacity ${switching ? "opacity-50" : ""}`}>
           {tasks.map((task, i) => <Item key={task.id} task={task} index={i % 9} />)}
         </div>
       )}
     </>
   );
-  const chooser = [{ id: "", icon: "grid", icon_svg: null, color: "#f36b16", name_en: t("allCategories"), name_bn: t("allCategories") }, ...(categories ?? [])];
+  const chooser = [{ id: "", icon: "grid", icon_svg: null, name_en: t("allCategories"), name_bn: t("allCategories") }, ...(categories ?? [])];
   const feedMore = {
     has: feed.hasNextPage && !switching,
     busy: feed.isFetchingNextPage,
@@ -80,25 +80,27 @@ export function HomePage() {
     load: () => void feed.fetchNextPage(),
   };
 
+  const escrow = (
+    <>
+      <Icon name="shield_check" className="shrink-0 text-2xl md:text-4xl" />
+      <div>
+        <h2 className="text-base font-bold md:mt-4 md:text-2xl">{t("escrowBannerTitle")}</h2>
+        <p className="text-xs md:mt-2 md:text-base">{t("escrowBannerBody")}</p>
+      </div>
+    </>
+  );
+
   if (phone) {
     return (
       <>
         <PhoneHeader me={me ?? null} greeting={greeting} text={text} onText={setText} onSubmit={() => setSearch(text.trim())} />
-        <div className="rise px-6 pt-6">
-          <div className="flex items-center gap-4 rounded-3xl border border-accent/30 bg-linear-to-br from-accent-soft to-brand-soft p-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface text-[19px] text-success shadow-[0_0_12px_var(--shade)]"><Icon name="shield_check" /></span>
-            <div>
-              <h2 className="text-base font-semibold">{t("escrowBannerTitle")}</h2>
-              <p className="text-[12.5px] text-muted">{t("escrowBannerBody")}</p>
-            </div>
-          </div>
-        </div>
+        <div className="on-orange flex items-center gap-3.5 bg-brand px-6 py-4">{escrow}</div>
 
-        {me && me.profile.role === "both" && <div className="px-6 pt-5"><ModeCard me={me} /></div>}
+        {me && me.profile.role === "both" && <div className="rise px-6 pt-5"><ModeCard me={me} /></div>}
 
         <section>
-          <h2 className="px-6 pt-6 pb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
-          <div className="no-scrollbar flex overflow-x-auto px-4 pb-1">
+          <h2 className="px-6 pt-6 pb-1 text-xl font-bold">{t("categoriesTitle")}</h2>
+          <div className="no-scrollbar flex overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--line)]">
             {chooser.map((c) => <CategoryTile key={c.id} category={c} selected={category === c.id} onClick={() => setCategory(category === c.id ? "" : c.id)} />)}
           </div>
         </section>
@@ -108,10 +110,10 @@ export function HomePage() {
           {[0, ...distances].map((d) => <button key={d} type="button" aria-pressed={distance === d} onClick={() => setDistance(d)} className={`chip ${distance === d ? "chip-on" : ""}`}>{d ? t("withinKm", { km: d }) : t("anyDistance")}</button>)}
         </div>
 
-        <section id="tasks" className="px-6">
-          <div className="flex items-baseline justify-between gap-3 pt-3 pb-3">
+        <section id="tasks" className="px-6 pb-4">
+          <div className="section mt-4 flex items-baseline justify-between gap-3 pb-3">
             <h2 className="text-xl font-bold">{t("openTasksTitle")}</h2>
-            {tasks && <span className="text-[12.5px] text-muted">{t(feed.hasNextPage ? "tasksCountMore" : "tasksCount", { count: tasks.length })}</span>}
+            {tasks && <span className="text-xs text-muted">{t(feed.hasNextPage ? "tasksCountMore" : "tasksCount", { count: tasks.length })}</span>}
           </div>
           {switching && <div className="progress mb-2" />}
           {list}
@@ -123,56 +125,54 @@ export function HomePage() {
 
   return (
     <>
-      <section className="hero text-white">
-        <div className="shell py-10 sm:py-16">
-          <p className="font-medium text-white/70">{greeting}, {me ? me.profile.full_name.split(" ")[0] : t("guestName")}</p>
-          <h1 className="mt-2 max-w-2xl text-[30px] font-extrabold sm:text-5xl">{t("homeHeadline")}</h1>
-          <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(text.trim()); document.getElementById("tasks")?.scrollIntoView({ behavior: "smooth" }); }} className="mt-6 flex max-w-2xl gap-2 rounded-2xl bg-surface p-2 text-ink shadow-pop">
-            <label className="flex flex-1 items-center gap-2 pl-2">
-              <Icon name="search" className="text-muted" />
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-11 w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-hint" />
-            </label>
-            <Button type="submit" small className="!h-11">{t("search")}</Button>
-          </form>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <LinkButton href="/post" small><Icon name="plus" />{t("postTaskButton")}</LinkButton>
-            <span className="flex items-center gap-2 text-sm text-white/80"><Icon name="shield_check" className="text-accent" />{t("welcomeTrust")}</span>
+      <section className="on-navy overflow-hidden">
+        <div className="shell grid md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-20">
+          <div className="min-w-0 py-10 lg:py-16">
+            <p className="text-muted">{greeting}, {me ? me.profile.full_name.split(" ")[0] : t("guestName")}</p>
+            <h1 className="mt-2 max-w-xl text-3xl font-bold lg:text-5xl">{t("homeHeadline")}</h1>
+            <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(text.trim()); document.getElementById("tasks")?.scrollIntoView({ behavior: "smooth" }); }} className="paper mt-6 flex max-w-xl gap-2 rounded bg-surface p-1.5">
+              <label className="flex flex-1 items-center gap-2 pl-2.5">
+                <Icon name="search" className="text-muted" />
+                <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-hint" />
+              </label>
+              <Button type="submit" small className="h-11">{t("search")}</Button>
+            </form>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <LinkButton href="/post" small variant="secondary"><Icon name="plus" />{t("postTaskButton")}</LinkButton>
+              <span className="flex items-center gap-2 text-sm text-muted"><Icon name="shield_check" className="text-brand-ink" />{t("welcomeTrust")}</span>
+            </div>
+          </div>
+          {/* Orange meets navy on the logo's slant. */}
+          <div className="join on-orange flex flex-col justify-center gap-8 py-10 md:pl-6 lg:pl-4">
+            {me && me.profile.role === "both" && <ModeCard me={me} />}
+            <div>{escrow}</div>
           </div>
         </div>
       </section>
 
-      <div className="shell pb-10">
-        {me && me.profile.role === "both" && <div className="relative -mt-7 mb-10 max-w-md shadow-pop"><ModeCard me={me} /></div>}
-        <div className="card -mt-5 flex items-center gap-4 p-4 sm:p-5">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-2xl text-accent-ink"><Icon name="hand_coins" /></span>
-          <div>
-            <h2 className="font-semibold">{t("escrowBannerTitle")}</h2>
-            <p className="text-muted">{t("escrowBannerBody")}</p>
-          </div>
-        </div>
-
-        <section className="mt-10">
+      <div className="shell grid items-start gap-x-10 gap-y-10 py-10 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <section className="section">
           <h2 className="mb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
-          <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 lg:grid-cols-10">
+          <div className="grid grid-cols-4 gap-2 lg:grid-cols-1 lg:gap-0.5">
             {chooser.map((c) => (
-              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`flex flex-col items-center gap-2 rounded-2xl border p-3 transition ${category === c.id ? "border-brand bg-brand-soft" : "border-transparent hover:bg-surface-alt"}`}>
-                <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ color: c.color, background: `${c.color}1f` }}><CategoryGlyph category={c} /></span>
-                <span className="line-clamp-2 text-center text-[12px] leading-tight font-medium">{categoryName(c as Category, lang)}</span>
+              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`flex min-w-0 flex-col items-center gap-1.5 rounded border px-2 py-3 text-center text-xs font-semibold transition lg:flex-row lg:gap-2.5 lg:border-0 lg:px-3 lg:py-2 lg:text-left lg:text-sm ${category === c.id ? "border-chosen bg-chosen text-on-chosen" : "border-line hover:bg-surface-alt"}`}>
+                <span className="flex text-xl lg:text-lg"><CategoryGlyph category={c} /></span>
+                <span className="max-w-full min-w-0 leading-tight break-words">{breakable(categoryName(c as Category, lang))}</span>
               </button>
             ))}
           </div>
         </section>
 
-        <section id="tasks" className="mt-10 scroll-mt-20">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">{heading}</h2>
-            <select value={distance} onChange={(e) => setDistance(Number(e.target.value))} aria-label={t("distanceLabel")} className="input input-sm ml-auto w-auto pr-8">
+        <section id="tasks" className="section min-w-0 scroll-mt-24">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="mr-auto text-xl font-bold">{heading}</h2>
+            <select value={distance} onChange={(e) => setDistance(Number(e.target.value))} aria-label={t("distanceLabel")} className="input input-sm w-auto">
               <option value={0}>{t("anyDistance")}</option>
               {distances.map((d) => <option key={d} value={d}>{t("withinKm", { km: d })}</option>)}
             </select>
             <label className="flex items-center gap-2">
               <Icon name="pin" className="text-muted" />
-              <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label={t("locationLabel")} className="input input-sm w-auto pr-8">
+              <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label={t("locationLabel")} className="input input-sm w-auto">
                 <option value="">{t("allDistricts")}</option>
                 {districts.map((d) => <option key={d}>{d}</option>)}
               </select>
@@ -191,7 +191,7 @@ export function HomePage() {
 }
 
 const Item = ({ task, index }: { task: Task; index: number }) => (
-  <div className="rise flex flex-col *:flex-1" style={{ "--i": index } as React.CSSProperties}>
+  <div className="rise" style={{ "--i": index } as React.CSSProperties}>
     <TaskCard task={task} />
   </div>
 );
@@ -240,11 +240,11 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
   }, []);
   return (
     <>
-      <div ref={hero} className="hero-docked rounded-b-[32px] px-6 pt-2 pb-[92px] text-white">
+      <div ref={hero} className="on-navy px-6 pt-2 pb-[92px]">
         <div className="[opacity:calc(1-var(--p,0)*1.4)]">
-          <p className="text-[12.5px] text-white/70">{greeting}</p>
+          <p className="text-xs text-muted">{greeting}</p>
           <p className="truncate text-base font-semibold">{me?.profile.full_name ?? t("guestName")}</p>
-          <h1 className="mt-3 line-clamp-2 text-2xl leading-tight font-extrabold">{t("homeHeadline")}</h1>
+          <h1 className="mt-3 line-clamp-2 text-2xl font-bold">{t("homeHeadline")}</h1>
         </div>
       </div>
       {/* A direct child of `main`, so it stays stuck over the header for the whole page. */}
@@ -252,7 +252,7 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
         <form
           role="search"
           onSubmit={(e) => { e.preventDefault(); onSubmit(); (document.activeElement as HTMLElement | null)?.blur(); }}
-          className="pointer-events-auto absolute inset-y-0 right-[calc(24px+var(--p,0)*(var(--end,24px)-24px))] left-[calc(24px+var(--p,0)*(var(--start,24px)-24px))] my-auto flex h-[calc(52px-var(--p,0)*8px)] items-center gap-2 rounded-2xl bg-surface px-4 text-ink shadow-card max-[360px]:px-3"
+          className="paper pointer-events-auto absolute inset-y-0 right-[calc(24px+var(--p,0)*(var(--end,24px)-24px))] left-[calc(24px+var(--p,0)*(var(--start,24px)-24px))] my-auto flex h-[calc(52px-var(--p,0)*8px)] items-center gap-2 rounded bg-surface px-4 max-[360px]:px-3"
         >
           <Icon name="search" className="text-brand-ink" />
           <input type="search" enterKeyHint="search" value={text} onChange={(e) => onText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-full w-full min-w-0 bg-transparent text-base outline-none placeholder:text-sm placeholder:text-hint [&::-webkit-search-cancel-button]:hidden" />
@@ -267,17 +267,12 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
   );
 }
 
-function CategoryTile({ category, selected, onClick }: { category: Pick<Category, "icon" | "icon_svg" | "color" | "name_en" | "name_bn">; selected: boolean; onClick: () => void }) {
+function CategoryTile({ category, selected, onClick }: { category: Pick<Category, "icon" | "icon_svg" | "name_en" | "name_bn">; selected: boolean; onClick: () => void }) {
   const { lang } = useT();
   return (
-    <button type="button" aria-pressed={selected} onClick={onClick} className="press flex w-[76px] shrink-0 flex-col items-center gap-1">
-      <span
-        className="grid h-14 w-14 place-items-center rounded-2xl text-[19px] transition-colors"
-        style={selected ? { color: "var(--surface)", background: category.color, boxShadow: `0 4px 12px ${category.color}52` } : { color: category.color, background: `${category.color}1f` }}
-      >
-        <CategoryGlyph category={category} />
-      </span>
-      <span className={`line-clamp-2 w-full px-0.5 text-center text-[12.5px] leading-tight break-words ${selected ? "text-ink" : "text-muted"}`}>{lang === "bn" ? category.name_bn : category.name_en}</span>
+    <button type="button" aria-pressed={selected} onClick={onClick} className={`press flex w-[84px] shrink-0 flex-col items-center gap-1.5 border-b-[3px] pt-3 pb-2 ${selected ? "border-chosen text-ink" : "border-transparent text-muted"}`}>
+      <span className="flex text-2xl"><CategoryGlyph category={category} /></span>
+      <span className="line-clamp-3 w-full px-0.5 text-center text-xs leading-tight font-semibold break-words">{breakable(lang === "bn" ? category.name_bn : category.name_en)}</span>
     </button>
   );
 }

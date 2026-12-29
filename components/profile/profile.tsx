@@ -26,17 +26,17 @@ function Stats({ profile }: { profile: Profile }) {
     ["helper", "ratingAsHelper", profile.helper_rating, profile.helper_reviews_count],
     ["seeker", "ratingAsSeeker", profile.seeker_rating, profile.seeker_reviews_count],
   ] as const).filter(([side]) => profile.role === "both" || profile.role === side);
-  const card = "card flex flex-col-reverse items-center p-4 text-center max-md:px-2 max-md:py-3 max-md:shadow-none";
+  const cell = "flex flex-col-reverse items-center justify-end px-2 py-3 text-center";
   return (
-    <dl className={`grid gap-3 max-md:gap-2 ${sides.length === 2 ? "grid-cols-3" : "grid-cols-2"}`}>
-      <div className={card}>
-        <dt className="text-[12.5px] text-muted">{t("statTasksDone")}</dt>
-        <dd className="text-2xl font-extrabold max-md:text-xl max-md:font-bold">{stats?.tasks_done ?? "–"}</dd>
+    <dl className={`grid divide-x divide-line border-y border-line ${sides.length === 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div className={cell}>
+        <dt className="text-xs text-muted">{t("statTasksDone")}</dt>
+        <dd className="money text-2xl font-bold">{stats?.tasks_done ?? "–"}</dd>
       </div>
       {sides.map(([side, label, rating, count]) => (
-        <div key={side} className={card}>
-          <dt className="text-[12.5px] text-muted">{t(label, { count })}</dt>
-          <dd className="flex items-center gap-1 text-2xl font-extrabold max-md:text-xl max-md:font-bold">{rating ?? "—"}<Icon name="star_filled" className="text-[14px] text-brand" /></dd>
+        <div key={side} className={cell}>
+          <dt className="text-xs text-muted">{t(label, { count })}</dt>
+          <dd className="money flex items-center gap-1 text-2xl font-bold">{rating ?? "—"}<Icon name="star_filled" className="text-sm text-brand" /></dd>
         </div>
       ))}
     </dl>
@@ -46,15 +46,15 @@ function Stats({ profile }: { profile: Profile }) {
 function Identity({ profile, children }: { profile: Profile; children?: ReactNode }) {
   const { t, lang } = useT();
   return (
-    <section className="card flex items-center gap-4 p-5">
+    <section className="flex items-center gap-4">
       <Avatar name={profile.full_name} src={api.photoUrl("avatars", profile.photo_path)} className="h-20 w-20 text-2xl" />
       <div className="min-w-0 flex-1">
-        <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
+        <h2 className="flex flex-wrap items-center gap-2 text-2xl font-bold">
           {profile.full_name}
           {profile.verified && <Badge tone="info"><Icon name="badge_check" />{t("verifiedBadge")}</Badge>}
         </h2>
         {profile.username && <p className="text-muted">@{profile.username}</p>}
-        <p className="text-[12.5px] text-muted">{t("memberSince", { date: date(profile.created_at, lang) })}</p>
+        <p className="text-xs text-muted">{t("memberSince", { date: date(profile.created_at, lang) })}</p>
         {children}
       </div>
     </section>
@@ -65,23 +65,21 @@ export function ProfilePage() {
   return <RequireAuth>{(me) => <Own me={me} />}</RequireAuth>;
 }
 
-const rowClass = "flex w-full items-center gap-3 p-4 text-left max-md:p-3 max-md:text-[12.5px]";
-const RowIcon = ({ name }: { name: string }) => (
-  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-alt text-lg max-md:rounded-full max-md:bg-brand-soft max-md:text-[13px] max-md:text-brand-ink"><Icon name={name} /></span>
-);
+const rowClass = "flex w-full items-center gap-3.5 px-1 py-3.5 text-left";
+const RowIcon = ({ name }: { name: string }) => <Icon name={name} className="shrink-0 text-xl text-muted" />;
 function Row({ icon, label, href, hint }: { icon: string; label: string; href: string; hint?: string }) {
   return (
     <Link href={href} className={`${rowClass} hover:bg-surface-alt`}>
       <RowIcon name={icon} />
-      <span className="flex-1"><span className="block font-semibold">{label}</span>{hint && <span className="block text-[12.5px] text-muted">{hint}</span>}</span>
+      <span className="flex-1"><span className="block font-semibold">{label}</span>{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
       <Icon name="chevron_right" className="text-muted" />
     </Link>
   );
 }
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>
-    <h2 className="eyebrow mb-2 text-[13px] font-semibold text-muted">{title}</h2>
-    <div className="card divide-y divide-line overflow-hidden max-md:shadow-none">{children}</div>
+    <h2 className="section mb-2 text-base font-bold">{title}</h2>
+    <div className="rows">{children}</div>
   </section>
 );
 
@@ -140,18 +138,18 @@ function Own({ me }: { me: Me }) {
       }
       wideActions={<LinkButton href={`/people/${me.id}`} small variant="secondary">{t("viewProfile")}</LinkButton>}
     >
-      <div className="grid items-start gap-6 max-md:gap-6 max-md:pt-2 lg:grid-cols-[1fr_1.2fr]">
-        <div className="space-y-4">
+      <div className="grid items-start gap-6 max-md:pt-2 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-12">
+        <div className="space-y-5 lg:sticky lg:top-24">
           {phone ? (
-            <section className="rise flex items-center gap-4 rounded-3xl border border-line bg-linear-to-br from-surface to-brand-soft p-4 shadow-card">
+            <section className="rise flex items-center gap-4">
               <Link href="/profile/edit" aria-label={t("editProfile")} className="press relative shrink-0">
-                <Avatar name={profile.full_name} src={api.photoUrl("avatars", profile.photo_path)} className="h-18 w-18 border-2 border-surface text-2xl" />
-                <span className="absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-brand bg-surface text-[10px]"><Icon name="camera" /></span>
+                <Avatar name={profile.full_name} src={api.photoUrl("avatars", profile.photo_path)} className="h-18 w-18 text-2xl" />
+                <span className="absolute -right-0.5 -bottom-0.5 grid h-6 w-6 place-items-center rounded-full border border-ink bg-surface text-xs"><Icon name="camera" /></span>
               </Link>
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-xl font-bold">{profile.full_name}</h2>
-                <p className="truncate text-[12.5px] text-muted">{profile.username ? `@${profile.username} · ` : ""}{toLocalPhone(details.phone)}</p>
-                <p className="mt-2 flex flex-wrap gap-1">
+                <p className="truncate text-xs text-muted">{profile.username ? `@${profile.username} · ` : ""}{toLocalPhone(details.phone)}</p>
+                <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                   <Badge tone="brand">{t(roleLabel(profile.role))}</Badge>
                   <Badge><Icon name="lock" />{t("passwordSignIn")}</Badge>
                   {profile.verified && <Badge tone="info"><Icon name="badge_check" />{t("verifiedBadge")}</Badge>}
@@ -159,30 +157,30 @@ function Own({ me }: { me: Me }) {
               </div>
             </section>
           ) : (
-            <Identity profile={profile}><p className="text-[13px] text-muted">{toLocalPhone(details.phone)}</p></Identity>
+            <Identity profile={profile}><p className="text-sm text-muted">{toLocalPhone(details.phone)}</p></Identity>
           )}
           <div>
-            <p className="mb-2 text-[13px] font-semibold text-muted max-md:text-base max-md:text-ink">{t("accountType")}</p>
-            <Tabs value={profile.role} onChange={(v) => v !== profile.role && role.mutate(v)} tabs={phone ? [["helper", t("roleHelperShort")], ["seeker", t("roleSeekerShort")], ["both", t("roleBothTitle")]] : [["seeker", t("roleSeekerShort")], ["helper", t("roleHelperShort")], ["both", t("roleBothTitle")]]} />
+            <p className="mb-2 text-base font-bold md:text-xs md:font-semibold md:text-muted">{t("accountType")}</p>
+            <Tabs segmented value={profile.role} onChange={(v) => v !== profile.role && role.mutate(v)} tabs={phone ? [["helper", t("roleHelperShort")], ["seeker", t("roleSeekerShort")], ["both", t("roleBothTitle")]] : [["seeker", t("roleSeekerShort")], ["helper", t("roleHelperShort")], ["both", t("roleBothTitle")]]} />
           </div>
           <ModeCard me={me} />
           <Stats profile={profile} />
-          {incomplete &&
-            (phone ? (
-              <Link href="/profile/edit" className="press flex items-center gap-3 rounded-3xl border border-brand/30 bg-linear-to-r from-brand-soft to-surface p-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--brand) ${(done / 3) * 360}deg, var(--line) 0)` }}>
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-soft text-[12.5px] text-muted">{Math.round((done / 3) * 100)}%</span>
-                </span>
-                <span className="flex-1 text-[12.5px]"><span className="block font-semibold">{t("completeProfileTitle")}</span><span className="block text-muted">{t("completeProfileBody")}</span></span>
-                <Icon name="chevron_right" className="text-brand-ink" />
-              </Link>
-            ) : (
-              <Link href="/profile/edit" className="flex items-center gap-3 rounded-2xl bg-accent-soft p-4 text-accent-ink">
-                <Icon name="sparkles" className="text-2xl" />
-                <span className="flex-1"><span className="block font-semibold">{t("completeProfileTitle")}</span><span className="block text-[13px]">{t("completeProfileBody")}</span></span>
-                <Icon name="chevron_right" />
-              </Link>
-            ))}
+          {incomplete && (
+            <Link href="/profile/edit" className="press flex items-center gap-3 rounded border-2 border-brand p-4">
+              {!phone && <Icon name="sparkles" className="text-2xl text-brand-ink" />}
+              <span className="flex-1">
+                <span className="block font-semibold">{t("completeProfileTitle")}</span>
+                <span className="block text-xs text-muted">{t("completeProfileBody")}</span>
+                {phone && (
+                  <span className="mt-2 flex items-center gap-2">
+                    <span className="flex gap-1" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className={`h-2.5 w-8 -skew-x-9 ${i < done ? "bg-brand" : "bg-line"}`} />)}</span>
+                    <span className="text-xs text-muted">{Math.round((done / 3) * 100)}%</span>
+                  </span>
+                )}
+              </span>
+              <Icon name="chevron_right" className="text-muted" />
+            </Link>
+          )}
         </div>
 
         <div className="space-y-5 max-md:space-y-6">
@@ -217,8 +215,8 @@ function Own({ me }: { me: Me }) {
               </>
             ) : (
               <>
-                <div className="p-4"><Toggle checked={theme === "dark"} onChange={(v) => setTheme(v ? "dark" : "light")} label={t("darkMode")} /></div>
-                <div className="flex items-center justify-between gap-4 p-4">
+                <div className={rowClass}><Toggle checked={theme === "dark"} onChange={(v) => setTheme(v ? "dark" : "light")} label={t("darkMode")} /></div>
+                <div className={`${rowClass} justify-between`}>
                   <span className="font-semibold">{t("language")}</span>
                   <div className="flex gap-2">
                     {(["bn", "en"] as const).map((l) => (
@@ -243,7 +241,7 @@ function Own({ me }: { me: Me }) {
               <Button variant="secondary" onClick={() => setDialog("all")}>{t("signOutAll")}</Button>
             </div>
           )}
-          <button type="button" className="w-full text-center text-[13px] font-semibold text-error" onClick={() => setDialog("delete")}>{t("deleteAccount")}</button>
+          <button type="button" className="w-full py-2 text-center text-sm font-semibold text-error underline-offset-4 hover:underline" onClick={() => setDialog("delete")}>{t("deleteAccount")}</button>
         </div>
       </div>
       <Confirm open={dialog === "all"} onClose={() => setDialog(null)} title={t("signOutAllTitle")} body={t("signOutAllBody")} busy={leave.isPending} onConfirm={() => leave.mutate(true)} />
@@ -257,7 +255,7 @@ function Own({ me }: { me: Me }) {
 function Sub({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <Screen title={title} subtitle={subtitle} back="/profile" wideBack="/profile" className="max-w-lg">
-      <div className="card p-5 max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:pt-4 max-md:shadow-none sm:p-6">{children}</div>
+      <div className="border-ink pt-4 md:border-t-2 md:pt-6">{children}</div>
     </Screen>
   );
 }
@@ -306,19 +304,19 @@ function Edit({ me }: { me: Me }) {
     <Sub title={t("editProfile")}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (nameOk && emailOk) save.mutate(); }}>
         {phone ? (
-          <label className="press flex cursor-pointer flex-col items-center gap-2 rounded-2xl focus-within:outline-2 focus-within:outline-brand">
+          <label className="press flex cursor-pointer flex-col items-center gap-2 rounded focus-within:outline-2 focus-within:outline-brand">
             <span className="relative">
               <Avatar name={name} src={preview ?? api.photoUrl("avatars", me.profile.photo_path)} className="h-24 w-24 text-2xl" />
-              <span className="absolute right-0 bottom-0 grid h-7 w-7 place-items-center rounded-full border-2 border-brand bg-surface text-[13px]"><Icon name="camera" /></span>
+              <span className="absolute right-0 bottom-0 grid h-7 w-7 place-items-center rounded-full border border-ink bg-surface text-sm"><Icon name="camera" /></span>
             </span>
-            <span className="text-[13px] font-semibold text-brand-ink">{t("changePhoto")}</span>
+            <span className="text-sm font-semibold text-brand-ink">{t("changePhoto")}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setPhoto(Array.from(e.target.files ?? []).slice(0, 1))} />
           </label>
         ) : (
           <div className="flex items-center gap-4">
             <Avatar name={name} src={api.photoUrl("avatars", me.profile.photo_path)} className="h-20 w-20 text-2xl" />
             <div>
-              <p className="mb-1 text-[13px] font-semibold">{t("changePhoto")}</p>
+              <p className="mb-1 text-xs font-semibold">{t("changePhoto")}</p>
               <PhotoPicker files={photo} onChange={setPhoto} max={1} />
             </div>
           </div>
@@ -337,7 +335,7 @@ function Edit({ me }: { me: Me }) {
           <Field label={t("skillsLabel")} hint={t("commaSeparatedHint")}><Input value={skills} onChange={(e) => setSkills(e.target.value)} /></Field>
           <Field label={t("experienceLabel")}><Textarea value={experience} maxLength={2000} onChange={(e) => setExperience(e.target.value)} /></Field>
           <fieldset>
-            <legend className="mb-2 text-[13px] font-semibold">{t("serviceCategoriesLabel")}</legend>
+            <legend className="mb-2 text-xs font-semibold">{t("serviceCategoriesLabel")}</legend>
             <div className="flex flex-wrap gap-2">
               {allCategories.map((c) => {
                 const on = categories.includes(c.id);
@@ -425,7 +423,7 @@ function Reviews({ profile, query }: { profile: Profile; query: UseQueryResult<R
   const [side, setSide] = useState<"helper" | "seeker">(profile.role === "seeker" ? "seeker" : "helper");
   return (
     <section>
-      <h2 className="mb-3 text-xl font-bold">{t("reviewsTitle")}</h2>
+      <h2 className="section mb-3 text-xl font-bold">{t("reviewsTitle")}</h2>
       <div className="mb-3">
         <Tabs value={side} onChange={setSide} tabs={[["helper", t("reviewsAsHelper", { count: profile.helper_reviews_count })], ["seeker", t("reviewsAsSeeker", { count: profile.seeker_reviews_count })]]} />
       </div>
@@ -433,15 +431,15 @@ function Reviews({ profile, query }: { profile: Profile; query: UseQueryResult<R
         {(all) => {
           const rows = all.filter((r) => r.reviewee_role === side);
           return rows.length ? (
-            <ul className="card rows divide-y divide-line">
+            <ul className="rows">
               {rows.map((r) => (
-                <li key={r.id} className="p-4">
+                <li key={r.id} className="py-4">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold">{r.reviewer?.full_name}</span>
                     <Stars value={r.rating} />
                   </div>
                   {r.comment && <p className="mt-1 break-words">{r.comment}</p>}
-                  <p className="text-[12px] text-muted">{date(r.created_at, lang)}</p>
+                  <p className="text-xs text-muted">{date(r.created_at, lang)}</p>
                 </li>
               ))}
             </ul>
@@ -463,16 +461,16 @@ export function PersonPage() {
   const reviews = useQuery({ queryKey: ["tasks", "reviews", id], queryFn: () => api.reviews(id) });
   return (
     <Screen title={t("navProfile")} back="/" plain className="max-w-3xl">
-      <div className="space-y-5 max-md:pt-2">
+      <div className="space-y-6 max-md:pt-2">
       <Loaded query={profile}>
         {(data) =>
           !data ? (
             <Empty title={t("notFoundTitle")}><LinkButton href="/">{t("goHome")}</LinkButton></Empty>
           ) : (
             <>
-              <Identity profile={data}>{me?.id === data.id && <Link href="/profile" className="link text-[13px]">{t("editProfile")}</Link>}</Identity>
+              <Identity profile={data}>{me?.id === data.id && <Link href="/profile" className="link text-sm">{t("editProfile")}</Link>}</Identity>
               {(data.role === "helper" || data.role === "both") && (data.about_me || data.skills?.length || data.work_experience || data.service_categories?.length || data.service_area) && (
-                <section className="card space-y-3 p-5">
+                <section className="space-y-3 text-base">
                   {data.about_me && <p className="whitespace-pre-line">{data.about_me}</p>}
                   {data.skills?.length ? <p><span className="font-semibold">{t("skillsLabel")}: </span>{data.skills.join(", ")}</p> : null}
                   {data.service_categories?.length ? <p><span className="font-semibold">{t("serviceCategoriesLabel")}: </span>{categories.filter((c) => data.service_categories.includes(c.id)).map((c) => categoryName(c, lang)).join(", ")}</p> : null}

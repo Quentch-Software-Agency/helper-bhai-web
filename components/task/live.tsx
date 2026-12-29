@@ -22,7 +22,7 @@ export function MessageButton({ task, me }: { task: Task; me: Me }) {
     <LinkButton href={`/messages/${task.id}`} variant="secondary" className="w-full">
       <Icon name="chat" />
       {t("chatWith", { name: (poster ? chat.helper : chat.poster)?.full_name ?? "" })}
-      {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-on-brand">{Math.min(unread, 99)}</span>}
+      {unread > 0 && <span className="count">{Math.min(unread, 99)}</span>}
     </LinkButton>
   );
 }
@@ -115,20 +115,20 @@ export function LivePanel({ task, me }: { task: Task; me: Me }) {
     : null;
 
   return (
-    <section className="card space-y-3 p-5">
-      <h2 className="flex items-center gap-2 font-semibold"><Icon name="navigation" className="text-brand" />{t("liveTitle")}</h2>
+    <section className="section space-y-3">
+      <h2 className="flex items-center gap-2 text-base font-bold"><Icon name="navigation" className="text-brand-ink" />{t("liveTitle")}</h2>
       {theirs ? (
-        <div className="rounded-2xl bg-surface-alt p-3">
+        <div className="rounded bg-surface-alt p-3">
           <p className="font-semibold">{from ? t(from.label, { name, km: Math.round(distanceKm(from, theirs) * 10) / 10 }) : t("liveHere", { name })}</p>
-          <p className="text-[12.5px] text-muted">{t("liveUpdated", { time: timeAgo(theirs.updated_at, t) })}</p>
-          <Link href={`https://www.openstreetmap.org/?mlat=${theirs.lat}&mlon=${theirs.lng}#map=17/${theirs.lat}/${theirs.lng}`} target="_blank" rel="noreferrer" className="link text-[13px] font-semibold">{t("openInMaps")}</Link>
+          <p className="text-xs text-muted">{t("liveUpdated", { time: timeAgo(theirs.updated_at, t) })}</p>
+          <Link href={`https://www.openstreetmap.org/?mlat=${theirs.lat}&mlon=${theirs.lng}#map=17/${theirs.lat}/${theirs.lng}`} target="_blank" rel="noreferrer" className="link text-sm">{t("openInMaps")}</Link>
         </div>
       ) : (
-        <p className="text-[13px] text-muted">{t("liveWaiting", { name })}</p>
+        <p className="text-sm text-muted">{t("liveWaiting", { name })}</p>
       )}
       {mine ? (
         <>
-          <p className="text-[13px] font-semibold text-success">{t("liveSharing", { name })}</p>
+          <p className="text-sm font-semibold text-success">{t("liveSharing", { name })}</p>
           <Button variant="danger" className="w-full" busy={stop.isPending} onClick={() => stop.mutate()}>{t("liveStop")}</Button>
         </>
       ) : (

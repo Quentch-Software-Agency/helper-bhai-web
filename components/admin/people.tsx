@@ -84,26 +84,26 @@ function UserCard({ user }: { user: AdminUserDetail }) {
     ["usernameLabel", user.username], ["colJoined", date(user.created_at, lang)], ["userReason", d?.suspended_reason],
   ];
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[1fr_1.3fr]">
-      <div className="space-y-5">
-        <section className="card p-5">
+    <div className="grid items-start gap-x-8 gap-y-8 xl:grid-cols-[1fr_1.3fr]">
+      <div className="space-y-8">
+        <section className="section">
           <div className="mb-4 flex items-center gap-3">
             <Avatar name={user.full_name} src={api.photoUrl("avatars", user.photo_path)} className="h-14 w-14 text-xl" />
-            <div><h2 className="text-lg font-bold">{user.full_name}</h2><Flags user={user} /></div>
+            <div><h2 className="text-xl font-bold break-words">{user.full_name}</h2><Flags user={user} /></div>
           </div>
-          <dl className="space-y-2">
+          <dl className="rows">
             {rows.filter((r) => r[1]).map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-4"><dt className="text-muted">{t(label)}</dt><dd className="text-right font-medium break-all">{value}</dd></div>
+              <div key={label} className="flex justify-between gap-4 py-2"><dt className="text-muted">{t(label)}</dt><dd className="text-right font-semibold break-all">{value}</dd></div>
             ))}
           </dl>
         </section>
 
         {!user.deleted && (manage || user.wallet) && (
-          <section className="card space-y-4 p-5">
+          <section className="section space-y-4">
             {user.wallet && (
-              <dl className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-surface-alt p-3"><dt className="text-[12px] text-muted">{t("totalBalance")}</dt><dd className="text-xl font-extrabold">{taka(user.wallet.balance)}</dd></div>
-                <div className="rounded-xl bg-surface-alt p-3"><dt className="text-[12px] text-muted">{t("statEscrow")}</dt><dd className="text-xl font-extrabold">{taka(user.wallet.locked)}</dd></div>
+              <dl className="grid grid-cols-2 gap-1">
+                <div className="bg-surface-alt p-3"><dt className="text-xs text-muted">{t("totalBalance")}</dt><dd className="money text-2xl font-bold">{taka(user.wallet.balance)}</dd></div>
+                <div className="bg-surface-alt p-3"><dt className="text-xs text-muted">{t("statEscrow")}</dt><dd className="money text-2xl font-bold">{taka(user.wallet.locked)}</dd></div>
               </dl>
             )}
             {manage && <div className="flex flex-wrap gap-2">
@@ -127,14 +127,14 @@ function UserCard({ user }: { user: AdminUserDetail }) {
           </section>
         )}
 
-        <section className="card p-5">
-          <h2 className="font-semibold">{t("policyAcceptances")}</h2>
+        <section className="section">
+          <h2 className="text-base font-semibold">{t("policyAcceptances")}</h2>
           {user.acceptances.length ? (
             <ul className="mt-2 divide-y divide-line">
               {user.acceptances.map((a) => (
                 <li key={a.id} className="py-2">
-                  <p className="font-medium">{t("policyRecord", { version: a.version })} · {dateTime(a.accepted_at, lang)}</p>
-                  <p className="text-[12px] break-words text-muted">{t(a.context === "signup" ? "policyAtSignUp" : "policyAtUpdate")} · {a.language === "bn" ? "বাংলা" : "English"}{a.user_agent && ` · ${a.user_agent}`}</p>
+                  <p className="font-semibold">{t("policyRecord", { version: a.version })} · {dateTime(a.accepted_at, lang)}</p>
+                  <p className="text-xs break-words text-muted">{t(a.context === "signup" ? "policyAtSignUp" : "policyAtUpdate")} · {a.language === "bn" ? "বাংলা" : "English"}{a.user_agent && ` · ${a.user_agent}`}</p>
                 </li>
               ))}
             </ul>
@@ -142,9 +142,9 @@ function UserCard({ user }: { user: AdminUserDetail }) {
         </section>
 
         {user.identity && (
-          <section className="card p-5">
+          <section className="section">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">{t("identityVerification")}</h2>
+              <h2 className="text-base font-semibold">{t("identityVerification")}</h2>
               <Badge tone={verification[user.identity.status][1]}>{t(verification[user.identity.status][0])}</Badge>
             </div>
             <PrivateImages bucket="identity" paths={[user.identity.selfie_path, user.identity.id_front_path, user.identity.id_back_path]} />
@@ -152,33 +152,33 @@ function UserCard({ user }: { user: AdminUserDetail }) {
         )}
       </div>
 
-      <div className="space-y-5">
-        {can("view_tasks") && <section className="card">
-          <h2 className="p-4 pb-2 font-semibold">{t("navTasks")}</h2>
+      <div className="space-y-8">
+        {can("view_tasks") && <section className="section">
+          <h2 className="mb-1 text-base font-semibold">{t("navTasks")}</h2>
           {user.tasks.length ? (
             <ul className="divide-y divide-line">
               {user.tasks.map((task) => (
-                <li key={task.id} className="flex items-center justify-between gap-3 p-4">
-                  <a href={`/tasks/${task.id}`} className="min-w-0 truncate font-medium hover:underline">{task.title}</a>
+                <li key={task.id} className="flex items-center justify-between gap-3 py-3">
+                  <a href={`/tasks/${task.id}`} className="-my-1 min-w-0 truncate py-1 font-semibold hover:underline">{task.title}</a>
                   <TaskStatus task={task} />
                 </li>
               ))}
             </ul>
-          ) : <p className="p-4 pt-0 text-muted">{t("emptyList")}</p>}
+          ) : <p className="text-muted">{t("emptyList")}</p>}
         </section>}
         {can("money") && (
-          <section className="card">
-            <h2 className="p-4 pb-2 font-semibold">{t("navTransactions")}</h2>
+          <section className="section">
+            <h2 className="mb-1 text-base font-semibold">{t("navTransactions")}</h2>
             {user.transactions.length ? (
               <ul className="divide-y divide-line">
                 {user.transactions.map((x) => (
-                  <li key={x.id} className="flex items-center justify-between gap-3 p-4">
-                    <span><span className="block font-medium">{t(txKinds[x.kind].label)}</span><span className="text-[12px] text-muted">{dateTime(x.created_at, lang)}</span></span>
-                    <span className="font-bold">{txKinds[x.kind].sign}{taka(x.amount)}</span>
+                  <li key={x.id} className="flex items-center justify-between gap-3 py-3">
+                    <span><span className="block font-semibold">{t(txKinds[x.kind].label)}</span><span className="text-xs text-muted">{dateTime(x.created_at, lang)}</span></span>
+                    <span className="money text-base font-bold">{txKinds[x.kind].sign}{taka(x.amount)}</span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="p-4 pt-0 text-muted">{t("emptyList")}</p>}
+            ) : <p className="text-muted">{t("emptyList")}</p>}
           </section>
         )}
       </div>
@@ -199,11 +199,11 @@ function Roles({ user, self, onClose }: { user: AdminUserDetail; self: boolean; 
         <Toggle checked={isAdmin} onChange={setAdmin} label={t("badgeAdmin")} hint={t("adminAllHint")} disabled={self} />
         <Toggle checked={isStaff} onChange={setStaff} label={t("badgeStaff")} />
         {isStaff && !isAdmin && permissionGroups.map((group) => (
-          <fieldset key={group.label} className="rounded-xl bg-surface-alt p-3">
-            <legend className="float-left mb-1 w-full text-[12.5px] font-semibold text-muted">{t(group.label)}</legend>
+          <fieldset key={group.label} className="rounded bg-surface-alt p-3">
+            <legend className="float-left mb-1 w-full text-xs font-semibold text-muted">{t(group.label)}</legend>
             {group.items.map((p) => (
               <label key={p} className="clear-left flex items-center gap-3 py-1">
-                <input type="checkbox" className="h-4 w-4 accent-(--brand)" checked={permissions.includes(p)} onChange={() => toggle(p)} />
+                <input type="checkbox" className="h-4 w-4 accent-chosen" checked={permissions.includes(p)} onChange={() => toggle(p)} />
                 {t(`perm_${p}`)}
               </label>
             ))}
@@ -238,12 +238,12 @@ export function IdentityQueue() {
         <Modal open onClose={() => setOpen(null)} title={open.user?.full_name ?? ""}>
           <div className="grid grid-cols-2 gap-4">
             <figure>
-              <figcaption className="text-[13px] font-semibold text-muted">{t("profilePhoto")}</figcaption>
+              <figcaption className="text-xs font-semibold text-muted">{t("profilePhoto")}</figcaption>
               <Avatar name={open.user?.full_name ?? ""} src={api.photoUrl("avatars", open.user?.photo_path ?? null)} className="mt-2 h-40 w-40 text-4xl" />
             </figure>
             {([["selfie", open.selfie_path], ["idFront", open.id_front_path], ["idBack", open.id_back_path]] as const).map(([label, path]) => (
               <figure key={label}>
-                <figcaption className="text-[13px] font-semibold text-muted">{t(label)}</figcaption>
+                <figcaption className="text-xs font-semibold text-muted">{t(label)}</figcaption>
                 {path ? <PrivateImages large bucket="identity" paths={[path]} /> : <p className="mt-2 text-error">{t("photoMissing")}</p>}
               </figure>
             ))}

@@ -20,41 +20,36 @@ function AuthFrame({ title, subtitle, onBack, children }: { title: string; subti
   const { t } = useT();
   const phone = usePhone();
   return (
-    <div className="grid min-h-[calc(100dvh-65px-env(safe-area-inset-top))] max-md:relative max-md:isolate max-md:overflow-hidden lg:grid-cols-2">
-      {/* The app's soft colour glows behind the form. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 md:hidden">
-        <span className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand/15 blur-3xl" />
-        <span className="absolute top-1/3 -left-32 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
-        <span className="absolute -right-24 -bottom-24 h-64 w-64 rounded-full bg-info/10 blur-3xl" />
-      </div>
-      <aside className="hero hidden flex-col justify-between p-12 text-white lg:flex">
+    <div className="grid min-h-[calc(100dvh-65px-env(safe-area-inset-top))] overflow-hidden lg:grid-cols-2">
+      {/* Navy meets the white form on the logo's slant. */}
+      <aside className="navy-ink join join-end join-edge hidden flex-col justify-between p-12 [--join-color:var(--navy)] lg:flex">
         <span />
         <div>
-          <h2 className="max-w-md text-4xl font-extrabold">{t("welcomeTitle")}</h2>
-          <p className="mt-3 max-w-md text-white/70">{t("welcomeSubtitle")}</p>
+          <h2 className="max-w-md text-4xl font-bold">{t("welcomeTitle")}</h2>
+          <p className="mt-3 max-w-md text-base text-muted">{t("welcomeSubtitle")}</p>
           <ul className="mt-8 space-y-4">
             {([["bid", "welcomeFeatureBids"], ["shield_check", "welcomeFeatureEscrow"], ["map", "welcomeFeatureNearby"]] as const).map(([icon, key]) => (
               <li key={key} className="flex items-center gap-3 font-semibold">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-lg text-accent"><Icon name={icon} /></span>
+                <Icon name={icon} className="text-2xl text-brand-ink" />
                 {t(key)}
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-sm text-white/60">{t("footerLicence")}</p>
+        <p className="text-sm text-muted">{t("footerLicence")}</p>
       </aside>
-      <main className="flex flex-col px-4 py-5 max-md:px-6 max-md:pt-3 sm:px-8">
+      <main className="relative flex flex-col px-4 py-5 max-md:px-6 max-md:pt-3 sm:px-8 lg:pl-24">
         {phone && onBack && (
           <div className="flex">
             <HeaderAction icon="chevron_left" label={t("back")} onClick={onBack} />
           </div>
         )}
         <div className="m-auto w-full max-w-sm py-10 max-md:pt-6 max-md:pb-4">
-          <h1 className="text-[28px] font-extrabold max-md:text-center max-md:text-2xl">{title}</h1>
-          {subtitle && <p className="mt-1 mb-6 text-muted max-md:text-center">{subtitle}</p>}
-          <div className="rise max-md:rounded-3xl max-md:border max-md:border-line max-md:bg-surface max-md:p-5 max-md:shadow-card">{children}</div>
-          <p className="mt-6 text-center"><Link href="/" className="text-[13px] font-semibold text-muted hover:text-ink">{t("browseAsGuest")}</Link></p>
-          {phone && <p className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-muted"><Icon name="shield_check" className="shrink-0 text-success" />{t("secureNote")}</p>}
+          <h1 className="text-3xl font-bold">{title}</h1>
+          {subtitle && <p className="mt-1 mb-6 text-muted">{subtitle}</p>}
+          <div className="rise">{children}</div>
+          <p className="mt-6 text-center"><Link href="/" className="text-sm font-semibold text-muted hover:text-ink">{t("browseAsGuest")}</Link></p>
+          {phone && <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted"><Icon name="shield_check" className="shrink-0 text-success" />{t("secureNote")}</p>}
         </div>
       </main>
     </div>
@@ -105,14 +100,14 @@ function Login() {
         <Field icon="lock" label={t("passwordLabel")}>
           <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </Field>
-        <p className="text-right"><Link href="/forgot-password" className="link text-[13px]">{t("forgotPassword")}</Link></p>
+        <p className="text-right"><Link href="/forgot-password" className="link text-sm">{t("forgotPassword")}</Link></p>
         <Button type="submit" className="w-full" busy={signIn.isPending}>{t("signInButton")}<Icon name="arrow_right" className="md:!hidden" /></Button>
         <p className="text-center text-muted">{t("noAccount")} <Link href="/signup" className="link">{t("createOne")}</Link></p>
       </form>
       {api.demo && (
-        <div className="mt-6 rounded-2xl border border-dashed border-hint p-4 max-md:p-3">
+        <div className="mt-6 rounded border border-dashed border-field p-4 max-md:p-3">
           <p className="font-semibold">{t("demoAccountTitle")}</p>
-          <p className="mb-3 text-[12.5px] text-muted">{t("demoNotice")}</p>
+          <p className="mb-3 text-xs text-muted">{t("demoNotice")}</p>
           <div className="grid grid-cols-3 gap-2">
             {demoAccounts.map((a) => (
               <button key={a.phone} type="button" className="chip justify-center" onClick={() => signIn.mutate({ identifier: a.phone, password: a.password })}>
@@ -120,17 +115,17 @@ function Login() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-muted">{t("demoStaff", { phone: "01600000000", password: "staff1234" })}</p>
+          <p className="mt-2 text-xs text-muted">{t("demoStaff", { phone: "01600000000", password: "staff1234" })}</p>
         </div>
       )}
     </AuthFrame>
   );
 }
 
-const roles: [Enum<"user_role">, string, Key, Key, string][] = [
-  ["seeker", "seeker", "roleSeekerTitle", "roleSeekerBody", "max-md:bg-brand/12 max-md:text-brand-ink"],
-  ["helper", "helper", "roleHelperTitle", "roleHelperBody", "max-md:bg-success/12 max-md:text-success"],
-  ["both", "users", "roleBothTitle", "roleBothBody", "max-md:bg-info/12 max-md:text-info"],
+const roles: [Enum<"user_role">, string, Key, Key][] = [
+  ["seeker", "seeker", "roleSeekerTitle", "roleSeekerBody"],
+  ["helper", "helper", "roleHelperTitle", "roleHelperBody"],
+  ["both", "users", "roleBothTitle", "roleBothBody"],
 ];
 
 export const SignUpPage = () => <Fresh><SignUpFlow /></Fresh>;
@@ -171,11 +166,11 @@ function SignUpFlow() {
 
   return (
     <AuthFrame title={t(step === 2 ? "roleTitle" : step === 3 ? "otpTitle" : step === 4 ? "locationStep" : "signUpTitle")} subtitle={t(step === 2 ? "roleSubtitle" : "signUpSubtitle")} onBack={() => (step === 4 ? router.replace("/") : step > 1 ? setStep(step === 3 ? 2 : 1) : router.push("/login"))}>
-      <ol className="mb-6 flex gap-2">
+      <ol className="steps mb-6">
         {steps.map((key, i) => (
-          <li key={key} aria-current={step === i + 1 ? "step" : undefined} className="flex-1">
-            <span className={`block h-1.5 rounded-full ${i < step ? "bg-brand" : "bg-line"}`} />
-            <span className={`mt-1 block text-[11px] font-semibold ${i < step ? "" : "text-muted"}`}>{t(key)}</span>
+          <li key={key} aria-current={step === i + 1 ? "step" : undefined} className={i < step ? "done" : undefined}>
+            <span aria-hidden="true" className="!h-2" />
+            <span className={`text-xs leading-tight font-semibold ${i < step ? "" : "text-muted"}`}>{t(key)}</span>
           </li>
         ))}
       </ol>
@@ -212,11 +207,11 @@ function SignUpFlow() {
 
       {step === 2 && (
         <div className="space-y-3">
-          {roles.map(([role, icon, title, body, tint]) => (
-            <button key={role} type="button" aria-pressed={data.role === role} onClick={() => set("role", role)} className={`press flex w-full items-center gap-4 rounded-2xl border p-4 text-left max-md:gap-3 max-md:p-3 ${data.role === role ? "border-brand bg-brand-soft" : "border-line bg-surface"}`}>
-              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface text-2xl text-brand-ink ${tint}`}><Icon name={icon} /></span>
-              <span className="flex-1"><span className="block font-semibold">{t(title)}</span><span className="block text-[13px] text-muted">{t(body)}</span></span>
-              {data.role === role && <Icon name="check_circle" className="shrink-0 text-lg text-brand md:!hidden" />}
+          {roles.map(([role, icon, title, body]) => (
+            <button key={role} type="button" aria-pressed={data.role === role} onClick={() => set("role", role)} className={`press flex w-full items-center gap-4 rounded border-2 p-4 text-left max-md:gap-3 max-md:p-3 ${data.role === role ? "border-chosen bg-surface-alt" : "border-line hover:border-field"}`}>
+              <Icon name={icon} className="shrink-0 text-3xl" />
+              <span className="flex-1"><span className="block font-head text-xl font-bold">{t(title)}</span><span className="block text-sm text-muted">{t(body)}</span></span>
+              {data.role === role && <Icon name="check_circle" className="shrink-0 text-xl" />}
             </button>
           ))}
           <PolicyCheckbox checked={agreed} onChange={setAgreed} />

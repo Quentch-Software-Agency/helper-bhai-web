@@ -44,7 +44,7 @@ export function TopUpModal({ open, onClose, suggested }: { open: boolean; onClos
           <Field label={t("amountLabel")} error={shown && !valid ? t("topUpRange", { min: amount(min), max: amount(max) }) : undefined}>
             <Input inputMode="numeric" value={shown} onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))} />
           </Field>
-          <p className="flex items-center gap-1 text-[12.5px] text-muted md:hidden"><Icon name="shield_check" className="text-success" />{t("footerPayments")}</p>
+          <p className="flex items-center gap-1 text-xs text-muted md:hidden"><Icon name="shield_check" className="text-success" />{t("footerPayments")}</p>
           <Button type="submit" className="w-full" busy={topUp.isPending} disabled={!valid}><Icon name="card" />{t("payWithShurjoPay")}</Button>
         </form>
       )}
@@ -90,7 +90,7 @@ export function WithdrawModal({ open, onClose, balance }: { open: boolean; onClo
           <Input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))} />
         </Field>
         <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("payoutMethodLabel")}</span>
+          <span className="mb-1.5 block text-xs font-semibold">{t("payoutMethodLabel")}</span>
           <div className="flex flex-wrap gap-2">
             {payoutMethods.map((m) => (
               <button key={m} type="button" aria-pressed={method === m} onClick={() => { setMethod(m); setAccount(null); }} className={`chip ${method === m ? "chip-on" : ""}`}>{payoutLabel[m]}</button>
@@ -107,13 +107,13 @@ export function WithdrawModal({ open, onClose, balance }: { open: boolean; onClo
           </div>
         )}
         {card ? (
-          !options.length && <p className="text-[13px] text-muted">{t("noSavedCard")}</p>
+          !options.length && <p className="text-sm text-muted">{t("noSavedCard")}</p>
         ) : (
         <Field label={mobile ? t("payoutNumberLabel", { method: payoutLabel[method] }) : t("payoutAccountLabel")} error={chosen && !accountOk ? t(mobile ? "errorPhoneInvalid" : "errorAccountInvalid") : undefined}>
           <Input inputMode="numeric" value={chosen} onChange={(e) => setAccount(e.target.value)} />
         </Field>
         )}
-        <p className="text-[12.5px] text-muted">{t("withdrawNote")} <Link href="/payment-methods" className="link">{t("walletAndPayments")}</Link></p>
+        <p className="text-xs text-muted">{t("withdrawNote")} <Link href="/payment-methods" className="link">{t("walletAndPayments")}</Link></p>
         <Button type="submit" className="w-full" busy={withdraw.isPending} disabled={!value || !!amountError || !accountOk}>{t("withdrawButton")}</Button>
       </form>
     </Modal>

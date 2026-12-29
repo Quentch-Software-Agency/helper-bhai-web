@@ -35,8 +35,7 @@ function Board({ me, mode }: { me: Me; mode: "seeker" | "helper" }) {
   const bids = useQuery({ queryKey: ["tasks", "my-bids", me.id], queryFn: () => api.bidsBy(me.id), enabled: !seeker });
   const money = useQuery({ queryKey: ["wallet", "transactions", me.id], queryFn: () => api.transactions(), enabled: !seeker });
   const phone = usePhone();
-  const grid = "grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3";
-  const skeleton = phone ? <div className="space-y-3"><TaskCardSkeleton /><TaskCardSkeleton /></div> : undefined;
+  const skeleton = <div className="rows"><TaskCardSkeleton /><TaskCardSkeleton /><TaskCardSkeleton /></div>;
 
   const done = (task: Task) => task.status === "completed" || task.status === "cancelled";
   const pick = (rows: Task[], which: Tab) =>
@@ -46,7 +45,6 @@ function Board({ me, mode }: { me: Me; mode: "seeker" | "helper" }) {
 
   const tabs = (
     <Tabs
-      pills={phone}
       value={tab}
       onChange={setTab}
       tabs={
@@ -57,50 +55,59 @@ function Board({ me, mode }: { me: Me; mode: "seeker" | "helper" }) {
     />
   );
 
+  const post = seeker ? <LinkButton href="/post" small>{t("postTaskButton")}</LinkButton> : null;
+  // Wide screens keep the switch beside the title.
+  const actions = !phone && (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="w-80 empty:hidden"><ModeCard me={me} /></div>
+      {post}
+    </div>
+  );
+
   return (
-    <Screen title={t("navMyTasks")} subtitle={t("myTasksSubtitle")} tabs={tabs} wideActions={seeker ? <LinkButton href="/post" small>{t("postTaskButton")}</LinkButton> : undefined}>
-      <div className="mb-5 max-w-xl space-y-3">
-        <ModeCard me={me} />
-        {!phone && tabs}
-      </div>
+    <Screen title={t("navMyTasks")} subtitle={t("myTasksSubtitle")} tabs={tabs} wideActions={actions || undefined}>
+      {phone ? <div className="mb-4 empty:hidden"><ModeCard me={me} /></div> : <div className="mb-5">{tabs}</div>}
       {!seeker && (
-        <Link href="/wallet" className="card mb-4 flex max-w-xl items-center gap-3 p-4">
-          <Icon name="hand_coins" className="text-2xl text-brand" />
-          <span className="flex-1"><span className="block text-[12.5px] text-muted">{t("totalEarned")}</span><span className="block text-xl font-extrabold">{earned === undefined ? "–" : taka(earned)}</span></span>
-          <Icon name="chevron_right" className="text-muted" />
+        <Link href="/wallet" className="deal press mb-6 border-y border-line md:max-w-xl">
+          <span className="flex items-center gap-3 py-4">
+            <Icon name="hand_coins" className="text-2xl" />
+            <span className="flex-1 font-semibold">{t("totalEarned")}</span>
+            <Icon name="chevron_right" className="mr-3 text-muted" />
+          </span>
+          <span className="sum"><span className="money text-2xl font-bold">{earned === undefined ? "–" : taka(earned)}</span></span>
         </Link>
       )}
       {tab === "bids" ? (
         <Loaded query={bids} skeleton={skeleton}>
           {(rows) => rows.length ? (
-            <div className={grid}>
-              {rows.map((bid) => {
-                const price = `${t("yourBid")}: ${taka(bid.amount)} · ${duration(bid.delivery_hours, t)}`;
-                const badge = <Badge tone={bidStatus[bid.status][1]} dot>{t(bidStatus[bid.status][0])}</Badge>;
-                return phone ? (
-                  <div key={bid.id}>
-                    <p className="mb-1 flex items-center gap-2 px-1"><span className="flex-1 text-[12.5px] font-semibold text-brand-ink">{price}</span>{badge}</p>
-                    <TaskCard task={bid.task} />
-                  </div>
-                ) : (
-                  <TaskCard key={bid.id} task={bid.task} note={<div className="flex items-center justify-between rounded-xl bg-surface-alt px-3 py-2"><span className="font-semibold">{price}</span>{badge}</div>} />
-                );
-              })}
+            <div className="rows">
+              {rows.map((bid) => (
+                <TaskCard
+                  key={bid.id}
+                  task={bid.task}
+                  note={
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-xs font-semibold text-brand-ink">{`${t("yourBid")}: ${taka(bid.amount)} · ${duration(bid.delivery_hours, t)}`}</span>
+                      <Badge tone={bidStatus[bid.status][1]} dot>{t(bidStatus[bid.status][0])}</Badge>
+                    </p>
+                  }
+                />
+              ))}
             </div>
           ) : (
-            <Empty animation={phone ? "searching" : "empty"} title={t("noBidsTitle")} body={t("noBidsBody")}><LinkButton href="/">{phone && <Icon name="search" />}{t("browseTasks")}</LinkButton></Empty>
+            <Empty ghost="tasks" title={t("noBidsTitle")} body={t("noBidsBody")}><LinkButton href="/">{phone && <Icon name="search" />}{t("browseTasks")}</LinkButton></Empty>
           )}
         </Loaded>
       ) : (
         <Loaded query={tasks} skeleton={skeleton}>
           {(all) => {
             const rows = pick(all, tab);
-            if (rows.length) return <div className={grid}>{rows.map((task) => <TaskCard key={task.id} task={task} />)}</div>;
-            if (tab !== "active") return <Empty title={t("emptyList")} />;
+            if (rows.length) return <div className="rows">{rows.map((task) => <TaskCard key={task.id} task={task} />)}</div>;
+            if (tab !== "active") return <Empty ghost="tasks" title={t("emptyList")} />;
             return seeker ? (
-              <Empty title={t("noPostedTitle")} body={t("noPostedBody")}><LinkButton href="/post">{phone && <Icon name="plus" />}{t("postTaskButton")}</LinkButton></Empty>
+              <Empty ghost="tasks" title={t("noPostedTitle")} body={t("noPostedBody")}><LinkButton href="/post">{phone && <Icon name="plus" />}{t("postTaskButton")}</LinkButton></Empty>
             ) : (
-              <Empty animation={phone ? "searching" : "empty"} title={t("noAcceptedTitle")} body={t("noAcceptedBody")}><LinkButton href="/">{phone && <Icon name="search" />}{t("browseTasks")}</LinkButton></Empty>
+              <Empty ghost="tasks" title={t("noAcceptedTitle")} body={t("noAcceptedBody")}><LinkButton href="/">{phone && <Icon name="search" />}{t("browseTasks")}</LinkButton></Empty>
             );
           }}
         </Loaded>

@@ -21,7 +21,7 @@ function PrivateImage({ bucket, path, large }: { bucket: PrivateBucket; path: st
   const size = large ? "h-40 w-40" : "h-20 w-20";
   if (!url) return <Skeleton className={size} />;
   return (
-    <a href={url} target="_blank" rel="noreferrer" className={`overflow-hidden rounded-xl border border-line ${size}`}>
+    <a href={url} target="_blank" rel="noreferrer" className={`overflow-hidden rounded border border-line ${size}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt="" className="h-full w-full object-cover" />
     </a>

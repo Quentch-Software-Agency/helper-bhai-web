@@ -1,6 +1,6 @@
 # HelperBhai Web
 
-The website and admin panel for HelperBhai, built with Next.js 16, React 19 and Tailwind CSS 4. It follows the mobile app's design and screens and uses the schema in `helper-bhai-backend`; it has no schema of its own.
+The website and admin panel for HelperBhai, built with Next.js 16, React 19 and Tailwind CSS 4. It follows the mobile app's screens and flow, with its own look in the logo's navy and orange (see [Design](#design)), and uses the schema in `helper-bhai-backend`; it has no schema of its own.
 
 ## Run locally
 
@@ -61,13 +61,24 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 
 Pages render in the browser (the session, language and theme live there). The `/admin` layout also checks the role on the server.
 
+## Design
+
+The tokens and shared classes are in `app/globals.css`.
+
+- Each colour has one job. Orange means "act now" (main button, current step, unread, stars); navy marks the deal (price, balance) and whatever is chosen. Text on orange is navy, because white on this orange is too faint to read.
+- Lists are rows divided by rules. Where a row has an amount, it sits in a tinted column on the right (`.deal`), like the taka column of a cash memo.
+- Navy and orange meet on the logo's 9° slant (`.join`): the Home hero, sign in, the Help Seeker / Helper switch (`.switch`) and task progress (`.steps`).
+- `.on-navy` and `.on-orange` recolour an area by re-declaring the variables, so what sits inside adapts by itself. `.paper` goes back to the normal page inside one.
+- Anek Bangla for headings, prices, buttons and tabs; Hind Siliguri for text. Both cover Bangla and Latin.
+- 4px corners, no gradients or glows, and one shadow, for dialogs and the menu.
+
 ## Phone layout
 
 Below Tailwind's `md` (768px) page bodies follow the Flutter app (title rows, sheets and a sticky main action), under the same site header as wide screens. Below `lg` (1024px) the header's links and settings are in a hamburger menu; there is no bottom bar. There is no footer at any width, so lists can scroll endlessly: policy links, contact details, the licence line and "How it works" are in the header's menu (`SiteMenu`). On phone Home the header is navy and runs into the greeting, and the search box docks into it on scroll (`PhoneHeader` in `components/task/home.tsx`).
 
 - Small differences are `max-md:` classes. Where the structure differs, components read `usePhone()` from `components/providers.tsx`; state and mutations stay in the parent so both layouts share them.
 - Wrap a new screen in `Screen` (`components/shell/shell.tsx`). It draws `PageHeader` on wide screens and the app's title row on phones.
-- The admin console keeps its own look: `usePhone()` is false under `/admin`, and `data-ui="admin"` in `app/globals.css` resets the button, chip, badge and card variables.
+- The admin console shares the colours, type and rows but keeps its own layout: `usePhone()` is false under `/admin`, and `data-ui="admin"` in `app/globals.css` only quietens outline buttons and hides the sheet handle.
 
 ## Checks
 

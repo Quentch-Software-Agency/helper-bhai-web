@@ -13,7 +13,7 @@ function CodeBoxes({ value, onChange, label }: { value: string; onChange: (code:
   return (
     <div className="relative flex justify-center gap-2.5">
       {Array.from({ length: otpLength }, (_, i) => (
-        <span key={i} aria-hidden="true" className={`grid h-14 max-w-12 flex-1 place-items-center rounded-xl border border-line bg-surface text-2xl font-bold ${i === active ? "code-active" : ""}`}>
+        <span key={i} aria-hidden="true" className={`money grid h-14 max-w-12 flex-1 place-items-center rounded border border-field bg-surface text-2xl font-bold ${i === active ? "code-active" : ""}`}>
           {value[i]}
         </span>
       ))}
@@ -53,7 +53,7 @@ export function OtpForm({ phone, onSubmit, busy, resend, children, ready = true 
       <Animation name="otp" className="h-28 w-28" />
       <p className="text-center text-muted">{t("otpSubtitle", { length: otpLength, phone })}</p>
       <CodeBoxes value={code} onChange={setCode} label={t("otpTitle")} />
-      {testMode && test && <p className="rounded-xl bg-warning/12 p-2.5 text-center text-[13px] font-semibold text-accent-ink">{t("otpDemoHint", { code: test })}</p>}
+      {testMode && test && <p className="rounded bg-surface-alt p-2.5 text-center text-sm font-semibold text-brand-ink">{t("otpDemoHint", { code: test })}</p>}
       {children}
       <Button type="submit" className="w-full" busy={busy} disabled={code.length !== otpLength || !ready}>{t("verifyButton")}</Button>
       <button

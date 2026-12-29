@@ -8,7 +8,7 @@ function Message() {
   const { t } = useT();
   return (
     <div className="shell max-w-md py-16">
-      <Empty animation="searching" title={t("notFoundTitle")} body={t("notFoundBody")}>
+      <Empty title={t("notFoundTitle")} body={t("notFoundBody")}>
         <LinkButton href="/">{t("goHome")}</LinkButton>
       </Empty>
     </div>

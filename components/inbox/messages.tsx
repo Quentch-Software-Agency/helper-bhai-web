@@ -31,31 +31,31 @@ function List({ me }: { me: Me }) {
       <Loaded query={query}>
         {(rows) =>
           rows.length ? (
-            <ul className="card rows divide-y divide-line overflow-hidden">
+            <ul className="rows">
               {rows.map((chat) => {
                 const side = chatSide(chat, me.id);
                 return (
                   <li key={chat.task_id}>
-                    <Link href={`/messages/${chat.task_id}`} className="press flex items-center gap-3 p-4 hover:bg-surface-alt">
+                    <Link href={`/messages/${chat.task_id}`} className={`press flex items-center gap-3 py-4 pr-1 pl-4 hover:bg-surface-alt ${side.unread ? "marked" : ""}`}>
                       <Avatar name={side.name} src={api.photoUrl("avatars", side.photo)} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate font-semibold">{side.name}</span>
-                          {chat.last_message_at && <span className="shrink-0 text-[11px] text-muted">{timeAgo(chat.last_message_at, t)}</span>}
+                          {chat.last_message_at && <span className="shrink-0 text-xs text-muted">{timeAgo(chat.last_message_at, t)}</span>}
                         </span>
-                        <span className="block truncate text-[12.5px] text-muted">{chat.task.title}</span>
-                        <span className={`block truncate text-[13px] ${side.unread ? "font-semibold" : "text-muted"}`}>
+                        <span className="block truncate text-xs text-muted">{chat.task.title}</span>
+                        <span className={`block truncate text-sm ${side.unread ? "font-semibold" : "text-muted"}`}>
                           {chat.last_message ?? t(chat.last_message_at ? "chatMedia" : "chatEmptyThread")}
                         </span>
                       </span>
-                      {side.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-on-brand">{Math.min(side.unread, 99)}</span>}
+                      {side.unread > 0 && <span className="count">{Math.min(side.unread, 99)}</span>}
                     </Link>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <Empty title={t("chatNoneTitle")} body={t("chatNoneBody")} />
+            <Empty ghost="people" title={t("chatNoneTitle")} body={t("chatNoneBody")} />
           )
         }
       </Loaded>
@@ -86,19 +86,19 @@ function Thread({ me }: { me: Me }) {
       <Loaded query={chats}>
         {() =>
           !chat || !side ? (
-            <Empty title={t("chatNoneTitle")} body={t("chatNoneBody")}>
+            <Empty ghost="people" title={t("chatNoneTitle")} body={t("chatNoneBody")}>
               <LinkButton href="/messages">{t("chatTitle")}</LinkButton>
             </Empty>
           ) : (
-            <section className="card flex h-[65dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-129px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
-              <header className="flex items-center gap-3 border-b border-line px-4 py-2 text-[12.5px]">
+            <section className="flex h-[65dvh] min-h-96 flex-col overflow-hidden border-y border-line max-md:h-[calc(100dvh-129px-env(safe-area-inset-top))] max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]">
+              <header className="flex items-center gap-3 border-b border-line px-4 py-2.5 text-xs">
                 <Icon name="lock" className="text-muted" />
                 <span className="min-w-0 flex-1 text-muted">{t("chatPrivate", { name: side.name })}</span>
-                <Link href={`/tasks/${taskId}`} className="link shrink-0 font-semibold">{t("chatViewTask")}</Link>
+                <Link href={`/tasks/${taskId}`} className="link -my-2 shrink-0 py-2 font-semibold">{t("chatViewTask")}</Link>
               </header>
               {chat.task.status === "cancelled" ? (
                 <>
-                  <p className="bg-surface-alt px-4 py-2 text-[13px]">{t("chatClosed")}</p>
+                  <p className="bg-surface-alt px-4 py-2 text-sm">{t("chatClosed")}</p>
                   <div className="flex min-h-0 flex-1 flex-col [&>form]:hidden">
                     <Chat messages={items(messages, me.id)} busy={false} placeholder={t("chatPlaceholder")} onSend={async () => {}} />
                   </div>

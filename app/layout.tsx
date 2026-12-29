@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Hind_Siliguri, Inter } from "next/font/google";
+import { Anek_Bangla, Hind_Siliguri } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { Providers, Splash } from "@/components/providers";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
-const bengali = Hind_Siliguri({ weight: ["400", "500", "600", "700"], subsets: ["bengali"], display: "swap", variable: "--font-bengali", adjustFontFallback: false });
+// Anek for headings, amounts and buttons; Hind Siliguri for text. Both cover
+// Bangla and Latin, so ৳ matches its digits. Anek's width axis is left out: it
+// nearly triples the Bangla file. Body Bangla loads when a page first needs it.
+const head = Anek_Bangla({ subsets: ["bengali", "latin"], display: "swap", variable: "--font-anek" });
+const body = Hind_Siliguri({ weight: ["400", "600"], subsets: ["latin"], display: "swap", variable: "--font-body", adjustFontFallback: false });
 
 export const metadata: Metadata = {
   title: "HelperBhai · Help made simple",
@@ -18,7 +21,7 @@ const prefs = `try{var d=document.documentElement,l=localStorage.getItem("hb.lan
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={`${head.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: prefs }} />
       </head>

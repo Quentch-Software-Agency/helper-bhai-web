@@ -11,12 +11,12 @@ import type { Enum, Me, PaymentMethod, WalletKind } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
 import { isValidPhone, payoutLabel } from "@/lib/rules";
 
-const addable: [Enum<"payment_method_kind">, string, Key, Key][] = [
-  ["bkash", "smartphone", "addBkash", "addBkashBody"],
-  ["nagad", "smartphone", "addNagad", "addBkashBody"],
-  ["rocket", "smartphone", "addRocket", "addBkashBody"],
-  ["bank", "bank", "addBank", "addBankBody"],
-  ["card", "card", "addCard", "addCardBody"],
+const addable: [Enum<"payment_method_kind">, Key, Key][] = [
+  ["bkash", "addBkash", "addBkashBody"],
+  ["nagad", "addNagad", "addBkashBody"],
+  ["rocket", "addRocket", "addBkashBody"],
+  ["bank", "addBank", "addBankBody"],
+  ["card", "addCard", "addCardBody"],
 ];
 
 export function PaymentMethodsPage() {
@@ -29,20 +29,19 @@ function Methods({ me }: { me: Me }) {
   const methods = useQuery({ queryKey: ["wallet", "methods", me.id], queryFn: () => api.paymentMethods() });
   return (
     <Screen title={t("walletAndPayments")} subtitle={t("walletAndPaymentsHint")} back="/wallet" wideBack="/wallet" className="max-w-3xl">
-      <h2 className="eyebrow mb-3 font-semibold max-md:mt-4 max-md:mb-2">{t("savedMethods")}</h2>
+      <h2 className="section mb-3 text-xl font-bold max-md:mt-3">{t("savedMethods")}</h2>
       <Loaded query={methods}>
-        {(rows) => rows.length ? <ul className="space-y-3">{rows.map((m) => <MethodRow key={m.id} method={m} />)}</ul> : <Empty animation="wallet" title={t("noSavedMethods")} />}
+        {(rows) => rows.length ? <ul className="rows">{rows.map((m) => <MethodRow key={m.id} method={m} />)}</ul> : <Empty title={t("noSavedMethods")} />}
       </Loaded>
-      <h2 className="eyebrow mt-8 mb-3 font-semibold max-md:mt-6 max-md:mb-2">{t("addMethod")}</h2>
-      <div className="grid gap-3 max-md:gap-2 sm:grid-cols-2">
-        {addable.map(([kind, icon, title, body]) => (
-          <button key={kind} type="button" onClick={() => setAdding(kind)} className="card press p-5 text-left transition hover:border-brand/40 max-md:flex max-md:items-center max-md:gap-3 max-md:border-brand/30 max-md:bg-brand-soft max-md:p-3 max-md:shadow-none">
-            <span className="mb-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-xl text-brand-ink max-md:mb-0 max-md:h-6 max-md:w-6 max-md:text-[19px]"><Icon name={icon} /></span>
+      <h2 className="section mt-10 mb-3 text-xl font-bold">{t("addMethod")}</h2>
+      <div className="rows">
+        {addable.map(([kind, title, body]) => (
+          <button key={kind} type="button" onClick={() => setAdding(kind)} className="press group flex w-full items-center gap-4 py-4 text-left hover:bg-surface-alt">
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold max-md:text-[12.5px] max-md:text-brand-ink">{t(title)}</span>
-              <span className="block text-[13px] text-muted max-md:text-[12.5px]">{t(body)}</span>
+              <span className="block font-head text-xl font-bold">{t(title)}</span>
+              <span className="block text-sm text-muted">{t(body)}</span>
             </span>
-            <Icon name="plus" className="text-brand-ink md:!hidden" />
+            <Icon name="plus" className="mr-2 text-xl text-brand-ink" />
           </button>
         ))}
       </div>
@@ -62,11 +61,10 @@ function MethodRow({ method }: { method: PaymentMethod }) {
   const remove = useMutation({ mutationFn: () => api.removeMethod(method.id), onSuccess: () => toast(t("methodRemoved")), onError: showError });
   const title = method.kind === "bank" ? method.bank_name || t("bankAccount") : method.kind === "card" ? method.bank_name || payoutLabel.card : payoutLabel[method.kind];
   return (
-    <li className={`card flex flex-wrap items-center gap-3 p-4 max-md:p-3 max-md:text-[12.5px] max-md:shadow-none ${method.is_default ? "max-md:border-brand" : ""}`}>
-      <span className={`grid h-11 w-11 place-items-center rounded-xl bg-surface-alt text-xl max-md:h-10 max-md:w-10 max-md:rounded-full max-md:text-[13px] ${method.kind === "bank" || method.kind === "card" ? "max-md:bg-info/12 max-md:text-info" : "max-md:bg-accent/12 max-md:text-accent-ink"}`}><Icon name={method.kind === "bank" ? "bank" : method.kind === "card" ? "card" : "smartphone"} /></span>
+    <li className="flex flex-wrap items-center gap-3 py-4">
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2 font-semibold">
-          {title}
+        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-head text-xl font-bold">{title}</span>
           {method.is_default && <Badge tone="premium">{t("defaultMethod")}</Badge>}
           <Badge tone={method.verified ? "success" : "warning"}>{t(method.verified ? "methodVerified" : "methodPending")}</Badge>
         </span>
@@ -159,7 +157,7 @@ function AddCard({ onClose }: { onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={t("addCard")}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) add.mutate(); }}>
-        <p className="rounded-xl bg-accent-soft p-3 text-[13px] text-accent-ink">{t("addCardBody")}</p>
+        <p className="rounded bg-surface-alt p-3 text-sm">{t("addCardBody")}</p>
         <Field label={t("cardType")}>
           <Select value={card.brand} onChange={(e) => setCard({ ...card, brand: e.target.value })}>
             {["Visa", "Mastercard", "Amex", "Other"].map((b) => <option key={b}>{b}</option>)}

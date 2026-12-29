@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import type { Enum, Me, Task, TaskLocation } from "@/lib/api/types";
 import { amount } from "@/lib/format";
 import { districts, hasContactInfo, task as rules } from "@/lib/rules";
-import { CategoryGlyph, categoryName } from "./shared";
+import { breakable, CategoryGlyph, categoryName } from "./shared";
 
 export function PostPage() {
   const { t } = useT();
@@ -119,7 +119,6 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
       <Empty
         title={t("postUnavailableTitle")}
         body={t(me?.profile.role === "both" ? "postUnavailableBoth" : "postUnavailableHelper")}
-        animation="searching"
       >
         <LinkButton href={me?.profile.role === "both" ? "/profile" : "/"}>
           <Icon name={me?.profile.role === "both" ? "users" : "search"} />
@@ -162,7 +161,7 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   const pinFields = (
     <TaskPinFields district={district} area={area} pin={pin} address={address} auto={!task} showAddress={false} onPin={setPin} onAddress={setAddress} onPlace={(d, a) => { setDistrict(d); const match = places.find((place) => place.district === d && place.area?.toLowerCase() === a.toLowerCase())?.area ?? ""; setArea(match); }} />
   );
-  const problem = (text?: string) => tried && text && <p className="mt-2 text-[12.5px] font-medium text-error">{text}</p>;
+  const problem = (text?: string) => tried && text && <p className="mt-2 text-xs font-semibold text-error">{text}</p>;
 
   if (phone) {
     const chosen = (on: boolean) => `chip ${on ? "chip-on" : ""}`;
@@ -170,20 +169,20 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
       <form noValidate className="space-y-4 pt-2" onSubmit={submit}>
         <Card title={t("taskTitleLabel")} index={0}>
           <Input value={title} maxLength={rules.titleMax} onChange={(e) => setTitle(e.target.value)} placeholder={t("taskTitleHint")} aria-label={t("taskTitleLabel")} />
-          {show(errors.title, title) && <p className="mt-1 text-[12.5px] font-medium text-error">{show(errors.title, title)}</p>}
+          {show(errors.title, title) && <p className="mt-1 text-xs font-semibold text-error">{show(errors.title, title)}</p>}
           <label className="mt-4 block">
-            <span className="mb-2 block text-[12.5px] font-semibold">{t("taskDescriptionLabel")}</span>
+            <span className="mb-2 block text-xs font-semibold">{t("taskDescriptionLabel")}</span>
             <Textarea value={description} maxLength={rules.descriptionMax} onChange={(e) => setDescription(e.target.value)} placeholder={t("taskDescriptionHint")} />
           </label>
-          {show(errors.description, description) && <p className="mt-1 text-[12.5px] font-medium text-error">{show(errors.description, description)}</p>}
-          <p className="mt-2 flex items-start gap-1 text-[12.5px] text-muted"><Icon name="shield_check" className="mt-0.5 text-success" />{t("noContactHint")}</p>
+          {show(errors.description, description) && <p className="mt-1 text-xs font-semibold text-error">{show(errors.description, description)}</p>}
+          <p className="mt-2 flex items-start gap-1 text-xs text-muted"><Icon name="shield_check" className="mt-0.5 text-success" />{t("noContactHint")}</p>
         </Card>
         <Card title={t("categoryLabel")} index={1}>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {categories.map((c) => (
-              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={chosen(category === c.id)}>
-                <span className="flex" style={category === c.id ? undefined : { color: c.color }}><CategoryGlyph category={c} /></span>
-                {categoryName(c, lang)}
+              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`${chosen(category === c.id)} h-auto min-h-11 py-2 text-left leading-tight`}>
+                <span className="flex shrink-0 text-base"><CategoryGlyph category={c} /></span>
+                <span className="min-w-0 break-words">{breakable(categoryName(c, lang))}</span>
               </button>
             ))}
           </div>
@@ -199,30 +198,30 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
           </div>
           {problem(errors.district)}
           {areaChoices.length > 0 && (
-            <button type="button" onClick={() => setPicking(true)} className="press mt-3 flex w-full items-center gap-3 rounded-xl bg-surface-alt p-3 text-left">
-              <Icon name="map" className="text-[19px] text-brand-ink" />
-              <span className="flex-1"><span className="block text-[12.5px] text-muted">{t("areaLabel")}</span><span className="block text-[12.5px] font-semibold">{area || t("pickArea")}</span></span>
+            <button type="button" onClick={() => setPicking(true)} className="press mt-3 flex w-full items-center gap-3 rounded border border-field p-3 text-left">
+              <Icon name="map" className="text-xl" />
+              <span className="flex-1"><span className="block text-xs text-muted">{t("areaLabel")}</span><span className="block text-sm font-semibold">{area || t("pickArea")}</span></span>
               <Icon name="chevron_right" className="text-muted" />
             </button>
           )}
           <div className="mt-4">{pinFields}</div>
-          <div className="mt-4 text-[12.5px]"><Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} /></div>
+          <div className="mt-4"><Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} /></div>
         </Card>
         <Card title={t("photosLabel")} hint={t("photosHint", { max: rules.maxPhotos })} index={3}>{photos}</Card>
         <Card title={t("budgetLabel")} index={4}>
           <label className="relative block">
-            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xl font-bold text-brand-ink">৳</span>
-            <Input inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))} placeholder="1,000" aria-label={t("budgetLabel")} className="!pl-10 !text-xl font-bold" />
+            <span className="money pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xl font-bold">৳</span>
+            <Input inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))} placeholder="1,000" aria-label={t("budgetLabel")} className="money pl-10 text-xl font-bold" />
           </label>
           {problem(errors.budget)}
         </Card>
         <Card title={t("paymentTypeLabel")} index={5}>
           <div className="space-y-2">
             {payments.map((p) => (
-              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`press flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${payment === p ? "border-brand bg-brand-soft" : "border-line bg-surface-alt"}`}>
-                <Icon name={p === "wallet" ? "shield_check" : "cash"} className={`text-[19px] ${payment === p ? "text-brand-ink" : "text-muted"}`} />
-                <span className="flex-1 text-[12.5px]"><span className="block font-semibold">{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span><span className="block text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span></span>
-                <Icon name={payment === p ? "check_circle" : "circle"} className={`text-[19px] ${payment === p ? "text-brand" : "text-hint"}`} />
+              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`press flex w-full items-center gap-3 rounded border-2 p-3 text-left ${payment === p ? "border-chosen bg-surface-alt" : "border-line"}`}>
+                <Icon name={p === "wallet" ? "shield_check" : "cash"} className={`text-xl ${payment === p ? "" : "text-muted"}`} />
+                <span className="flex-1"><span className="block text-sm font-semibold">{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span><span className="block text-xs text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span></span>
+                <Icon name={payment === p ? "check_circle" : "circle"} className={`text-xl ${payment === p ? "" : "text-hint"}`} />
               </button>
             ))}
           </div>
@@ -234,70 +233,74 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   }
 
   return (
-    <form noValidate className="space-y-5" onSubmit={submit}>
-      <section className="card space-y-4 p-5 sm:p-6">
+    <form noValidate className="sided" onSubmit={submit}>
+      <section className="section space-y-5 pb-6">
         <Field label={t("taskTitleLabel")} error={show(errors.title, title)}>
           <Input value={title} maxLength={rules.titleMax} onChange={(e) => setTitle(e.target.value)} placeholder={t("taskTitleHint")} />
         </Field>
         <Field label={t("taskDescriptionLabel")} hint={t("noContactHint")} error={show(errors.description, description)}>
           <Textarea value={description} maxLength={rules.descriptionMax} onChange={(e) => setDescription(e.target.value)} placeholder={t("taskDescriptionHint")} />
         </Field>
-        <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("categoryLabel")}</span>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`chip ${category === c.id ? "chip-on" : ""}`}>
-                <CategoryGlyph category={c} />{categoryName(c, lang)}
-              </button>
-            ))}
+        <div className="sided-row">
+          <span className="mb-1.5 block text-xs font-semibold">{t("categoryLabel")}</span>
+          <div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {categories.map((c) => (
+                <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`chip h-auto min-h-10 py-1.5 text-left leading-tight ${category === c.id ? "chip-on" : ""}`}>
+                  <span className="flex shrink-0 text-base"><CategoryGlyph category={c} /></span>
+                  <span className="min-w-0 break-words">{breakable(categoryName(c, lang))}</span>
+                </button>
+              ))}
+            </div>
+            {tried && errors.category && <p className="mt-1 text-xs font-semibold text-error">{errors.category}</p>}
           </div>
-          {tried && errors.category && <p className="mt-1 text-[12.5px] font-medium text-error">{errors.category}</p>}
         </div>
-        <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("photosLabel")} <span className="font-normal text-muted">· {t("photosHint", { max: rules.maxPhotos })}</span></span>
+        <div className="sided-row">
+          <span className="mb-1.5 block text-xs font-semibold">{t("photosLabel")} <span className="font-normal text-muted">· {t("photosHint", { max: rules.maxPhotos })}</span></span>
           {photos}
         </div>
       </section>
 
-      <section className="card space-y-4 p-5 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("locationLabel")} error={tried ? errors.district : undefined}>
-            <Select value={district} onChange={(e) => pickDistrict(e.target.value)}>
-              <option value="" disabled>{t("errorLocationRequired")}</option>
-              {districtChoices.map((d) => <option key={d}>{d}</option>)}
+      <section className="space-y-5 border-t border-line py-6">
+        <Field label={t("locationLabel")} error={tried ? errors.district : undefined}>
+          <Select value={district} onChange={(e) => pickDistrict(e.target.value)}>
+            <option value="" disabled>{t("errorLocationRequired")}</option>
+            {districtChoices.map((d) => <option key={d}>{d}</option>)}
+          </Select>
+        </Field>
+        {district && areaChoices.length > 0 && (
+          <Field label={t("areaLabel")}>
+            <Select value={area} onChange={(e) => setArea(e.target.value)}>
+              <option value="">{t("pickArea")}</option>
+              {areaChoices.map((a) => <option key={a} value={a}>{a}</option>)}
             </Select>
           </Field>
-          {district && areaChoices.length > 0 && (
-            <Field label={t("areaLabel")}>
-              <Select value={area} onChange={(e) => setArea(e.target.value)}>
-                <option value="">{t("pickArea")}</option>
-                {areaChoices.map((a) => <option key={a} value={a}>{a}</option>)}
-              </Select>
-            </Field>
-          )}
+        )}
+        <div className="space-y-4 md:ml-[12.5rem]">
+          {pinFields}
+          <Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} />
         </div>
-        {pinFields}
-        <Toggle checked={showArea} onChange={setShowArea} label={t("showAreaLabel")} hint={t("showAreaHint")} />
       </section>
 
-      <section className="card space-y-4 p-5 sm:p-6">
+      <section className="space-y-5 border-t border-line py-6">
         <Field label={t("budgetLabel")} error={tried ? errors.budget : undefined}>
-          <Input inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))} placeholder="500" />
+          <Input inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))} placeholder="500" className="money text-xl font-bold" />
         </Field>
-        <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("paymentTypeLabel")}</span>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sided-row">
+          <span className="mb-1.5 block text-xs font-semibold">{t("paymentTypeLabel")}</span>
+          <div className="space-y-2">
             {payments.map((p) => (
-              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`rounded-xl border p-4 text-left ${payment === p ? "border-brand bg-brand-soft" : "border-line"}`}>
-                <span className="flex items-center gap-2 font-semibold"><Icon name={p === "wallet" ? "shield_check" : "cash"} />{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span>
-                <span className="mt-1 block text-[12.5px] text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span>
+              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`flex w-full items-center gap-3 rounded border-2 p-3 text-left ${payment === p ? "border-chosen bg-surface-alt" : "border-line enabled:hover:border-field"}`}>
+                <Icon name={p === "wallet" ? "shield_check" : "cash"} className={`text-xl ${payment === p ? "" : "text-muted"}`} />
+                <span className="flex-1"><span className="block font-semibold">{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span><span className="block text-xs text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span></span>
+                <Icon name={payment === p ? "check_circle" : "circle"} className={`text-xl ${payment === p ? "" : "text-hint"}`} />
               </button>
             ))}
           </div>
         </div>
       </section>
 
-      <Button type="submit" className="w-full" busy={save.isPending}>{t(task ? "save" : "postNow")}</Button>
+      <Button type="submit" className="w-full md:ml-[12.5rem] md:w-[calc(100%-12.5rem)]" busy={save.isPending}>{t(task ? "save" : "postNow")}</Button>
     </form>
   );
 }
@@ -305,10 +308,10 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
 /** One part of the phone form. */
 function Card({ title, hint, index, children }: { title: string; hint?: string; index: number; children: React.ReactNode }) {
   return (
-    <section className="rise rounded-3xl border border-line bg-surface p-4" style={{ "--i": index } as React.CSSProperties}>
-      <h2 className="mb-3 flex items-baseline gap-2 text-base font-semibold">
+    <section className="rise section pb-2" style={{ "--i": index } as React.CSSProperties}>
+      <h2 className="mb-3 flex items-baseline gap-2 text-base font-bold">
         {title}
-        {hint && <span className="text-[12.5px] font-normal text-muted">{hint}</span>}
+        {hint && <span className="font-sans text-xs font-normal text-muted">{hint}</span>}
       </h2>
       {children}
     </section>
@@ -331,7 +334,7 @@ function AreaPicker({ selected, options, onPick, onClose }: { selected: string; 
           <li key={a}>
             <button type="button" onClick={() => onPick(a)} className="flex h-12 w-full items-center justify-between text-left">
               {a}
-              {a === selected && <Icon name="check" className="text-brand" />}
+              {a === selected && <Icon name="check" className="text-brand-ink" />}
             </button>
           </li>
         ))}

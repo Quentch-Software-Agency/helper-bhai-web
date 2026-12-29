@@ -49,37 +49,37 @@ export function TaskDetail() {
       <Loaded query={task}>
         {(x) =>
           !x ? <Empty title={t("taskNotFound")} /> : (
-            <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
-              <section className="card space-y-3 p-5">
-                <div className="flex flex-wrap items-center gap-2"><TaskStatus task={x} /><Badge>{t(x.payment_type === "cash" ? "cashPayment" : "paymentWallet")}</Badge></div>
-                <h2 className="text-xl font-bold">{x.title}</h2>
+            <div className="grid items-start gap-x-8 gap-y-8 xl:grid-cols-[1.4fr_1fr]">
+              <section className="section space-y-3">
+                <div className="flex flex-wrap items-center gap-3"><TaskStatus task={x} /><Badge>{t(x.payment_type === "cash" ? "cashPayment" : "paymentWallet")}</Badge></div>
+                <h2 className="text-2xl font-bold break-words">{x.title}</h2>
                 <p className="whitespace-pre-line">{x.description}</p>
                 <p className="text-muted">{categoryName(categories?.find((c) => c.id === x.category_id), lang)} · {place(x)} · {dateTime(x.created_at, lang)}</p>
-                <p className="text-2xl font-extrabold">{taka(x.agreed_amount ?? x.budget)}</p>
+                <p className="money text-3xl font-bold">{taka(x.agreed_amount ?? x.budget)}</p>
                 <p>{t("postedBy", { name: x.poster?.full_name ?? "" })}{x.helper && ` · ${t("hiredHelper")}: ${x.helper.full_name}`}</p>
                 <div className="flex flex-wrap gap-3">
                   {x.photos.map((p) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={p} src={api.photoUrl("task-photos", p)!} alt="" className="h-24 w-24 rounded-xl object-cover" />
+                    <img key={p} src={api.photoUrl("task-photos", p)!} alt="" className="h-24 w-24 rounded object-cover" />
                   ))}
                 </div>
                 {can("cancel_tasks") && (me?.details.is_admin || (x.poster_id !== me?.id && x.helper_id !== me?.id)) && !x.disputed && x.status !== "completed" && x.status !== "cancelled" && (
                   <AdminAction label={t("adminCancelTask")} danger body={t("cancelTaskBody")} note={t("userReason")} run={(note) => api.admin.cancelTask(x.id, note)} />
                 )}
               </section>
-              <section className="card">
-                <h2 className="p-4 pb-2 font-semibold">{t("bidsTitle", { count: x.bids_count })}</h2>
+              <section className="section">
+                <h2 className="mb-1 text-base font-semibold">{t("bidsTitle", { count: x.bids_count })}</h2>
                 {bids.data?.length ? (
                   <ul className="divide-y divide-line">
                     {bids.data.map((b) => (
-                      <li key={b.id} className="p-4">
-                        <div className="flex justify-between gap-3"><span className="font-semibold">{b.helper?.full_name}</span><span className="font-bold">{taka(b.amount)}</span></div>
+                      <li key={b.id} className="py-3">
+                        <div className="flex justify-between gap-3"><span className="font-semibold">{b.helper?.full_name}</span><span className="money text-base font-bold">{taka(b.amount)}</span></div>
                         {b.message && <p className="text-muted">{b.message}</p>}
-                        <div className="mt-1 flex justify-between text-[12px] text-muted"><span>{duration(b.delivery_hours, t)}</span><Badge tone={bidStatus[b.status][1]}>{t(bidStatus[b.status][0])}</Badge></div>
+                        <div className="mt-1 flex justify-between text-xs text-muted"><span>{duration(b.delivery_hours, t)}</span><Badge tone={bidStatus[b.status][1]}>{t(bidStatus[b.status][0])}</Badge></div>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="p-4 pt-0 text-muted">{t("emptyList")}</p>}
+                ) : <p className="text-muted">{t("emptyList")}</p>}
               </section>
             </div>
           )
@@ -134,10 +134,10 @@ function DisputeModal({ dispute: d, onClose }: { dispute: DisputeFull; onClose: 
         {t("postedBy", { name: d.task.poster?.full_name ?? "" })} · {t("hiredHelper")}: {d.task.helper?.full_name} · {taka(d.task.agreed_amount ?? d.task.budget)}
       </p>
       {sides.map((side, i) => (
-        <div key={i} className="mb-3 rounded-xl bg-surface-alt p-4">
-          <p className="text-[12.5px] font-semibold text-muted">{side.who}</p>
+        <div key={i} className="mb-3 rounded bg-surface-alt p-4">
+          <p className="text-xs font-semibold text-muted">{side.who}</p>
           <p className="whitespace-pre-line">{side.text ?? "—"}</p>
-          {can("decide_disputes") ? <PrivateImages bucket="dispute-evidence" paths={side.photos} /> : side.photos.length > 0 && <p className="mt-1 text-[12.5px] text-muted">{t("evidenceAdminOnly")}</p>}
+          {can("decide_disputes") ? <PrivateImages bucket="dispute-evidence" paths={side.photos} /> : side.photos.length > 0 && <p className="mt-1 text-xs text-muted">{t("evidenceAdminOnly")}</p>}
         </div>
       ))}
       {d.admin_note && <p>{t("adminNote")}: {d.admin_note}</p>}
@@ -172,17 +172,17 @@ export function SupportInbox() {
           <Loaded query={list} skeleton={<SkeletonList />}>
             {({ rows, total }) => rows.length ? (
               <>
-                <ul className="card divide-y divide-line overflow-hidden">
+                <ul className="rows">
                   {rows.map((c) => (
                     <li key={c.id}>
-                      <button type="button" onClick={() => setSelected(c.id)} className={`flex w-full items-center gap-3 p-3 text-left hover:bg-surface-alt ${selected === c.id ? "bg-surface-alt" : ""}`}>
+                      <button type="button" onClick={() => setSelected(c.id)} className={`flex w-full items-center gap-3 p-3 text-left hover:bg-surface-alt ${selected === c.id ? "bg-surface-alt" : ""} ${c.staff_unread > 0 ? "marked" : ""}`}>
                         <Avatar name={c.user?.full_name ?? "?"} src={api.photoUrl("avatars", c.user?.photo_path)} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{c.user?.full_name}</span>
-                          <span className="block truncate text-[13px] text-muted">{c.last_message}</span>
+                          <span className="block truncate text-xs text-muted">{c.last_message}</span>
                           <span className="text-[11px] text-hint">{timeAgo(c.last_message_at, t)}</span>
                         </span>
-                        {c.staff_unread > 0 && <span className="badge bg-brand text-on-brand">{c.staff_unread}</span>}
+                        {c.staff_unread > 0 && <span className="count">{c.staff_unread}</span>}
                       </button>
                     </li>
                   ))}
@@ -194,7 +194,7 @@ export function SupportInbox() {
                   </div>
                 )}
               </>
-            ) : <Empty animation="chat" title={t("emptyList")} />}
+            ) : <Empty ghost="people" title={t("emptyList")} />}
           </Loaded>
         </div>
         {current ? <Thread conversation={current} onBack={() => setSelected(null)} /> : <div className="card grid min-h-64 place-items-center text-muted max-lg:hidden">{t("pickConversation")}</div>}
@@ -217,7 +217,7 @@ function Thread({ conversation: c, onBack }: { conversation: ConversationFull; o
   return (
     <section className="card flex h-[70dvh] min-h-96 flex-col overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 border-b border-line p-3">
-        <button type="button" className="btn-ghost rounded-lg p-2 lg:hidden" onClick={onBack} aria-label={t("back")}><Icon name="chevron_left" /></button>
+        <button type="button" className="btn-ghost rounded p-2 lg:hidden" onClick={onBack} aria-label={t("back")}><Icon name="chevron_left" /></button>
         <a href={`/admin/users/${c.user_id}`} className="flex-1 font-semibold hover:underline">{c.user?.full_name}</a>
         <Select className="input-sm !w-auto" aria-label={t("assignTo")} value={c.assigned_to ?? ""} onChange={(e) => e.target.value && update.mutate({ status: c.status, assignee: e.target.value })}>
           <option value="" disabled>{t("unassigned")}</option>

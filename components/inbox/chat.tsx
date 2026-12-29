@@ -57,19 +57,19 @@ export function Chat({ messages, onSend, busy, placeholder, attach, maxLength = 
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${m.mine ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-surface-alt"}`}>
-              {!m.mine && m.from && <p className="text-[11px] font-bold text-brand-ink">{m.from}</p>}
+            <div className={`max-w-[80%] rounded px-3.5 py-2.5 text-base ${m.mine ? "on-navy rounded-br-none" : "rounded-bl-none bg-surface-alt"}`}>
+              {!m.mine && m.from && <p className="text-xs font-semibold text-brand-ink">{m.from}</p>}
               {m.media && <Media {...m.media} onLoad={() => m.id === messages.at(-1)?.id && end.current?.scrollIntoView({ block: "nearest" })} />}
               {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
-              <p className="mt-0.5 text-[11px] opacity-70">{dateTime(m.created_at, lang)}</p>
+              <p className="mt-0.5 text-xs text-muted">{dateTime(m.created_at, lang)}</p>
             </div>
           </div>
         ))}
         <div ref={end} />
       </div>
       {file && (
-        <p className="flex items-center gap-2 border-t border-line px-4 pt-2 text-[12.5px]">
-          <Icon name={file.type.startsWith("video/") ? "video" : "image"} className="text-brand" />
+        <p className="flex items-center gap-2 border-t border-line px-4 pt-2 text-xs">
+          <Icon name={file.type.startsWith("video/") ? "video" : "image"} className="text-brand-ink" />
           <span className="min-w-0 flex-1 truncate">{file.name}</span>
           <button type="button" className="grid h-8 w-8 place-items-center" onClick={() => setFile(null)} aria-label={t("chatRemoveFile")}><Icon name="close" /></button>
         </p>
@@ -94,11 +94,11 @@ function Media({ path, type, onLoad }: { path: string; type: string; onLoad: () 
   // Addresses last 10 minutes; its own query key so a new message does not reload it.
   const url = useQuery({ queryKey: ["media", path], queryFn: () => api.privateUrl("chat-media", path), staleTime: 8 * 60_000 }).data;
   if (!url) return <div className="skeleton mb-1 h-40 w-56" />;
-  if (type === "video") return <video src={url} controls playsInline preload="metadata" onLoadedMetadata={onLoad} className="mb-1 max-h-72 w-full rounded-xl" />;
+  if (type === "video") return <video src={url} controls playsInline preload="metadata" onLoadedMetadata={onLoad} className="mb-1 max-h-72 w-full rounded" />;
   return (
     <a href={url} target="_blank" rel="noreferrer">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} onLoad={onLoad} alt={t("chatPhoto")} className="mb-1 max-h-72 rounded-xl" />
+      <img src={url} onLoad={onLoad} alt={t("chatPhoto")} className="mb-1 max-h-72 rounded" />
     </a>
   );
 }

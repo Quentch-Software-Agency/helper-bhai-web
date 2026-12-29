@@ -7,12 +7,7 @@ const loaders = {
   nearby: () => import("@/lib/animations/onboard_nearby.json"),
   bids: () => import("@/lib/animations/onboard_bids.json"),
   escrow: () => import("@/lib/animations/onboard_escrow.json"),
-  wallet: () => import("@/lib/animations/wallet.json"),
-  empty: () => import("@/lib/animations/empty_box.json"),
-  searching: () => import("@/lib/animations/searching.json"),
   success: () => import("@/lib/animations/success.json"),
-  offline: () => import("@/lib/animations/no_internet.json"),
-  chat: () => import("@/lib/animations/chat.json"),
   otp: () => import("@/lib/animations/otp.json"),
   face: () => import("@/lib/animations/face_scan.json"),
   confetti: () => import("@/lib/animations/confetti.json"),
@@ -26,9 +21,11 @@ export function Animation({ name, className = "h-36 w-36", loop = true }: { name
     return () => void (live = false);
   }, [name]);
   const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // With reduced motion a clip rests three quarters in: some are blank on their first frame.
+  const rest = still && data ? Math.round((data as { op: number }).op * 0.75) : null;
   return (
     <div className={`mx-auto ${className}`} aria-hidden="true">
-      {data && <Lottie src={data as never} autoplay={!still} loop={loop && !still} />}
+      {data && <Lottie src={data as never} autoplay={!still} loop={loop && !still} segment={rest === null ? undefined : [rest, rest + 1]} />}
     </div>
   );
 }

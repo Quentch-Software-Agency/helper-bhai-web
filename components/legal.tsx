@@ -17,7 +17,7 @@ function Sections({ policy }: { policy: Policy }) {
     <>
       {policy.sections.map((s) => (
         <section key={s.title.en} className="mt-6">
-          <h2 className="text-lg font-bold">{s.title[lang]}</h2>
+          <h2 className="text-xl font-bold">{s.title[lang]}</h2>
           {s.body && <p className="mt-1.5">{s.body[lang]}</p>}
           {s.bullets && <ul className="mt-1.5 list-disc space-y-1 pl-5">{s.bullets.map((b) => <li key={b.en}>{b[lang]}</li>)}</ul>}
         </section>
@@ -26,31 +26,37 @@ function Sections({ policy }: { policy: Policy }) {
   );
 }
 
+/** On a narrow screen, slides the strip of links sideways to the page being read. */
+const showInStrip = (link: HTMLAnchorElement | null) => {
+  const strip = link?.parentElement;
+  if (strip) strip.scrollLeft = link.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + link.offsetWidth / 2;
+};
+
 /** A published policy, with the text taken word for word from helperbhai.com. */
 export function PolicyPage({ slug }: { slug: PolicySlug }) {
   const { t, lang } = useT();
   const policy = legal.documents[slug] as Policy;
   return (
     <Screen title={policy.title[lang]} subtitle={t("policyVersion", { date: date(legal.version, lang) })} back="/" className="max-w-3xl">
-      <nav className="no-scrollbar mb-5 flex gap-2 overflow-x-auto" aria-label={t("policiesTitle")}>
+      <nav className="tabs no-scrollbar mb-6 md:flex-wrap md:*:h-9" aria-label={t("policiesTitle")}>
         {Object.values(legal.documents).map((d) => (
-          <Link key={d.slug} href={`/${d.slug}`} className={`chip ${d.slug === slug ? "chip-on" : ""}`}>{d.title[lang]}</Link>
+          <Link key={d.slug} ref={d.slug === slug ? showInStrip : undefined} href={`/${d.slug}`} aria-current={d.slug === slug ? "page" : undefined} className="flex items-center">{d.title[lang]}</Link>
         ))}
       </nav>
-      <article className="card p-5 leading-relaxed sm:p-8">
-        <p className="font-medium">{policy.intro[lang]}</p>
+      <article className="max-w-prose text-base leading-relaxed">
+        <p className="font-semibold">{policy.intro[lang]}</p>
         <Sections policy={policy} />
-        {policy.notice && <p className="mt-6 rounded-xl bg-accent-soft p-4 text-accent-ink">{policy.notice[lang]}</p>}
+        {policy.notice && <p className="marked mt-6 rounded bg-surface-alt py-4 pr-4 pl-5">{policy.notice[lang]}</p>}
       </article>
-      <h2 className="mt-8 mb-3 text-lg font-bold">{t("relatedPolicies")}</h2>
-      <div className="space-y-2">
+      <h2 className="section mt-10 mb-3 text-xl font-bold">{t("relatedPolicies")}</h2>
+      <div className="rows">
         {(legal.related as Policy[]).map((p) => (
-          <details key={p.slug} className="card group p-4">
-            <summary className="flex cursor-pointer items-center justify-between font-semibold">
+          <details key={p.slug} className="group open:pb-4">
+            <summary className="flex cursor-pointer items-center justify-between py-4 font-semibold">
               {p.title[lang]}
               <Icon name="chevron_down" className="transition group-open:rotate-180" />
             </summary>
-            <p className="mt-2 text-muted">{p.intro[lang]}</p>
+            <p className="text-muted">{p.intro[lang]}</p>
             <Sections policy={p} />
           </details>
         ))}

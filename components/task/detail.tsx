@@ -16,7 +16,7 @@ import { amount, date, duration, taka, timeAgo } from "@/lib/format";
 import { commissionOn, deliveryPresets, hasContactInfo, task as rules } from "@/lib/rules";
 import { DisputePanel } from "./dispute";
 import { LivePanel, MessageButton } from "./live";
-import { bidStatus, CategoryIcon, categoryName, place, TaskStatus } from "./shared";
+import { bidStatus, CategoryGlyph, categoryName, place, TaskStatus } from "./shared";
 
 export function TaskPage() {
   const { taskId } = useParams<{ taskId: string }>();
@@ -55,35 +55,34 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
 
   return (
     <>
-      <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-muted hover:text-ink">
+      <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
         <Icon name="chevron_left" /> {t("back")}
       </button>
-      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-6">
-          <article className="card p-5 sm:p-7">
-            <div className="flex items-start gap-4">
-              <CategoryIcon category={category} className="h-14 w-14 text-2xl" />
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <TaskStatus task={task} />
-                  {task.payment_type === "cash" ? <Badge>{t("cashPayment")}</Badge> : <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
-                </div>
-                <h1 className="mt-2 text-2xl font-extrabold break-words">{task.title}</h1>
-                <p className="text-muted">{categoryName(category, lang)} · {timeAgo(task.created_at, t)}</p>
-              </div>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+        <div className="space-y-8">
+          <article>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <CategoryGlyph category={category ?? { icon: "cat_other" }} />
+                {categoryName(category, lang)}
+              </span>
+              <TaskStatus task={task} />
+              {task.payment_type === "cash" ? <Badge><Icon name="cash" />{t("cashPayment")}</Badge> : <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
+              <span className="text-xs text-muted">{timeAgo(task.created_at, t)}</span>
             </div>
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-4 text-muted">
+            <h1 className="mt-2 text-3xl font-bold break-words">{task.title}</h1>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-3 text-muted">
               <span className="flex items-center gap-1.5"><Icon name="pin" />{place(task)}</span>
               {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
               <Link href={`/people/${task.poster_id}`} className="flex items-center gap-1.5 hover:text-ink"><Icon name="user" />{t("postedBy", { name: task.poster?.full_name ?? "" })}</Link>
               <span className="flex items-center gap-1.5"><Icon name="calendar" />{date(task.created_at, lang)}</span>
             </div>
-            <h2 className="mt-5 mb-1.5 font-semibold">{t("descriptionTitle")}</h2>
-            <p className="break-words whitespace-pre-line">{task.description}</p>
+            <h2 className="mt-6 mb-1.5 text-base font-bold">{t("descriptionTitle")}</h2>
+            <p className="max-w-prose text-base break-words whitespace-pre-line">{task.description}</p>
             {photos.length > 0 && (
               <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5">
                 {photos.map((src) => (
-                  <a key={src} href={src} target="_blank" rel="noreferrer" className="aspect-square overflow-hidden rounded-xl border border-line">
+                  <a key={src} href={src} target="_blank" rel="noreferrer" className="aspect-square overflow-hidden rounded border border-line">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={src} alt={task.title} className="h-full w-full object-cover" />
                   </a>
@@ -98,13 +97,13 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
           {(isPoster || isHelper) && <PrivateAddress taskId={task.id} />}
           {(isPoster || isHelper) && <DisputePanel task={task} me={me!} />}
 
-          <section className="card p-5 sm:p-7">
-            <h2 className="mb-4 text-xl font-bold">{t("bidsTitle", { count: task.bids_count })}</h2>
+          <section className="section">
+            <h2 className="mb-3 text-xl font-bold">{t("bidsTitle", { count: task.bids_count })}</h2>
             {isPoster ? (
               <Loaded query={bids} skeleton={<SkeletonList rows={2} />}>
                 {(list) =>
                   list.length ? (
-                    <ul className="space-y-3">{list.map((bid) => <BidRow key={bid.id} bid={bid} task={task} lowest={list.length > 1 && bid.amount === list[0].amount} />)}</ul>
+                    <ul className="rows">{list.map((bid) => <BidRow key={bid.id} bid={bid} task={task} lowest={list.length > 1 && bid.amount === list[0].amount} />)}</ul>
                   ) : (
                     <p className="text-muted">{t("noBidsYet")}</p>
                   )
@@ -116,10 +115,11 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
           </section>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
-          <div className="card p-5">
-            <p className="text-[13px] font-semibold text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
-            <p className="text-4xl font-extrabold">{taka(task.agreed_amount ?? task.budget)}</p>
+        {/* The deal: price, progress and the next step. */}
+        <aside className="on-navy space-y-5 rounded p-6 lg:sticky lg:top-24">
+          <div>
+            <p className="text-xs font-semibold text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
+            <p className="money text-5xl font-bold">{taka(task.agreed_amount ?? task.budget)}</p>
             {task.status !== "cancelled" && <Progress task={task} />}
           </div>
           <Actions task={task} me={me} mine={mine} />
@@ -192,12 +192,14 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
     <div className="space-y-5 pt-2">
       <div className="rise">
         <div className="flex items-center gap-2">
-          <CategoryIcon category={category} className="h-8 w-8 text-[13px]" />
-          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-muted">{categoryName(category, lang)}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-muted">
+            <CategoryGlyph category={category ?? { icon: "cat_other" }} />
+            <span className="truncate">{categoryName(category, lang)}</span>
+          </span>
           <TaskStatus task={task} />
         </div>
-        <h2 className="mt-3 text-2xl leading-tight font-extrabold break-words">{task.title}</h2>
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted">
+        <h2 className="mt-2 text-2xl font-bold break-words">{task.title}</h2>
+        <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
           <span className="flex items-center gap-1"><Icon name="pin" />{place(task)}</span>
           {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
           <span className="flex items-center gap-1"><Icon name="clock" />{timeAgo(task.created_at, t)}</span>
@@ -210,22 +212,22 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
           {photos.map((src) => (
             <a key={src} href={src} target="_blank" rel="noreferrer" className="shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={task.title} className="h-[200px] w-[280px] rounded-3xl object-cover" />
+              <img src={src} alt={task.title} className="h-[200px] w-[280px] rounded object-cover" />
             </a>
           ))}
         </div>
       )}
 
-      <div className="rise flex items-center gap-3 rounded-3xl border border-brand/30 bg-linear-to-r from-brand-soft to-surface p-4" style={{ "--i": 1 } as React.CSSProperties}>
-        <div className="flex-1">
-          <p className="text-[12.5px] text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
-          <p className="text-[30px] leading-tight font-extrabold text-brand-ink">{taka(price)}</p>
+      <div className="on-navy rise flex items-end justify-between gap-3 rounded p-4" style={{ "--i": 1 } as React.CSSProperties}>
+        <div>
+          <p className="text-xs text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
+          <p className="money text-4xl font-bold">{taka(price)}</p>
         </div>
-        {task.payment_type === "cash" ? <Badge><Icon name="cash" />{t("cashPayment")}</Badge> : <Badge tone="brand"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
+        <span className="pb-1.5">{task.payment_type === "cash" ? <Badge><Icon name="cash" />{t("cashPayment")}</Badge> : <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}</span>
       </div>
 
       <Block title={t("descriptionTitle")}>
-        <p className="break-words whitespace-pre-line">{task.description}</p>
+        <p className="text-base break-words whitespace-pre-line">{task.description}</p>
       </Block>
 
       {task.status !== "open" && task.status !== "cancelled" && (
@@ -251,7 +253,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
           <Loaded query={bids} skeleton={<SkeletonList rows={2} />}>
             {(list) =>
               list.length ? (
-                <ul className="space-y-3">{list.map((bid) => <BidRow key={bid.id} bid={bid} task={task} lowest={list.length > 1 && bid.amount === list[0].amount} />)}</ul>
+                <ul className="rows">{list.map((bid) => <BidRow key={bid.id} bid={bid} task={task} lowest={list.length > 1 && bid.amount === list[0].amount} />)}</ul>
               ) : (
                 <Note icon="hourglass">{t("noBidsYet")}</Note>
               )
@@ -265,9 +267,9 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
       {!visitor && task.status === "completed" && reviewed && <Note icon="check_circle">{t("reviewed")}</Note>}
 
       {visitor && mine && (
-        <section>
+        <section className="section">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">{t("yourBid")}</h2>
+            <h2 className="text-base font-bold">{t("yourBid")}</h2>
             <Badge tone={bidStatus[mine.status][1]} dot>{t(bidStatus[mine.status][0])}</Badge>
           </div>
           <BidSummary bid={mine} />
@@ -283,13 +285,13 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
 
       {isPoster && task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
       {isPoster && (task.status === "open" || task.status === "assigned") && !frozen && (
-        <ConfirmAction icon="trash" label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
+        <ConfirmAction icon="trash" label={t("cancelTask")} variant="ghost" className="text-error" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
       )}
 
       {action && (
         <>
           <div className="h-14" />
-          <div className="fixed inset-x-0 bottom-0 z-30 bg-bg px-6 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))]">{action}</div>
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg px-6 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">{action}</div>
         </>
       )}
       {bidding && <BidForm task={task} bid={mine} onClose={() => setBidding(false)} />}
@@ -303,24 +305,24 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
 }
 
 const Block = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section>
-    <h2 className="mb-2 text-base font-semibold">{title}</h2>
+  <section className="section">
+    <h2 className="mb-2 text-base font-bold">{title}</h2>
     {children}
   </section>
 );
 
 const Note = ({ icon, children }: { icon: string; children: ReactNode }) => (
-  <p className="flex items-center gap-3 rounded-2xl bg-surface-alt p-3">
-    <Icon name={icon} className="text-[19px] text-brand-ink" />
+  <p className="flex items-center gap-3 rounded bg-surface-alt p-3">
+    <Icon name={icon} className="text-xl text-brand-ink" />
     <span className="flex-1">{children}</span>
   </p>
 );
 
 function Person({ id, name, caption }: { id: string; name: string; caption?: string }) {
   return (
-    <Link href={`/people/${id}`} className="press mt-3 flex items-center gap-2 first:mt-0">
+    <Link href={`/people/${id}`} className="press mt-3 flex items-center gap-2.5 first:mt-0">
       <Avatar name={name} className="h-9 w-9" />
-      <span className="flex-1 text-[12.5px] font-semibold">{caption ?? name}</span>
+      <span className="flex-1 text-sm font-semibold">{caption ?? name}</span>
       <Icon name="chevron_right" className="text-muted" />
     </Link>
   );
@@ -330,28 +332,26 @@ function BidSummary({ bid }: { bid: Bid }) {
   const { t } = useT();
   return (
     <>
-      <p className="flex items-center gap-3">
-        <span className="text-xl font-bold text-brand-ink">{taka(bid.amount)}</span>
-        <span className="flex items-center gap-1 text-[12.5px] text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</span>
+      <p className="flex items-baseline gap-3">
+        <span className="money text-2xl font-bold">{taka(bid.amount)}</span>
+        <span className="flex items-center gap-1 text-xs text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</span>
       </p>
       {bid.message && <p className="mt-1 break-words text-muted">{bid.message}</p>}
     </>
   );
 }
 
+/** The steps of a deal, as bars on the logo's slant. */
 function Progress({ task }: { task: Task }) {
   const { t } = useT();
   const steps = ["stepPosted", "stepAssigned", "stepWorking", "stepDone", "stepPaid"] as const;
   const reached = task.status === "completed" ? 4 : task.work_done ? 3 : task.status === "in_progress" ? 2 : task.status === "assigned" ? 1 : 0;
   return (
-    <ol className="isolate mt-5 flex" aria-label={t("progressTitle")}>
+    <ol className="steps mt-4" aria-label={t("progressTitle")}>
       {steps.map((step, i) => (
-        <li key={step} aria-current={i === reached ? "step" : undefined} className="relative flex flex-1 flex-col items-center gap-1.5 text-center">
-          {i > 0 && <span className={`absolute top-3 right-1/2 h-0.5 w-full ${i <= reached ? "bg-brand" : "bg-line"}`} />}
-          <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full text-xs ${i <= reached ? "bg-brand text-on-brand" : "bg-surface-alt text-hint"}`}>
-            <Icon name={i <= reached ? "check" : "circle_filled"} />
-          </span>
-          <span className={`text-[11px] font-medium ${i <= reached ? "" : "text-muted"}`}>{t(step)}</span>
+        <li key={step} aria-current={i === reached ? "step" : undefined} className={i <= reached ? "done" : undefined}>
+          <span aria-hidden="true" />
+          <span className={`text-xs leading-tight break-words ${i <= reached ? "font-semibold" : "text-muted"}`}>{t(step)}</span>
         </li>
       ))}
     </ol>
@@ -360,7 +360,7 @@ function Progress({ task }: { task: Task }) {
 
 function Panel({ children, title }: { children?: ReactNode; title?: ReactNode }) {
   return (
-    <div className="card space-y-3 p-5">
+    <div className="space-y-3">
       {title && <p className="font-semibold">{title}</p>}
       {children}
     </div>
@@ -368,7 +368,7 @@ function Panel({ children, title }: { children?: ReactNode; title?: ReactNode })
 }
 
 /** A button that asks first, then runs the change. */
-function ConfirmAction({ label, variant = "primary", title, body, run, done, danger, icon, small }: { label: ReactNode; variant?: "primary" | "secondary" | "danger"; title: string; body: ReactNode; run: () => Promise<void>; done?: string; danger?: boolean; icon?: string; small?: boolean }) {
+function ConfirmAction({ label, variant = "primary", className = "", title, body, run, done, danger, icon, small }: { label: ReactNode; variant?: "primary" | "secondary" | "danger" | "ghost"; className?: string; title: string; body: ReactNode; run: () => Promise<void>; done?: string; danger?: boolean; icon?: string; small?: boolean }) {
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const showError = useShowError();
@@ -382,7 +382,7 @@ function ConfirmAction({ label, variant = "primary", title, body, run, done, dan
   });
   return (
     <>
-      <Button className="w-full" variant={variant} small={small} onClick={() => setOpen(true)}>{icon && <Icon name={icon} />}{label}</Button>
+      <Button className={`w-full ${className}`} variant={variant} small={small} onClick={() => setOpen(true)}>{icon && <Icon name={icon} />}{label}</Button>
       <Confirm icon={icon} open={open} onClose={() => setOpen(false)} title={title} body={body} danger={danger} busy={change.isPending} onConfirm={() => change.mutate()} />
     </>
   );
@@ -402,9 +402,9 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
   const frozen = task.disputed;
 
   const hired = isPoster && task.helper_id && (
-    <Link href={`/people/${task.helper_id}`} className="card flex items-center gap-3 p-4">
+    <Link href={`/people/${task.helper_id}`} className="flex items-center gap-3 border-y border-line py-3">
       <Avatar name={helperName} />
-      <span className="flex-1"><span className="block text-[12.5px] text-muted">{t("hiredHelper")}</span><span className="font-semibold">{helperName}</span></span>
+      <span className="flex-1"><span className="block text-xs text-muted">{t("hiredHelper")}</span><span className="font-semibold">{helperName}</span></span>
       <Icon name="chevron_right" className="text-muted" />
     </Link>
   );
@@ -424,7 +424,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
         {task.status === "in_progress" && !task.work_done && !frozen && <Panel title={t("helperWorking", { name: helperName })} />}
         {task.status === "in_progress" && task.work_done && !frozen && (
           <Panel title={t("notifCompletedTitle")}>
-            {task.payment_type === "wallet" && <p className="text-[13px] text-muted">{t("helperReceives", { amount: amount(net), percent })}</p>}
+            {task.payment_type === "wallet" && <p className="text-sm text-muted">{t("helperReceives", { amount: amount(net), percent })}</p>}
             <ConfirmAction
               label={task.payment_type === "wallet" ? t("releasePayment", { amount: amount(price) }) : t("releaseCash")}
               title={t("releaseTitle")}
@@ -435,9 +435,11 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           </Panel>
         )}
         {review}
-        {task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="secondary" className="w-full"><Icon name="edit" />{t("editTask")}</LinkButton>}
-        {(task.status === "open" || task.status === "assigned") && !frozen && (
-          <ConfirmAction label={t("cancelTask")} variant="danger" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />
+        {(task.status === "open" || (task.status === "assigned" && !frozen)) && (
+          <div className="grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-3">
+            {task.status === "open" && <LinkButton href={`/tasks/${task.id}/edit`} variant="ghost" small><Icon name="edit" />{t("editTask")}</LinkButton>}
+            {!frozen && <ConfirmAction small label={t("cancelTask")} variant="ghost" className="text-error" danger title={t("cancelTaskTitle")} body={t("cancelTaskBody")} run={() => api.cancelTask(task.id)} done={t("taskCancelled")} />}
+          </div>
         )}
       </>
     );
@@ -461,7 +463,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
       {mine && (
         <Panel title={t("yourBid")}>
           <div className="flex items-center justify-between">
-            <span className="text-2xl font-extrabold">{taka(mine.amount)}</span>
+            <span className="money text-2xl font-bold">{taka(mine.amount)}</span>
             <Badge tone={bidStatus[mine.status][1]}>{t(bidStatus[mine.status][0])}</Badge>
           </div>
           <p className="text-muted">{t("deliveryIn", { time: duration(mine.delivery_hours, t) })}</p>
@@ -469,7 +471,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           {mine.status === "pending" && task.status === "open" && (
             <div className="grid grid-cols-2 gap-3">
               <Button variant="secondary" small onClick={() => setBidding(true)}>{t("editBid")}</Button>
-              <ConfirmAction label={t("withdrawBid")} variant="danger" danger title={t("withdrawBidTitle")} body={t("withdrawBidBody")} run={() => api.withdrawBid(mine.id)} done={t("bidWithdrawn")} />
+              <ConfirmAction small label={t("withdrawBid")} variant="danger" danger title={t("withdrawBidTitle")} body={t("withdrawBidBody")} run={() => api.withdrawBid(mine.id)} done={t("bidWithdrawn")} />
             </div>
           )}
         </Panel>
@@ -515,7 +517,7 @@ function BidForm({ task, bid, onClose }: { task: Task; bid?: Bid; onClose: () =>
           <Input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} />
         </Field>
         <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("deliveryLabel")}</span>
+          <span className="mb-1.5 block text-xs font-semibold">{t("deliveryLabel")}</span>
           <div className="mb-2 flex flex-wrap gap-2">
             {deliveryPresets.map((h) => (
               <button key={h} type="button" onClick={() => setHours(String(h))} className={`chip ${delivery === h ? "chip-on" : ""}`}>{duration(h, t)}</button>
@@ -559,72 +561,45 @@ function BidRow({ bid, task, lowest }: { bid: Bid; task: Task; lowest: boolean }
     (spot.area ?? spot.district) && t("nearPlace", { place: spot.area ?? spot.district ?? "" }),
     spot.distance_km != null && t("kmAway", { km: spot.distance_km }),
   ].filter(Boolean).join(" · ");
-  const nearby = where && <p className="flex items-center gap-1 text-[12.5px] font-semibold text-brand-ink"><Icon name="pin" />{where}</p>;
-  const phone = usePhone();
+  const nearby = where && <p className="flex items-center gap-1 text-xs font-semibold text-brand-ink"><Icon name="pin" />{where}</p>;
   const dialogs = (
     <>
       <Confirm icon="shield_check" open={confirming} onClose={() => setConfirming(false)} title={t("acceptBidTitle", { name })} body={t(task.payment_type === "wallet" ? "acceptBidEscrow" : "acceptBidCash", { amount: amount(bid.amount) })} busy={accept.isPending} onConfirm={() => accept.mutate()} />
       {shortfall > 0 && (
         <>
-          <p className="mt-3 rounded-xl bg-warning/10 p-3 text-[13px]">{t("needMoreBalance", { amount: amount(shortfall) })}</p>
+          <p className="mt-3 rounded bg-brand/10 p-3 text-sm">{t("needMoreBalance", { amount: amount(shortfall) })}</p>
           <TopUpModal open suggested={shortfall} onClose={() => setShortfall(0)} />
         </>
       )}
     </>
   );
-  if (phone) {
-    return (
-      <li className={`rounded-2xl border bg-surface p-4 ${lowest ? "border-brand" : "border-line"}`}>
-        <div className="flex items-center gap-2">
-          <Link href={`/people/${bid.helper_id}`} className="flex min-w-0 flex-1 items-center gap-2">
-            <Avatar name={name} src={api.photoUrl("avatars", bid.helper?.photo_path)} className="h-9 w-9" />
-            <span className="min-w-0 text-[12.5px]">
-              <span className="flex items-center gap-1 font-semibold">{name}{bid.helper?.verified && <Icon name="badge_check" className="text-info" label={t("verifiedBadge")} />}</span>
-              <span className="block text-muted">{bid.helper?.rating ? t("helperStats", { rating: bid.helper.rating, jobs: bid.helper.completed_jobs }) : t("newHelper")}</span>
+  return (
+    <li className="deal">
+      <div className="min-w-0 py-4 pr-4">
+        <Link href={`/people/${bid.helper_id}`} className="group flex items-center gap-3">
+          <Avatar name={name} src={api.photoUrl("avatars", bid.helper?.photo_path)} />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 font-semibold group-hover:underline">
+              {name}
+              {bid.helper?.verified && <Icon name="badge_check" className="text-info" label={t("verifiedBadge")} />}
             </span>
-          </Link>
-          {lowest && <Badge tone="success">{t("lowestBid")}</Badge>}
-        </div>
+            <span className="block text-xs text-muted">{bid.helper?.rating ? t("helperStats", { rating: bid.helper.rating, jobs: bid.helper.completed_jobs }) : t("newHelper")}</span>
+          </span>
+        </Link>
         {nearby && <div className="mt-2">{nearby}</div>}
-        <div className="my-3"><BidSummary bid={bid} /></div>
-        {bid.status === "pending" ? (
-          <Button small className="w-full" onClick={() => setConfirming(true)}><Icon name="check" />{t("acceptBid")}</Button>
+        {bid.message && <p className="mt-2 break-words">{bid.message}</p>}
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</p>
+        {dialogs}
+      </div>
+      <div className="sum">
+        <p className="money text-xl font-bold md:text-2xl">{taka(bid.amount)}</p>
+        {lowest && task.status === "open" && <Badge tone="success">{t("lowestBid")}</Badge>}
+        {task.status === "open" && bid.status === "pending" ? (
+          <Button small className="mt-1.5 px-3" onClick={() => setConfirming(true)}>{t("acceptBid")}</Button>
         ) : (
           <Badge tone={bidStatus[bid.status][1]} dot>{t(bidStatus[bid.status][0])}</Badge>
         )}
-        {dialogs}
-      </li>
-    );
-  }
-  return (
-    <li className={`rounded-2xl border p-4 ${bid.status === "accepted" ? "border-success/40 bg-success/5" : "border-line"}`}>
-      <div className="flex items-start gap-3">
-        <Link href={`/people/${bid.helper_id}`}><Avatar name={name} src={api.photoUrl("avatars", bid.helper?.photo_path)} /></Link>
-        <div className="min-w-0 flex-1">
-          <Link href={`/people/${bid.helper_id}`} className="flex items-center gap-1 font-semibold hover:underline">
-            {name}
-            {bid.helper?.verified && <Icon name="badge_check" className="text-info" label={t("verifiedBadge")} />}
-          </Link>
-          <p className="text-[12.5px] text-muted">
-            {bid.helper?.rating ? t("helperStats", { rating: bid.helper.rating, jobs: bid.helper.completed_jobs }) : t("newHelper")}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-lg font-extrabold">{taka(bid.amount)}</p>
-          {lowest && task.status === "open" && <Badge tone="success">{t("lowestBid")}</Badge>}
-        </div>
       </div>
-      {nearby && <div className="mt-3">{nearby}</div>}
-      {bid.message && <p className="mt-3 break-words">{bid.message}</p>}
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="flex items-center gap-1.5 text-[12.5px] text-muted"><Icon name="clock" />{t("deliveryIn", { time: duration(bid.delivery_hours, t) })}</span>
-        {task.status === "open" && bid.status === "pending" ? (
-          <Button small onClick={() => setConfirming(true)}>{t("acceptBid")}</Button>
-        ) : (
-          <Badge tone={bidStatus[bid.status][1]}>{t(bidStatus[bid.status][0])}</Badge>
-        )}
-      </div>
-      {dialogs}
     </li>
   );
 }
@@ -639,7 +614,7 @@ function ReviewForm({ task, title, bare }: { task: Task; title: string; bare?: b
   const Wrap = bare ? Bare : Panel;
   return (
     <Wrap title={title}>
-      <Animation name="success" className="h-24 w-24" loop={false} />
+      <Animation name="success" className="h-24 w-24 overflow-hidden rounded-full" loop={false} />
       <p className="text-center text-muted">{t("reviewTitle")}</p>
       <div className="text-center"><Stars value={rating} onChange={setRating} /></div>
       <Textarea maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t("reviewCommentHint")} aria-label={t("reviewCommentHint")} />

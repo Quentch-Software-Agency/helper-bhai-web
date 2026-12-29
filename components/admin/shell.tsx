@@ -58,33 +58,33 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div data-ui="admin" className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-navy px-4 text-white lg:hidden">
+      <header className="on-navy sticky top-0 z-40 flex h-14 items-center justify-between px-4 lg:hidden">
         <Logo light />
         <button type="button" className="p-2 text-xl" aria-expanded={open} aria-label={t("menu")} onClick={() => setOpen(!open)}><Icon name={open ? "close" : "list"} /></button>
       </header>
-      <aside className={`${open ? "block" : "hidden"} bg-navy text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto`}>
+      <aside className={`${open ? "block" : "hidden"} on-navy lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto`}>
         <div className="hidden p-5 lg:block">
           <Logo light />
-          <p className="mt-1 text-[12px] font-semibold text-accent">{t("adminPanel")}{api.demo && ` · ${t("demoBadge")}`}</p>
+          <p className="mt-1 text-xs font-semibold text-brand-ink">{t("adminPanel")}{api.demo && ` · ${t("demoBadge")}`}</p>
         </div>
         <nav className="space-y-0.5 p-3">
           {nav.filter((item) => !item.need || hasPermission(details, item.need)).map((item) => {
             const on = item.href === "/admin" ? path === "/admin" : path.startsWith(item.href);
             return (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${on ? "bg-brand text-on-brand" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
+              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded px-3 py-2.5 font-head text-sm font-semibold ${on ? "bg-chosen text-on-chosen" : "text-muted hover:bg-surface-alt hover:text-ink"}`}>
                 <Icon name={item.icon} className="text-lg" />{t(item.label)}
               </Link>
             );
           })}
         </nav>
-        <div className="mt-auto border-t border-white/10 p-4">
+        <div className="mt-auto border-t border-line p-4">
           <div className="flex items-center gap-3">
             <Avatar name={profile.full_name} src={api.photoUrl("avatars", profile.photo_path)} />
-            <div className="min-w-0"><p className="truncate font-semibold">{profile.full_name}</p><p className="text-[12px] text-white/60">{t(details.is_admin ? "badgeAdmin" : "badgeStaff")}</p></div>
+            <div className="min-w-0"><p className="truncate font-semibold">{profile.full_name}</p><p className="text-xs text-muted">{t(details.is_admin ? "badgeAdmin" : "badgeStaff")}</p></div>
           </div>
-          <PrefButtons className="mt-3 [&_button]:!text-white/80" />
-          <Link href="/" className="mt-2 flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-white"><Icon name="chevron_left" />{t("backToSite")}</Link>
-          <button type="button" disabled={leave.isPending} onClick={() => leave.mutate()} className="mt-3 flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-white"><Icon name="logout" />{t("signOut")}</button>
+          <PrefButtons className="mt-3" />
+          <Link href="/" className="mt-2 flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="chevron_left" />{t("backToSite")}</Link>
+          <button type="button" disabled={leave.isPending} onClick={() => leave.mutate()} className="mt-3 flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="logout" />{t("signOut")}</button>
         </div>
       </aside>
       <main className="min-w-0 p-4 sm:p-8">{children}</main>

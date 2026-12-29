@@ -21,16 +21,16 @@ export function LinkButton({ variant = "primary", small, className = "", ...prop
   return <Link className={`btn btn-${variant} ${small ? "btn-sm" : ""} ${className}`} {...props} />;
 }
 
-/** On phones the label sits on the border, as in the app, and `icon` leads the input. */
+/** `icon` leads the input on phones. */
 export function Field({ label, hint, error, icon, children }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; icon?: string; children: ReactNode }) {
   return (
     <label className="field block">
-      <span className="field-label mb-1.5 block text-[13px] font-semibold">{label}</span>
+      <span className="field-label mb-1.5 block text-xs font-semibold">{label}</span>
       <span className="field-box relative block">
         {icon && <Icon name={icon} className="field-icon" />}
         {children}
       </span>
-      {error ? <span className="mt-1 block text-[12.5px] font-medium text-error">{error}</span> : hint && <span className="mt-1 block text-[12.5px] text-muted">{hint}</span>}
+      {error ? <span className="mt-1 block text-xs font-semibold text-error">{error}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   );
 }
@@ -57,10 +57,10 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
     <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-4 text-left disabled:opacity-60">
       <span>
         <span className="block font-semibold">{label}</span>
-        {hint && <span className="block text-[12.5px] text-muted">{hint}</span>}
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
       </span>
-      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? "bg-brand" : "bg-line"}`}>
-        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-6" : "left-1"}`} />
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? "bg-chosen" : "bg-field"}`}>
+        <span className={`absolute top-1 h-5 w-5 rounded-full transition-all ${checked ? "left-6 bg-on-chosen" : "left-1 bg-white"}`} />
       </span>
     </button>
   );
@@ -68,13 +68,13 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
 
 export type Tone = "neutral" | "success" | "info" | "brand" | "warning" | "error" | "premium";
 const tones: Record<Tone, string> = {
-  neutral: "bg-surface-alt text-muted",
-  success: "bg-success/12 text-success",
-  info: "bg-info/12 text-info",
-  brand: "bg-brand-soft text-brand-ink",
-  warning: "bg-warning/15 text-accent-ink",
-  error: "bg-error/12 text-error",
-  premium: "bg-accent-soft text-accent-ink",
+  neutral: "text-muted",
+  success: "text-success",
+  info: "text-info",
+  brand: "text-brand-ink",
+  warning: "text-brand-ink",
+  error: "text-error",
+  premium: "text-ink",
 };
 export const Badge = ({ tone = "neutral", dot, children }: { tone?: Tone; dot?: boolean; children: ReactNode }) => (
   <span className={`badge ${tones[tone]}`}>
@@ -88,7 +88,7 @@ export function Avatar({ name, src, className = "h-10 w-10" }: { name: string; s
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" className={`shrink-0 rounded-full object-cover ${className}`} />
   ) : (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-brand-ink uppercase ${className}`}>
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-chosen font-head font-semibold text-on-chosen uppercase ${className}`}>
       {name.trim().charAt(0) || "?"}
     </span>
   );
@@ -96,7 +96,7 @@ export function Avatar({ name, src, className = "h-10 w-10" }: { name: string; s
 
 export function Stars({ value, onChange }: { value: number; onChange?: (v: number) => void }) {
   return (
-    <span className="inline-flex gap-0.5 text-accent" role={onChange ? "radiogroup" : "img"} aria-label={`${value} / 5`}>
+    <span className="inline-flex gap-0.5 text-brand" role={onChange ? "radiogroup" : "img"} aria-label={`${value} / 5`}>
       {[1, 2, 3, 4, 5].map((n) =>
         onChange ? (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={String(n)} onClick={() => onChange(n)} className="p-1 text-3xl">
@@ -110,7 +110,7 @@ export function Stars({ value, onChange }: { value: number; onChange?: (v: numbe
   );
 }
 
-export function Modal({ open, onClose, title, center, children }: { open: boolean; onClose: () => void; title: ReactNode; center?: ReactNode; children: ReactNode }) {
+export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const { t } = useT();
@@ -125,20 +125,13 @@ export function Modal({ open, onClose, title, center, children }: { open: boolea
       aria-labelledby={id}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="sheet pop m-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink shadow-pop backdrop:bg-navy/45 max-md:max-w-none sm:mb-auto sm:rounded-3xl"
+      className="paper sheet pop m-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-lg bg-surface p-0 shadow-pop backdrop:bg-black/50 max-md:max-w-none sm:mb-auto sm:rounded"
     >
-      <span className="sheet-handle mx-auto mt-3 block h-1 w-8 rounded-full bg-line md:hidden" />
-      <div className="p-5 max-md:px-6 max-md:pt-3 max-md:pb-[calc(24px+env(safe-area-inset-bottom))] sm:p-6">
-        <div className="relative mb-4 flex items-start justify-between gap-4">
-          {center ? (
-            <div className="flex-1 text-center">
-              {center}
-              <h2 id={id} className="text-xl font-bold">{title}</h2>
-            </div>
-          ) : (
-            <h2 id={id} className="text-xl font-bold">{title}</h2>
-          )}
-          <button type="button" onClick={onClose} className={`btn-ghost -m-2 rounded-full p-2 text-lg ${center ? "absolute top-0 right-0" : ""}`} aria-label={t("close")}>
+      <span className="sheet-handle mx-auto mt-2.5 block h-1 w-9 rounded-full bg-line md:hidden" />
+      <div className="p-5 max-md:pt-3 max-md:pb-[calc(24px+env(safe-area-inset-bottom))] sm:p-6">
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 id={id} className="text-xl font-bold">{title}</h2>
+          <button type="button" onClick={onClose} className="btn-ghost -m-2 rounded p-2 text-lg" aria-label={t("close")}>
             <Icon name="close" />
           </button>
         </div>
@@ -148,19 +141,20 @@ export function Modal({ open, onClose, title, center, children }: { open: boolea
   );
 }
 
-/** The tinted circle at the top of a sheet. */
-export const SheetIcon = ({ name, danger }: { name: string; danger?: boolean }) => (
-  <span className={`mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full text-[26px] ${danger ? "bg-error/12 text-error" : "bg-brand-soft text-brand-ink"}`}>
-    <Icon name={name} />
-  </span>
-);
-
 export function Confirm({ open, onClose, title, body, onConfirm, busy, danger, action, children, disabled, icon }: { open: boolean; onClose: () => void; title: ReactNode; body?: ReactNode; onConfirm: () => void; busy?: boolean; danger?: boolean; action?: ReactNode; children?: ReactNode; disabled?: boolean; icon?: string }) {
   const { t } = useT();
   const phone = usePhone();
+  const heading = phone ? (
+    <span className="flex items-center gap-2.5">
+      <Icon name={icon ?? (danger ? "warning" : "check_circle")} className={danger ? "text-error" : ""} />
+      {title}
+    </span>
+  ) : (
+    title
+  );
   return (
-    <Modal open={open} onClose={onClose} title={title} center={phone ? <SheetIcon name={icon ?? (danger ? "warning" : "check_circle")} danger={danger} /> : undefined}>
-      {body && <p className="text-muted max-md:text-center">{body}</p>}
+    <Modal open={open} onClose={onClose} title={heading}>
+      {body && <p className="text-muted">{body}</p>}
       {children && <div className="mt-4 space-y-4">{children}</div>}
       <div className="mt-6 flex justify-end gap-3 max-md:flex-col-reverse max-md:gap-2">
         <Button variant={phone ? "ghost" : "secondary"} onClick={onClose}>{t("cancel")}</Button>
@@ -170,14 +164,53 @@ export function Confirm({ open, onClose, title, body, onConfirm, busy, danger, a
   );
 }
 
-export function Empty({ title, body, animation = "empty", children }: { title: ReactNode; body?: ReactNode; animation?: ComponentProps<typeof Animation>["name"]; children?: ReactNode }) {
-  const phone = usePhone();
+type GhostKind = "tasks" | "people" | "lines" | "chat";
+
+/** The list that will appear here, drawn blank. */
+export function Ghost({ kind }: { kind: GhostKind }) {
+  const bar = "block h-2 rounded-sm bg-line";
+  if (kind === "chat") {
+    return (
+      <div className="mb-6 flex flex-col gap-2" aria-hidden="true">
+        <span className="h-9 w-3/5 self-start rounded bg-surface-alt" />
+        <span className="h-9 w-1/2 self-end rounded bg-line" />
+        <span className="h-9 w-2/5 self-start rounded bg-surface-alt" />
+      </div>
+    );
+  }
   return (
-    <div className={phone ? "rise py-8 text-center" : "card px-6 py-10 text-center"}>
-      <Animation name={animation} className={phone ? "h-40 w-40" : undefined} />
-      <h2 className={phone ? "mt-4 text-base font-semibold" : "text-base font-semibold"}>{title}</h2>
+    <div className="rows mb-6 text-left" aria-hidden="true">
+      {["w-3/4", "w-1/2", "w-2/3"].map((width) =>
+        kind === "tasks" ? (
+          <div key={width} className="deal [--sum:5rem]">
+            <span className="flex flex-col gap-2 py-4">
+              <span className={`${bar} w-1/4`} />
+              <span className={`${bar} ${width}`} />
+            </span>
+            <span className="sum"><span className={`${bar} w-9`} /></span>
+          </div>
+        ) : (
+          <div key={width} className="flex items-center gap-3 py-4">
+            {kind === "people" && <span className="h-9 w-9 shrink-0 rounded-full bg-surface-alt" />}
+            <span className="flex flex-1 flex-col gap-2">
+              <span className={`${bar} ${width}`} />
+              {kind === "people" && <span className={`${bar} w-1/4`} />}
+            </span>
+            {kind === "lines" && <span className={`${bar} w-12`} />}
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+export function Empty({ title, body, ghost = "lines", children }: { title: ReactNode; body?: ReactNode; ghost?: GhostKind; children?: ReactNode }) {
+  return (
+    <div className="rise mx-auto max-w-md py-6 text-center">
+      <Ghost kind={ghost} />
+      <h2 className="text-base font-semibold">{title}</h2>
       {body && <p className="mx-auto mt-1 max-w-sm text-muted">{body}</p>}
-      {children && <div className={phone ? "mx-auto mt-6 flex w-[220px] flex-col gap-3" : "mt-5 flex justify-center gap-3"}>{children}</div>}
+      {children && <div className="mx-auto mt-5 flex w-[220px] flex-col gap-3 md:w-auto md:flex-row md:justify-center">{children}</div>}
     </div>
   );
 }
@@ -190,7 +223,7 @@ export const SkeletonList = ({ rows = 3, className = "h-24" }: { rows?: number; 
 export function LoadError({ retry }: { retry: () => void }) {
   const { t } = useT();
   return (
-    <Empty animation="offline" title={t("errorGenericTitle")} body={t("errorGenericBody")}>
+    <Empty title={t("errorGenericTitle")} body={t("errorGenericBody")}>
       <Button onClick={retry}>{t("retry")}</Button>
     </Empty>
   );
@@ -203,22 +236,12 @@ export function Loaded<D>({ query, skeleton, children }: { query: { data: D | un
   return <>{skeleton ?? <SkeletonList />}</>;
 }
 
-export function Tabs<V extends string>({ value, onChange, tabs, pills }: { value: V; onChange: (v: V) => void; tabs: [V, ReactNode][]; pills?: boolean }) {
-  if (pills) {
-    return (
-      <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto">
-        {tabs.map(([key, label]) => (
-          <button key={key} role="tab" type="button" aria-selected={value === key} onClick={() => onChange(key)} className={`h-12 shrink-0 rounded-full px-4 text-[12.5px] font-semibold whitespace-nowrap ${value === key ? "bg-linear-to-r from-brand to-brand-deep text-on-brand" : "text-muted"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-    );
-  }
+/** Underlined tabs; `segmented` is for choosing a setting. */
+export function Tabs<V extends string>({ value, onChange, tabs, segmented }: { value: V; onChange: (v: V) => void; tabs: [V, ReactNode][]; segmented?: boolean }) {
   return (
-    <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl bg-surface-alt p-1">
+    <div role="tablist" className={segmented ? "grid auto-cols-fr grid-flow-col gap-1 rounded border border-line p-1" : "tabs no-scrollbar"}>
       {tabs.map(([key, label]) => (
-        <button key={key} role="tab" type="button" aria-selected={value === key} onClick={() => onChange(key)} className={`h-10 flex-1 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition ${value === key ? "bg-surface text-ink shadow-card max-md:text-brand-ink" : "text-muted"}`}>
+        <button key={key} role="tab" type="button" aria-selected={value === key} onClick={() => onChange(key)} className={segmented ? `min-h-10 rounded-sm px-3 font-head text-sm font-semibold transition ${value === key ? "bg-chosen text-on-chosen" : "text-muted hover:text-ink"}` : undefined}>
           {label}
         </button>
       ))}
@@ -232,11 +255,11 @@ export function PageHeader({ title, subtitle, back, children }: { title: ReactNo
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {back && (
-          <Link href={back} className="mb-2 inline-flex items-center gap-1 text-[13px] font-semibold text-muted hover:text-ink">
+          <Link href={back} className="-mt-1.5 mb-0.5 inline-flex items-center gap-1 py-1.5 text-xs font-semibold text-muted hover:text-ink">
             <Icon name="chevron_left" /> {t("back")}
           </Link>
         )}
-        <h1 className="text-2xl font-extrabold">{title}</h1>
+        <h1 className="text-3xl font-bold">{title}</h1>
         {subtitle && <p className="text-muted">{subtitle}</p>}
       </div>
       {children}
@@ -247,7 +270,7 @@ export function PageHeader({ title, subtitle, back, children }: { title: ReactNo
 /** Picks photos and previews them; `keep` are already uploaded ones. */
 export function PhotoPicker({ files, onChange, max, keep = [], onRemoveKept, capture }: { files: File[]; onChange: (files: File[]) => void; max: number; keep?: string[]; onRemoveKept?: (src: string) => void; capture?: "user" | "environment" }) {
   const { t } = useT();
-  const tile = "relative h-20 w-20 overflow-hidden rounded-xl border border-line max-md:h-[92px] max-md:w-[92px] max-md:rounded-2xl";
+  const tile = "relative h-20 w-20 overflow-hidden rounded border border-line max-md:h-[92px] max-md:w-[92px]";
   return (
     <div className="flex flex-wrap gap-3">
       {keep.map((src) => (
@@ -264,10 +287,10 @@ export function PhotoPicker({ files, onChange, max, keep = [], onRemoveKept, cap
         </span>
       ))}
       {keep.length + files.length < max && (
-        <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border border-dashed border-hint text-center text-muted focus-within:outline-2 focus-within:outline-brand hover:border-brand hover:text-brand-ink max-md:h-[92px] max-md:w-[92px] max-md:rounded-2xl max-md:border-solid max-md:border-brand/30 max-md:bg-brand-soft max-md:text-brand-ink">
+        <label className="grid h-20 w-20 cursor-pointer place-items-center rounded border border-dashed border-field text-center text-muted focus-within:outline-2 focus-within:outline-brand hover:border-ink hover:text-ink max-md:h-[92px] max-md:w-[92px]">
           <span>
             <Icon name="camera" className="text-xl" />
-            <span className="block text-[11px] font-semibold">{t("addPhoto")}</span>
+            <span className="block text-xs font-semibold">{t("addPhoto")}</span>
           </span>
           <input
             type="file"
@@ -298,7 +321,7 @@ function Preview({ file }: { file: File }) {
 function RemoveButton({ onClick }: { onClick: () => void }) {
   const { t } = useT();
   return (
-    <button type="button" onClick={onClick} className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-navy/70 text-xs text-white" aria-label={t("removePhoto")}>
+    <button type="button" onClick={onClick} className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-sm bg-black/60 text-xs text-white" aria-label={t("removePhoto")}>
       <Icon name="close" />
     </button>
   );

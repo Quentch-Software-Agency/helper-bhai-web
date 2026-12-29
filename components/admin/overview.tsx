@@ -36,25 +36,25 @@ export function Overview() {
           ];
           return (
             <div className="space-y-6">
-              <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
                 {tiles.map(([label, value, note]) => (
-                  <div key={label} className="card p-4">
-                    <dt className="text-[13px] font-semibold text-muted">{t(label)}</dt>
-                    <dd className="text-3xl font-extrabold">{value}</dd>
-                    {note && <dd className="text-[12.5px] text-muted">{note}</dd>}
+                  <div key={label} className="section !pt-2.5">
+                    <dt className="text-xs font-semibold text-muted">{t(label)}</dt>
+                    <dd className="money text-3xl font-bold">{value}</dd>
+                    {note && <dd className="text-xs text-muted">{note}</dd>}
                   </div>
                 ))}
               </dl>
-              <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
+              <div className="grid items-start gap-x-6 gap-y-8 xl:grid-cols-[2fr_1fr]">
                 <DailyChart data={s.tasks_per_day} />
-                <section className="card p-5">
-                  <h2 className="mb-3 font-semibold">{t("queuesTitle")}</h2>
+                <section className="section">
+                  <h2 className="mb-3 text-base font-semibold">{t("queuesTitle")}</h2>
                   {queues.some((q) => q[4] && q[1] > 0) ? (
-                    <ul className="space-y-2">
+                    <ul className="rows">
                       {queues.filter((q) => q[4] && q[1] > 0).map(([label, count, href, icon]) => (
                         <li key={href}>
-                          <Link href={href} className="flex items-center gap-3 rounded-xl bg-surface-alt p-3 font-semibold">
-                            <Icon name={icon} />{t(label)}<span className="badge ml-auto bg-brand text-on-brand">{count}</span>
+                          <Link href={href} className="flex items-center gap-3 px-1 py-3 font-semibold hover:bg-surface-alt">
+                            <Icon name={icon} />{t(label)}<span className="count ml-auto">{count}</span>
                           </Link>
                         </li>
                       ))}

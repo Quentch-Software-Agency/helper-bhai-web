@@ -23,10 +23,10 @@ export function Withdrawals() {
       filters={[["pending", t("withdrawPending")], ["approved", t("withdrawApproved")], ["completed", t("withdrawCompleted")], ["rejected", t("withdrawRejected")], ["", t("all")]]}
       columns={[
         { label: t("colUser"), render: (w) => <a className="font-semibold hover:underline" href={`/admin/users/${w.user_id}`}>{w.user?.full_name}</a> },
-        { label: t("colAmount"), render: (w) => <span className="font-bold">{taka(w.amount)}</span> },
+        { label: t("colAmount"), render: (w) => <span className="money font-bold">{taka(w.amount)}</span> },
         { label: t("colAccount"), render: (w) => `${payoutLabel[w.method]} · ${w.account}` },
         { label: t("colDate"), render: (w) => dateTime(w.created_at, lang) },
-        { label: t("colStatus"), render: (w) => <><Badge tone={withdrawStatus[w.status][1]}>{t(withdrawStatus[w.status][0])}</Badge>{w.admin_note && <span className="block text-[12px] text-muted">{w.admin_note}</span>}</> },
+        { label: t("colStatus"), render: (w) => <><Badge tone={withdrawStatus[w.status][1]}>{t(withdrawStatus[w.status][0])}</Badge>{w.admin_note && <span className="block text-xs text-muted">{w.admin_note}</span>}</> },
         {
           label: t("colAction"),
           wide: true,
@@ -88,7 +88,7 @@ export function Transactions() {
       columns={[
         { label: t("colUser"), render: (x) => <a className="font-semibold hover:underline" href={`/admin/users/${x.user_id}`}>{x.user?.full_name}</a> },
         { label: t("colType"), render: (x) => t(txKinds[x.kind].label) },
-        { label: t("colAmount"), render: (x) => <span className="font-bold">{txKinds[x.kind].sign}{taka(x.amount)}</span> },
+        { label: t("colAmount"), render: (x) => <span className="money font-bold">{txKinds[x.kind].sign}{taka(x.amount)}</span> },
         { label: t("colNote"), wide: true, render: (x) => x.task_title ?? x.note ?? "—" },
         { label: t("colDate"), render: (x) => dateTime(x.created_at, lang) },
       ]}
@@ -106,7 +106,7 @@ export function Earnings() {
       columns={[
         { label: t("colTask"), wide: true, render: (e) => <a className="font-semibold hover:underline" href={`/admin/tasks/${e.task_id}`}>{e.task?.title ?? "—"}</a> },
         { label: t("colGross"), render: (e) => taka(e.gross) },
-        { label: t("colCommission"), render: (e) => <span className="font-bold">{taka(e.commission)}</span> },
+        { label: t("colCommission"), render: (e) => <span className="money font-bold">{taka(e.commission)}</span> },
         { label: t("colDate"), render: (e) => dateTime(e.created_at, lang) },
       ]}
     />
@@ -154,14 +154,14 @@ function ActivityDetail({ entry, onClose }: { entry: AuditFull; onClose: () => v
     <Modal open onClose={onClose} title={describeActivity(entry, t)}>
       <p className="mb-3 text-muted">{dateTime(entry.created_at, lang)}</p>
       {changes.length ? (
-        <table className="w-full text-left text-[13.5px]">
-          <thead className="border-b border-line text-[12px] text-muted">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-line font-head text-xs text-muted">
             <tr><th scope="col" className="py-2 pr-3 font-semibold">{t("colField")}</th><th scope="col" className="py-2 pr-3 font-semibold">{t("colBefore")}</th><th scope="col" className="py-2 font-semibold">{t("colAfter")}</th></tr>
           </thead>
           <tbody className="divide-y divide-line">
             {changes.map((c) => (
               <tr key={c.field}>
-                <th scope="row" className="py-2 pr-3 align-top font-medium">{known(`field_${c.field}`) ?? c.field.replaceAll("_", " ")}</th>
+                <th scope="row" className="py-2 pr-3 align-top font-semibold">{known(`field_${c.field}`) ?? c.field.replaceAll("_", " ")}</th>
                 <td className="py-2 pr-3 align-top break-all text-muted">{show(c.before)}</td>
                 <td className="py-2 align-top break-all">{show(c.after)}</td>
               </tr>

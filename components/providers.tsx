@@ -143,8 +143,8 @@ export function Providers({ children }: { children: ReactNode }) {
         <PolicyGate>{children}</PolicyGate>
         <div className="pointer-events-none fixed inset-x-0 bottom-24 z-60 flex flex-col items-center gap-2 px-4 md:bottom-6" role="status">
           {toasts.map((x) => (
-            <div key={x.id} className="pop flex max-w-md items-center gap-2.5 rounded-xl bg-navy px-4 py-3 text-sm font-medium text-white shadow-pop">
-              <Icon name={x.bad ? "alert_octagon" : "check_circle"} className={x.bad ? "text-[#f87171]" : "text-[#34d399]"} />
+            <div key={x.id} className="on-navy pop flex max-w-md items-center gap-3 rounded px-4 py-3 text-sm font-semibold shadow-pop">
+              <Icon name={x.bad ? "alert_octagon" : "check_circle"} className={`shrink-0 text-xl ${x.bad ? "text-error" : "text-success"}`} />
               {x.text}
             </div>
           ))}

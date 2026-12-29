@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { usePhone, useShowError, useT } from "@/components/providers";
+import { useShowError, useT } from "@/components/providers";
 import { HeaderAction, RequireAuth, Screen } from "@/components/shell/shell";
 import { Button, Empty, Icon, Loaded } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -35,11 +35,11 @@ function describe(n: Notification, t: T): { icon: string; title: Key; body: stri
   }
 }
 
-const kindTint: Partial<Record<Notification["kind"], string>> = {
-  bid_accepted: "!bg-success/12 !text-success",
-  payment_released: "!bg-success/12 !text-success",
-  top_up: "!bg-info/12 !text-info",
-  work_done: "!bg-accent-soft !text-accent-ink",
+const kindTone: Partial<Record<Notification["kind"], string>> = {
+  bid_accepted: "text-success",
+  payment_released: "text-success",
+  top_up: "text-info",
+  work_done: "text-brand-ink",
 };
 
 export function NotificationsPage() {
@@ -54,7 +54,6 @@ function List({ me }: { me: Me }) {
   const read = useMutation({ mutationFn: (id?: string) => api.markRead(id), onError: showError });
   const unread = query.data?.filter((n) => !n.read).length ?? 0;
   const today = new Date().toDateString();
-  const phone = usePhone();
 
   return (
     <Screen
@@ -74,27 +73,26 @@ function List({ me }: { me: Me }) {
           ];
           return groups.map(([label, list]) => list.length > 0 && (
             <section key={label} className="mb-6 max-md:mb-0 max-md:pt-4">
-              <h2 className="eyebrow mb-2 text-[13px] font-semibold text-muted">{t(label)}</h2>
-              <ul className="card rows divide-y divide-line overflow-hidden">
+              <h2 className="mb-2 text-base font-bold">{t(label)}</h2>
+              <ul className="rows">
                 {list.map((n) => {
                   const item = describe(n, t);
                   return (
                     <li key={n.id}>
                       <button
                         type="button"
-                        className={`press flex w-full items-start gap-3 p-4 text-left hover:bg-surface-alt max-md:p-3 ${n.read ? "" : "bg-brand-soft/40 max-md:bg-brand-soft/55"}`}
+                        className={`press flex w-full items-start gap-3.5 py-4 pr-1 pl-4 text-left hover:bg-surface-alt ${n.read ? "" : "marked"}`}
                         onClick={() => {
                           if (!n.read) read.mutate(n.id);
                           router.push(item.href);
                         }}
                       >
-                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg text-brand-ink max-md:h-12 max-md:w-12 max-md:rounded-full max-md:text-[19px] ${phone ? kindTint[n.kind] ?? "" : ""}`}><Icon name={item.icon} /></span>
+                        <Icon name={item.icon} className={`mt-0.5 shrink-0 text-2xl ${kindTone[n.kind] ?? ""}`} />
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold">{t(item.title)}</span>
                           <span className="line-clamp-2 text-muted">{item.body}</span>
-                          <span className="text-[12px] text-hint">{timeAgo(n.created_at, t)}</span>
+                          <span className="block text-xs text-hint">{timeAgo(n.created_at, t)}</span>
                         </span>
-                        {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-brand" />}
                       </button>
                     </li>
                   );

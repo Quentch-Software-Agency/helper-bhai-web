@@ -65,15 +65,15 @@ export function CameraCapture({ facing, file, onChange }: { facing: "user" | "en
 
   return (
     <div className="space-y-2">
-      {stream && <video ref={video} autoPlay playsInline muted className={`w-full max-w-sm rounded-2xl bg-black ${facing === "user" ? "-scale-x-100" : ""}`} />}
+      {stream && <video ref={video} autoPlay playsInline muted className={`w-full max-w-sm rounded bg-black ${facing === "user" ? "-scale-x-100" : ""}`} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {!stream && file && preview && <img src={preview} alt="" className="w-full max-w-sm rounded-2xl border border-line" />}
+      {!stream && file && preview && <img src={preview} alt="" className="w-full max-w-sm rounded border border-line" />}
       {stream ? (
         <Button small onClick={take}><Icon name="camera" />{t("takePhoto")}</Button>
       ) : (
         <Button small variant="secondary" onClick={open}><Icon name="camera" />{t(file ? "retakePhoto" : "openCamera")}</Button>
       )}
-      {problem && <p role="alert" className="text-[13px] text-error">{t(problem)}</p>}
+      {problem && <p role="alert" className="text-sm text-error">{t(problem)}</p>}
     </div>
   );
 }

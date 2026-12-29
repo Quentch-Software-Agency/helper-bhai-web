@@ -25,7 +25,7 @@ export function Categories() {
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((c) => (
               <li key={c.id}>
-                <button type="button" className="card flex w-full items-center gap-3 p-4 text-left hover:border-brand/40" onClick={() => setEditing({ fresh: false, category: c })}>
+                <button type="button" className="card flex w-full items-center gap-3 p-4 text-left hover:border-ink" onClick={() => setEditing({ fresh: false, category: c })}>
                   <CategoryIcon category={c} />
                   <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name_en}</span><span className="block text-muted">{c.name_bn}</span></span>
                   <Badge tone={c.active ? "success" : "neutral"}>{t(c.active ? "badgeActive" : "badgeHidden")}</Badge>
@@ -133,13 +133,13 @@ function Policies() {
   const latest = useQuery({ queryKey: ["other", "policy", "latest"], queryFn: () => api.policyState() }).data?.latest;
   if (latest === undefined) return null;
   return (
-    <div className="card mt-5 max-w-2xl space-y-3 p-5 sm:p-6">
-      <h2 className="font-semibold">{t("policiesTitle")}</h2>
+    <div className="section mt-10 max-w-2xl space-y-3">
+      <h2 className="text-base font-semibold">{t("policiesTitle")}</h2>
       <p className="text-muted">{t("policyVersions", { published: latest, shown: policyVersion })}</p>
       {policyVersion > latest ? (
         <AdminAction label={t("policyPublish", { version: policyVersion })} body={t("policyPublishBody")} variant="primary" small={false} run={() => api.admin.publishPolicy(policyVersion)} />
       ) : (
-        <p className="text-[13px] text-muted">{t("policyUpToDate")}</p>
+        <p className="text-xs text-muted">{t("policyUpToDate")}</p>
       )}
     </div>
   );
@@ -164,9 +164,9 @@ function SettingsForm({ initial }: { initial: Settings }) {
   const numbers: [keyof Settings, Key][] = [["commission_percent", "settingCommission"], ["top_up_min", "settingTopUpMin"], ["top_up_max", "settingTopUpMax"], ["withdraw_min", "settingWithdrawMin"]];
   const valid = s.commission_percent >= 0 && s.commission_percent <= 50 && s.top_up_min > 0 && s.top_up_max >= s.top_up_min && s.withdraw_min >= 100 && (!s.support_whatsapp || /^\+?\d{8,15}$/.test(s.support_whatsapp));
   const switches: [keyof Settings, Key, Key?][] = [["cash_enabled", "settingCash"], ["allow_dev_top_up", "settingDevTopUp", "settingDevTopUpWarn"], ["show_test_otp", "settingTestOtp", "settingTestOtpWarn"], ["enforce_policy_acceptance", "settingEnforcePolicy", "settingEnforcePolicyWarn"]];
-  const warning = (text: ReactNode) => <p className="mt-2 rounded-xl bg-error/10 p-3 text-[13px] text-error">{text}</p>;
+  const warning = (text: ReactNode) => <p className="mt-2 rounded bg-error/10 p-3 text-xs text-error">{text}</p>;
   return (
-    <div className="card max-w-2xl space-y-5 p-5 sm:p-6">
+    <div className="section max-w-2xl space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         {numbers.map(([key, label]) => (
           <Field key={key} label={t(label)}><Input type="number" value={s[key] as number} onChange={(e) => setS({ ...s, [key]: Number(e.target.value) })} /></Field>

@@ -22,20 +22,20 @@ export function DisputePanel({ task, me }: { task: Task; me: Me }) {
   return (
     <>
       {dispute && (
-        <section className={`card space-y-4 p-5 sm:p-7 ${dispute.status === "open" ? "border-error/40" : ""}`}>
+        <section className={`section space-y-4 ${dispute.status === "open" ? "border-t-error" : ""}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold"><Icon name="scale" />{t(dispute.status === "open" ? "disputeActive" : "disputeOutcome")}</h2>
+            <h2 className="flex items-center gap-2 text-xl font-bold"><Icon name="scale" />{t(dispute.status === "open" ? "disputeActive" : "disputeOutcome")}</h2>
             <Badge tone={dispute.status === "open" ? "error" : "neutral"}>{t(`dispute_${dispute.status}`)}</Badge>
           </div>
           {dispute.status === "open" && <p className="text-muted">{t("disputeFrozen")}</p>}
           <div>
-            <p className="text-[12.5px] text-muted">{t("disputeBy", { name: opener ?? "" })} · {dateTime(dispute.created_at, lang)}</p>
+            <p className="text-xs text-muted">{t("disputeBy", { name: opener ?? "" })} · {dateTime(dispute.created_at, lang)}</p>
             <p className="break-words whitespace-pre-line">{dispute.reason}</p>
             <PrivateImages bucket="dispute-evidence" paths={dispute.evidence} />
           </div>
           {dispute.response && (
-            <div className="rounded-xl bg-surface-alt p-4">
-              <p className="text-[12.5px] font-semibold text-muted">{t("disputeResponse")}</p>
+            <div className="rounded bg-surface-alt p-4">
+              <p className="text-xs font-semibold text-muted">{t("disputeResponse")}</p>
               <p className="break-words whitespace-pre-line">{dispute.response}</p>
               <PrivateImages bucket="dispute-evidence" paths={dispute.response_evidence} />
             </div>
@@ -77,7 +77,7 @@ function DisputeForm({ taskId, disputeId, onClose }: { taskId: string; disputeId
           <Textarea maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
         <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("evidence")}</span>
+          <span className="mb-1.5 block text-xs font-semibold">{t("evidence")}</span>
           <PhotoPicker files={files} onChange={setFiles} max={5} />
         </div>
         <Button type="submit" className="w-full" busy={send.isPending} disabled={!valid}>{t(disputeId ? "send" : "disputeSubmit")}</Button>

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSettings, useShowError, useT } from "@/components/providers";
 import { HeaderAction, RequireAuth, Screen } from "@/components/shell/shell";
-import { Animation, Icon } from "@/components/ui";
+import { Ghost, Icon } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 import { Chat, supportItems } from "./chat";
@@ -40,9 +40,9 @@ function Support({ me }: { me: Me }) {
         )
       }
     >
-      <section className="card flex h-[62dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-129px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
+      <section className="flex h-[62dvh] min-h-96 flex-col overflow-hidden border-y border-line max-md:h-[calc(100dvh-129px-env(safe-area-inset-top))] max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]">
         {!messages.length && (
-          <div className="m-auto p-6 text-center"><Animation name="chat" /><p className="text-muted">{t("supportEmpty")}</p></div>
+          <div className="m-auto w-full max-w-xs p-6 text-center"><Ghost kind="chat" /><p className="text-muted">{t("supportEmpty")}</p></div>
         )}
         <div className={`flex min-h-0 flex-col ${messages.length ? "flex-1" : ""}`}>
           <Chat messages={supportItems(messages, false, t("supportTeam"))} placeholder={t("supportPlaceholder")} busy={send.isPending} onSend={(body) => send.mutateAsync(body)} />

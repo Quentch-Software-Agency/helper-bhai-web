@@ -10,6 +10,8 @@ import type { Key, Lang } from "@/lib/i18n";
 
 export const categoryName = (c: Category | undefined, lang: Lang) => (c ? (lang === "bn" ? c.name_bn : c.name_en) : "");
 export const place = (t: Task) => (t.show_area && t.area ? `${t.area}, ${t.district}` : t.district);
+/** Lets "Repair/Installation" wrap after its slash in narrow cells. */
+export const breakable = (name: string) => name.split("/").flatMap((part, i) => (i ? ["/", <wbr key={i} />, part] : [part]));
 
 export function CategoryGlyph({ category, className = "" }: { category: Pick<Category, "icon"> & { icon_svg?: string | null }; className?: string }) {
   const svg = category.icon_svg ? categorySvgForRender(category.icon_svg) : null;
@@ -23,7 +25,7 @@ export function CategoryGlyph({ category, className = "" }: { category: Pick<Cat
 export function CategoryIcon({ category, className = "h-11 w-11 text-xl" }: { category?: Category; className?: string }) {
   const color = category?.color ?? "#6b7280";
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl ${className}`} style={{ color, background: `${color}1f` }}>
+    <span className={`grid shrink-0 place-items-center rounded ${className}`} style={{ color, background: `${color}1f` }}>
       <CategoryGlyph category={category ?? { icon: "cat_other" }} />
     </span>
   );
@@ -47,42 +49,46 @@ export const bidStatus: Record<Enum<"bid_status">, [Key, Tone]> = {
   pending: ["bidPending", "warning"], accepted: ["bidAccepted", "success"], rejected: ["bidRejected", "neutral"], withdrawn: ["bidRejected", "neutral"],
 };
 
-/** The app's card: category and status, title, place and time, then money. */
+/** One task as a row: what and where on the left, the money in its own column. */
 export function TaskCard({ task, note }: { task: Task; note?: React.ReactNode }) {
   const { t, lang } = useT();
   const category = useCategories().data?.find((c) => c.id === task.category_id);
   return (
-    <Link href={`/tasks/${task.id}`} className="card press group flex flex-col p-4 transition hover:border-brand/40 md:hover:-translate-y-0.5 md:hover:shadow-pop">
-      <div className="flex items-center gap-2">
-        <CategoryIcon category={category} className="h-8 w-8 text-[13px]" />
-        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-muted">{categoryName(category, lang)}</span>
-        <TaskStatus task={task} />
+    <Link href={`/tasks/${task.id}`} className="deal press group">
+      <div className="min-w-0 py-4 pr-4">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <CategoryGlyph category={category ?? { icon: "cat_other" }} />
+          <span className="truncate">{categoryName(category, lang)}</span>
+        </p>
+        <h3 className="mt-0.5 line-clamp-2 text-base font-semibold break-words underline-offset-4 group-hover:underline">{task.title}</h3>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+          <TaskStatus task={task} />
+          <span className="flex min-w-0 items-center gap-1"><Icon name="pin" className="text-hint" /><span className="truncate">{place(task)}</span></span>
+          {task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmAway", { km: task.distance_km })}</span>}
+          <span className="flex items-center gap-1"><Icon name="clock" className="text-hint" />{timeAgo(task.created_at, t)}</span>
+          {task.payment_type === "cash" ? (
+            <span className="flex items-center gap-1"><Icon name="cash" />{t("cashPayment")}</span>
+          ) : (
+            <span className="flex items-center gap-1 font-semibold text-ink"><Icon name="shield_check" />{t("escrowProtected")}</span>
+          )}
+        </div>
+        {note && <div className="mt-2.5">{note}</div>}
       </div>
-      <h3 className="mt-3 line-clamp-2 text-base font-semibold break-words">{task.title}</h3>
-      <div className="mt-2 mb-3 flex items-center gap-3 text-[12.5px] text-muted">
-        <span className="flex min-w-0 items-center gap-1"><Icon name="pin" className="text-hint" /><span className="truncate">{place(task)}</span></span>
-        {task.distance_km != null && <span className="shrink-0 font-semibold text-brand-ink">{t("kmAway", { km: task.distance_km })}</span>}
-        <span className="flex shrink-0 items-center gap-1"><Icon name="clock" className="text-hint" />{timeAgo(task.created_at, t)}</span>
+      <div className="sum">
+        <span className="money text-xl font-bold whitespace-nowrap md:text-2xl">{taka(task.agreed_amount ?? task.budget)}</span>
+        <span className="text-xs text-muted">{t("bidsCount", { count: task.bids_count })}</span>
       </div>
-      <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
-        <span className="text-xl font-bold whitespace-nowrap text-brand-ink">{taka(task.agreed_amount ?? task.budget)}</span>
-        <span className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-muted"><Icon name="bid" /><span className="truncate">{t("bidsCount", { count: task.bids_count })}</span></span>
-        {task.payment_type === "cash" ? (
-          <Badge><Icon name="cash" />{t("cashPayment")}</Badge>
-        ) : (
-          <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>
-        )}
-      </div>
-      {note && <div className="mt-3">{note}</div>}
     </Link>
   );
 }
 
 export const TaskCardSkeleton = () => (
-  <div className="card space-y-3 p-4" aria-hidden="true">
-    <div className="flex items-center gap-2"><div className="skeleton h-8 w-8" /><div className="skeleton h-3 w-28" /></div>
-    <div className="skeleton h-4" />
-    <div className="skeleton h-3 w-44" />
-    <div className="skeleton h-4 w-28" />
+  <div className="deal" aria-hidden="true">
+    <div className="space-y-2 py-4 pr-4">
+      <div className="skeleton h-3 w-24" />
+      <div className="skeleton h-4 w-3/4" />
+      <div className="skeleton h-3 w-1/2" />
+    </div>
+    <div className="sum"><div className="skeleton h-5 w-14 bg-line" /></div>
   </div>
 );

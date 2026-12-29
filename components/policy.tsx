@@ -15,8 +15,8 @@ export function PolicyCheckbox({ checked, onChange }: { checked: boolean; onChan
   const { t } = useT();
   return (
     <div className="flex items-start gap-3">
-      <input id="agree" type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-brand" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <p className="text-[13px]">
+      <input id="agree" type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-chosen" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <p className="text-sm">
         <label htmlFor="agree">{t("agreeCheck")}</label>{" "}
         <Link href="/terms" target="_blank" className="link">{t("termsOfService")}</Link> · <Link href="/privacy" target="_blank" className="link">{t("privacyPolicy")}</Link>
       </p>
@@ -42,8 +42,8 @@ function Ask({ version }: { version: number }) {
   const leave = useMutation({ mutationFn: () => api.signOut(), onSuccess: reset, onError: showError });
   return (
     <main className="grid min-h-screen place-items-center p-4">
-      <div className="card w-full max-w-md space-y-4 p-6">
-        <h1 className="text-xl font-extrabold">{t("policyGateTitle")}</h1>
+      <div className="section w-full max-w-md space-y-4">
+        <h1 className="text-2xl font-bold">{t("policyGateTitle")}</h1>
         <p className="text-muted">{t("policyGateBody")}</p>
         <PolicyCheckbox checked={agreed} onChange={setAgreed} />
         <Button className="w-full" busy={accept.isPending} disabled={!agreed} onClick={() => accept.mutate()}>{t("policyAccept")}</Button>

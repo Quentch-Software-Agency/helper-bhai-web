@@ -23,9 +23,9 @@ export function ModeCard({ me }: { me: Me }) {
   if (me.profile.role !== "both") return null;
   const mode = modeOf(me);
   return (
-    <div className="card grid grid-cols-2 gap-1.5 p-1.5" role="group" aria-label={t("switchMode")}>
+    <div className="switch h-12 grid-cols-[auto_auto] text-sm lg:text-base" role="group" aria-label={t("switchMode")}>
       {([["seeker", "helpSeekerMode", "search"], ["helper", "helperMode", "briefcase"]] as const).map(([next, label, icon]) => (
-        <button key={next} type="button" aria-pressed={mode === next} disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className={`press flex items-center justify-center gap-2 rounded-xl px-3 py-3 font-bold transition ${mode === next ? "bg-brand text-on-brand" : "text-muted hover:bg-surface-alt"}`}>
+        <button key={next} type="button" aria-pressed={mode === next} disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className="press px-2 hover:not-aria-pressed:bg-surface-alt lg:px-4">
           <Icon name={icon} />{t(label)}
         </button>
       ))}

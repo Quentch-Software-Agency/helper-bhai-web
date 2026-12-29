@@ -24,7 +24,7 @@ export type Column<R> = { label: string; render: (row: R) => ReactNode; wide?: b
 
 export const AdminList = <R extends { id: string | number }>(props: Parameters<typeof Listed<R>>[0]) => <Fresh><Listed {...props} /></Fresh>;
 
-/** A searchable, filtered, paged list: a table on wide screens, cards on phones. */
+/** A searchable, filtered, paged list: a table on wide screens, ruled rows on phones. */
 function Listed<R extends { id: string | number }>({ name, title, load, columns, filters, initial = "", search, onRow, actions, dates }: {
   name: string;
   title: string;
@@ -74,7 +74,7 @@ function Listed<R extends { id: string | number }>({ name, title, load, columns,
             </div>
           )}
           {dates && ([["fromDate", from, setFrom], ["toDate", to, setTo]] as const).map(([label, value, set]) => (
-            <label key={label} className="flex items-center gap-2 text-[13px] font-semibold text-muted">
+            <label key={label} className="flex items-center gap-2 text-xs font-semibold text-muted">
               {t(label)}
               <input type="date" className="input input-sm !w-auto" value={value} onChange={(e) => { set(e.target.value); setPage(1); }} />
             </label>
@@ -87,16 +87,16 @@ function Listed<R extends { id: string | number }>({ name, title, load, columns,
           const pages = Math.max(1, Math.ceil(total / adminPageSize));
           return (
             <>
-              <div className="card hidden overflow-x-auto md:block">
-                <table className="w-full text-left text-[13.5px]">
-                  <thead className="border-b border-line text-[12px] text-muted">
-                    <tr>{columns.map((c) => <th key={c.label} scope="col" className="px-4 py-3 font-semibold">{c.label}</th>)}</tr>
+              <div className="hidden overflow-x-auto border-t-2 border-b border-t-ink border-b-line md:block">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-line font-head text-xs text-muted">
+                    <tr>{columns.map((c) => <th key={c.label} scope="col" className="px-3 py-2.5 font-semibold">{c.label}</th>)}</tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {rows.map((row) => (
                       <tr key={row.id} className={onRow ? "cursor-pointer hover:bg-surface-alt" : ""} onClick={onRow && (() => onRow(row))}>
                         {columns.map((c, i) => (
-                          <td key={c.label} className={`px-4 py-3 align-top ${c.wide ? "min-w-52" : ""}`}>
+                          <td key={c.label} className={`px-3 py-3 align-top ${c.wide ? "min-w-52" : ""}`}>
                             {onRow && i === 0 ? <button type="button" className="text-left font-semibold">{c.render(row)}</button> : c.render(row)}
                           </td>
                         ))}
@@ -105,25 +105,25 @@ function Listed<R extends { id: string | number }>({ name, title, load, columns,
                   </tbody>
                 </table>
               </div>
-              <ul className="space-y-3 md:hidden">
+              <ul className="rows md:hidden">
                 {rows.map((row) => (
-                  <li key={row.id} className="card p-4" onClick={onRow && (() => onRow(row))}>
+                  <li key={row.id} className="py-3.5" onClick={onRow && (() => onRow(row))}>
                     <dl className="space-y-1.5">
                       {columns.map((c) => (
                         <div key={c.label} className="flex justify-between gap-4">
-                          <dt className="shrink-0 text-[12px] font-semibold text-muted">{c.label}</dt>
+                          <dt className="shrink-0 text-xs font-semibold text-muted">{c.label}</dt>
                           <dd className="min-w-0 text-right break-words">{c.render(row)}</dd>
                         </div>
                       ))}
                     </dl>
-                    {onRow && <button type="button" className="link mt-2 text-[13px]">{t("view")}</button>}
+                    {onRow && <button type="button" className="link mt-2 text-xs">{t("view")}</button>}
                   </li>
                 ))}
               </ul>
               {pages > 1 && (
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <Button small variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("previousPage")}</Button>
-                  <span className="text-[13px] text-muted">{t("pageOf", { page, pages })}</span>
+                  <span className="text-xs text-muted">{t("pageOf", { page, pages })}</span>
                   <Button small variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t("nextPage")}</Button>
                 </div>
               )}
@@ -167,7 +167,7 @@ export function AdminAction({ label, title, body, run, note, noteRequired, dange
       <Confirm open={open} onClose={() => setOpen(false)} title={title ?? label} body={body ?? t("confirmAction")} danger={danger} busy={change.isPending} disabled={noteRequired && !text.trim()} onConfirm={() => change.mutate()}>
         {note && (
           <label className="block text-left">
-            <span className="mb-1.5 block text-[13px] font-semibold">{note}</span>
+            <span className="mb-1.5 block text-xs font-semibold">{note}</span>
             <input className="input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         )}
