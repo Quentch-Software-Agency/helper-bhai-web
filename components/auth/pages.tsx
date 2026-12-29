@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { Fresh, usePhone, useSessionReset, useShowError, useT, useToast } from "@/components/providers";
-import { HeaderAction, LanguageSwitch, Logo, PrefButtons } from "@/components/shell/shell";
+import { HeaderAction } from "@/components/shell/shell";
 import { Button, Field, Icon, Input, PasswordInput } from "@/components/ui";
 import { LocationStep } from "@/components/location";
 import { PolicyCheckbox } from "@/components/policy";
@@ -20,7 +20,7 @@ function AuthFrame({ title, subtitle, onBack, children }: { title: string; subti
   const { t } = useT();
   const phone = usePhone();
   return (
-    <div className="grid min-h-dvh max-md:relative max-md:isolate max-md:overflow-hidden lg:grid-cols-2">
+    <div className="grid min-h-[calc(100dvh-65px-env(safe-area-inset-top))] max-md:relative max-md:isolate max-md:overflow-hidden lg:grid-cols-2">
       {/* The app's soft colour glows behind the form. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 md:hidden">
         <span className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand/15 blur-3xl" />
@@ -28,7 +28,7 @@ function AuthFrame({ title, subtitle, onBack, children }: { title: string; subti
         <span className="absolute -right-24 -bottom-24 h-64 w-64 rounded-full bg-info/10 blur-3xl" />
       </div>
       <aside className="hero hidden flex-col justify-between p-12 text-white lg:flex">
-        <Logo light />
+        <span />
         <div>
           <h2 className="max-w-md text-4xl font-extrabold">{t("welcomeTitle")}</h2>
           <p className="mt-3 max-w-md text-white/70">{t("welcomeSubtitle")}</p>
@@ -43,27 +43,13 @@ function AuthFrame({ title, subtitle, onBack, children }: { title: string; subti
         </div>
         <p className="text-sm text-white/60">{t("footerLicence")}</p>
       </aside>
-      <main className="flex flex-col px-4 py-5 max-md:px-6 max-md:pt-[calc(12px+env(safe-area-inset-top))] sm:px-8">
-        <div className="flex min-h-12 items-center justify-between">
-          {phone ? (
-            <>
-              {onBack ? <HeaderAction icon="chevron_left" label={t("back")} onClick={onBack} /> : <Logo />}
-              <LanguageSwitch />
-            </>
-          ) : (
-            <>
-              <span className="lg:invisible"><Logo /></span>
-              <PrefButtons />
-            </>
-          )}
-        </div>
+      <main className="flex flex-col px-4 py-5 max-md:px-6 max-md:pt-3 sm:px-8">
+        {phone && onBack && (
+          <div className="flex">
+            <HeaderAction icon="chevron_left" label={t("back")} onClick={onBack} />
+          </div>
+        )}
         <div className="m-auto w-full max-w-sm py-10 max-md:pt-6 max-md:pb-4">
-          {phone && (
-            <span className="rise mx-auto mb-5 grid h-20 w-20 place-items-center rounded-3xl bg-surface shadow-[0_10px_30px_rgb(243_107_22/0.35)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand-logo.svg" alt="" className="h-12 w-12" />
-            </span>
-          )}
           <h1 className="text-[28px] font-extrabold max-md:text-center max-md:text-2xl">{title}</h1>
           {subtitle && <p className="mt-1 mb-6 text-muted max-md:text-center">{subtitle}</p>}
           <div className="rise max-md:rounded-3xl max-md:border max-md:border-line max-md:bg-surface max-md:p-5 max-md:shadow-card">{children}</div>

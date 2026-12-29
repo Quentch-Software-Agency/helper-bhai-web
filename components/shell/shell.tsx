@@ -3,9 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Fresh, useMe, usePhone, usePrefs, useT } from "@/components/providers";
-import { Avatar, Empty, Icon, LinkButton, Modal, PageHeader, SheetIcon, SkeletonList } from "@/components/ui";
+import { ModeCard } from "@/components/shell/mode";
+import { Avatar, Empty, Icon, LinkButton, PageHeader, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -17,7 +18,7 @@ export function Logo({ light }: { light?: boolean }) {
     <Link href="/" className={`flex items-center gap-2 text-lg font-extrabold ${light ? "text-white" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand-logo.svg" alt="" className="h-9 w-9" />
-      <span>
+      <span className="[opacity:calc(1-var(--p,0))]">
         {t("brandFirst")}
         <span className="text-brand">{t("brandSecond")}</span>
       </span>
@@ -74,47 +75,114 @@ const tabs: { href: string; label: Key; icon: string; active?: string }[] = [
 ];
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
-function Header() {
+/** The site's header. Below `lg` the links and settings move into the menu. */
+export function Header() {
   const me = useMe().data;
   const { t } = useT();
   const path = usePathname();
   const unread = useUnread();
   const chatUnread = useChatUnread();
+  const phone = usePhone();
+  // On phone Home the bar is part of the navy hero, and the search docks into it.
+  const navy = phone && path === "/";
+  const iconButton = navy ? "text-white hover:bg-white/10" : "btn-ghost";
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
-      <div className="shell flex h-16 items-center gap-4">
-        <Logo />
-        <nav className="ml-4 hidden items-center gap-1 md:flex">
+    <header data-site-header className={`sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:not-data-docked:z-60 ${navy ? "border-transparent bg-navy text-white transition-[border-radius,box-shadow] data-folded:rounded-b-[20px] data-folded:shadow-[0_8px_24px_var(--shade)] has-[[aria-expanded=true]]:rounded-none!" : "border-line bg-bg/90 backdrop-blur"}`}>
+      <div className="shell flex h-16 items-center gap-4 max-sm:gap-2 max-sm:px-4">
+        <Logo light={navy} />
+        <nav className="ml-4 hidden items-center gap-1 lg:flex">
           {tabs.slice(0, 4).map((tab) => (
             <Link key={tab.href} href={tab.href} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive(path, tab.href) ? "bg-surface-alt text-ink" : "text-muted hover:text-ink"}`}>
               {t(tab.label)}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
-          {api.demo && <span className="badge bg-warning/15 text-accent-ink" title={t("demoNotice")}>{t("demoBadge")}</span>}
-          <PrefButtons className="max-sm:hidden" />
+        <div data-header-actions className="ml-auto flex items-center gap-1">
+          {api.demo && <span className="badge bg-warning/15 text-accent-ink max-lg:hidden" title={t("demoNotice")}>{t("demoBadge")}</span>}
+          <PrefButtons className="max-lg:hidden" />
           {me ? (
             <>
               {me.profile.role === "both" && <ModeSwitch me={me} />}
-              <Link href="/messages" className="btn-ghost relative grid h-10 w-10 place-items-center rounded-lg text-xl" aria-label={t("chatTitle")}>
+              <Link href="/messages" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("chatTitle")}>
                 <Icon name="chat" />
                 {chatUnread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(chatUnread, 99)}</span>}
               </Link>
-              <Link href="/notifications" className="btn-ghost relative grid h-10 w-10 place-items-center rounded-lg text-xl" aria-label={t("notificationsTitle")}>
+              <Link href="/notifications" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("notificationsTitle")}>
                 <Icon name="bell" />
                 {unread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(unread, 99)}</span>}
               </Link>
-              <Link href="/profile" className="hidden md:block" aria-label={t("navProfile")}>
+              <Link href="/profile" className="hidden lg:block" aria-label={t("navProfile")}>
                 <Avatar name={me.profile.full_name} src={api.photoUrl("avatars", me.profile.photo_path)} className="h-9 w-9" />
               </Link>
             </>
           ) : (
             <LinkButton href="/login" small>{t("signInButton")}</LinkButton>
           )}
+          {/* Keyed by path, so the menu is closed after any navigation. */}
+          <MobileMenu key={path} path={path} me={me ?? null} buttonClass={iconButton} />
         </div>
       </div>
     </header>
+  );
+}
+
+/** The hamburger and the panel it drops below the header. */
+function MobileMenu({ path, me, buttonClass }: { path: string; me: Me | null; buttonClass: string }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const close = () => setOpen(false);
+  useEffect(() => {
+    if (!open) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [open]);
+  const links = [...tabs, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
+  return (
+    <div className="lg:hidden">
+      <button ref={button} type="button" onClick={() => setOpen(!open)} className={`${buttonClass} grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("menu")} aria-expanded={open} aria-controls={id}>
+        <Icon name={open ? "close" : "list"} />
+      </button>
+      {open && (
+        <>
+          {/* Placed from the header: its blur would trap a `fixed` child. */}
+          <div aria-hidden="true" onClick={close} className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] bg-navy/45" />
+          <div id={id} className="pop absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain border-b border-line bg-surface text-ink shadow-pop">
+            <div className="shell space-y-4 py-3 max-sm:px-4">
+              <nav className="space-y-0.5">
+                {links.map((tab) => {
+                  const on = isActive(path, tab.href);
+                  return (
+                    <Link key={tab.href} href={tab.href} onClick={close} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 font-semibold ${on ? "bg-surface-alt text-ink" : "text-muted hover:text-ink"}`}>
+                      <Icon name={(on && tab.active) || tab.icon} className={`text-lg ${on ? "text-brand" : ""}`} />
+                      {t(tab.label)}
+                    </Link>
+                  );
+                })}
+              </nav>
+              {me && <ModeCard me={me} />}
+              <div className="flex items-center gap-3 border-t border-line pt-3">
+                <LanguageSwitch />
+                <ThemeButton />
+                {api.demo && <span className="badge ml-auto bg-warning/15 text-accent-ink" title={t("demoNotice")}>{t("demoBadge")}</span>}
+              </div>
+              {!me && (
+                <div className="grid grid-cols-2 gap-2">
+                  <LinkButton href="/signup" onClick={close}>{t("signUpButton")}</LinkButton>
+                  <LinkButton href={`/login?next=${encodeURIComponent(path)}`} variant="secondary" onClick={close}>{t("signInButton")}</LinkButton>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -131,77 +199,13 @@ function ModeSwitch({ me }: { me: Me }) {
     },
   });
   return (
-    <div className="hidden items-center gap-1 rounded-full border border-line bg-surface-alt p-1 sm:flex" role="group" aria-label={t("switchMode")}>
+    <div className="hidden items-center gap-1 rounded-full border border-line bg-surface-alt p-1 lg:flex" role="group" aria-label={t("switchMode")}>
       {(["seeker", "helper"] as const).map((next) => (
         <button key={next} type="button" disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${mode === next ? "bg-brand text-on-brand" : "text-muted hover:text-ink"}`}>
           {t(next === "seeker" ? "helpSeekerMode" : "helperMode")}
         </button>
       ))}
     </div>
-  );
-}
-
-// The app's bottom bar order; only these pages show it, the rest have a back button.
-const phoneTabs = [tabs[0], tabs[2], tabs[1], tabs[3], tabs[4]];
-const isTabPage = (path: string) => tabs.some((tab) => tab.href === path);
-
-function BottomNav() {
-  const { t } = useT();
-  const path = usePathname();
-  const me = useMe().data;
-  const [locked, setLocked] = useState<string | null>(null);
-  return (
-    <>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_var(--shade)]">
-        <div className="grid h-16 grid-cols-5">
-          {phoneTabs.map((tab) => {
-            const on = isActive(path, tab.href);
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={on ? "page" : undefined}
-                onClick={(e) => {
-                  if (me !== null || tab.href === "/") return;
-                  e.preventDefault();
-                  setLocked(tab.href);
-                }}
-                className={`press flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[12.5px] leading-tight whitespace-nowrap ${on ? "font-bold text-brand-ink" : "font-medium text-muted"}`}
-              >
-                {tab.href === "/post" ? (
-                  <>
-                    <span className="-mt-7 grid h-14 w-14 shrink-0 place-items-center rounded-full border-4 border-surface bg-linear-to-br from-brand to-brand-deep text-[19px] text-on-brand shadow-[0_8px_16px_color-mix(in_srgb,var(--brand)_32%,transparent)]">
-                      <Icon name="plus" className={`transition-transform duration-300 ${on ? "rotate-45" : ""}`} />
-                    </span>
-                    <span className="font-bold">{t(tab.label)}</span>
-                  </>
-                ) : (
-                  <>
-                    <Icon name={(on && tab.active) || tab.icon} className={`text-[19px] ${on ? "scale-108 text-brand" : ""}`} />
-                    {t(tab.label)}
-                  </>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-      {locked && <GuestSheet next={locked} onClose={() => setLocked(null)} />}
-    </>
-  );
-}
-
-/** What a guest sees on tapping something that needs an account. */
-export function GuestSheet({ next, onClose }: { next: string; onClose: () => void }) {
-  const { t } = useT();
-  return (
-    <Modal open onClose={onClose} title={t("guestPromptTitle")} center={<SheetIcon name="lock" />}>
-      <p className="-mt-3 mb-6 text-center text-muted">{t("guestPromptBody")}</p>
-      <div className="space-y-3">
-        <LinkButton href="/signup" className="w-full" onClick={onClose}><Icon name="sparkles" />{t("signUpButton")}</LinkButton>
-        <LinkButton href={`/login?next=${encodeURIComponent(next)}`} variant="secondary" className="w-full" onClick={onClose}>{t("signInButton")}</LinkButton>
-      </div>
-    </Modal>
   );
 }
 
@@ -246,12 +250,7 @@ const footerLinks: [string, Key][] = [
   ["/privacy", "privacyPolicy"], ["/refund", "refundPolicy"], ["/delivery", "deliveryLink"],
 ];
 
-// ---- The phone header of every page but Home
-
-const onScroll = (listener: () => void) => {
-  window.addEventListener("scroll", listener, { passive: true });
-  return () => window.removeEventListener("scroll", listener);
-};
+// ---- The phone page title, under the site header
 
 /** A 40px round header button; give it `href` or `onClick`. */
 export function HeaderAction({ icon, label, href, onClick, external }: { icon: string; label: string; href?: string; onClick?: () => void; external?: boolean }) {
@@ -267,9 +266,8 @@ export function HeaderAction({ icon, label, href, onClick, external }: { icon: s
 function ScreenHeader({ title, subtitle, back, actions, tabs: below }: { title: ReactNode; subtitle?: ReactNode; back?: string; actions?: ReactNode; tabs?: ReactNode }) {
   const { t } = useT();
   const router = useRouter();
-  const scrolled = useSyncExternalStore(onScroll, () => window.scrollY > 4, () => false);
   return (
-    <header className={`sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-shadow ${scrolled ? "border-line shadow-[0_8px_24px_var(--shade)]" : "border-transparent"}`}>
+    <header>
       <div className={`flex items-center gap-2 px-4 ${subtitle ? "h-16" : "h-14"}`}>
         {back ? (
           <span className="mr-1 flex">
@@ -291,7 +289,7 @@ function ScreenHeader({ title, subtitle, back, actions, tabs: below }: { title: 
 
 /**
  * A page with a title. Wide screens keep the site's page header; phones get the
- * app's pinned one. The content stays mounted when the screen is turned.
+ * app's title row. The content stays mounted when the screen is turned.
  */
 export function Screen({ title, subtitle, back, wideBack, actions, wideActions, tabs: below, plain, className = "", children }: {
   title: ReactNode; subtitle?: ReactNode;
@@ -349,12 +347,10 @@ function Footer() {
 export function SiteShell({ children }: { children: ReactNode }) {
   const me = useMe().data;
   const { t } = useT();
-  const path = usePathname();
   const phone = usePhone();
-  const nav = phone && isTabPage(path);
   return (
-    <div className={`flex min-h-dvh flex-col ${nav ? "pb-[calc(88px+env(safe-area-inset-bottom))]" : ""}`}>
-      {!phone && <Header />}
+    <div className="flex min-h-dvh flex-col">
+      <Header />
       {me?.details.suspended_at && (
         <div className="bg-error/12 text-sm font-medium text-error">
           <p className="shell flex items-center gap-2 py-2.5"><Icon name="warning" />{t("suspendedBanner")} <Link href="/support" className="underline">{t("liveChat")}</Link></p>
@@ -362,7 +358,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
       )}
       <main className="flex-1">{children}</main>
       {!phone && <Footer />}
-      {nav && <BottomNav />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { ClientOnly, useT } from "@/components/providers";
+import { SiteShell } from "@/components/shell/shell";
 import { Empty, LinkButton } from "@/components/ui";
 
 function Message() {
@@ -15,6 +16,8 @@ function Message() {
 }
 export const NotFound = () => (
   <ClientOnly>
-    <Message />
+    <SiteShell>
+      <Message />
+    </SiteShell>
   </ClientOnly>
 );

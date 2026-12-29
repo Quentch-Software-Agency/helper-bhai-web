@@ -80,6 +80,8 @@
   .badge-dot { @apply mr-0.5 h-1.5 w-1.5 rounded-full bg-current; }
   .link { @apply font-semibold text-brand-ink hover:underline; }
   .hero { background: radial-gradient(60% 90% at 90% 0%, rgba(243, 107, 22, 0.38), transparent 70%), radial-gradient(50% 80% at 0% 100%, rgba(197, 164, 109, 0.2), transparent 70%), linear-gradient(135deg, #101d32, #1b2d54); }
+  /* Phone Home: flat navy at the top, so it joins the header without a seam. */
+  .hero-docked { background: radial-gradient(60% 55% at 90% 55%, rgba(243, 107, 22, 0.32), transparent 70%), radial-gradient(50% 55% at 0% 100%, rgba(197, 164, 109, 0.2), transparent 70%), linear-gradient(180deg, #101d32, #1b2d54); }
   .no-scrollbar { scrollbar-width: none; }
   .skeleton { @apply animate-pulse rounded-xl bg-surface-alt; }
 }

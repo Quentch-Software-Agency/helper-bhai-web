@@ -90,7 +90,7 @@ function Thread({ me }: { me: Me }) {
               <LinkButton href="/messages">{t("chatTitle")}</LinkButton>
             </Empty>
           ) : (
-            <section className="card flex h-[65dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-64px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
+            <section className="card flex h-[65dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-129px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
               <header className="flex items-center gap-3 border-b border-line px-4 py-2 text-[12.5px]">
                 <Icon name="lock" className="text-muted" />
                 <span className="min-w-0 flex-1 text-muted">{t("chatPrivate", { name: side.name })}</span>

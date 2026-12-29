@@ -40,7 +40,7 @@ function Support({ me }: { me: Me }) {
         )
       }
     >
-      <section className="card flex h-[62dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-64px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
+      <section className="card flex h-[62dvh] min-h-96 flex-col overflow-hidden max-md:h-[calc(100dvh-129px-env(safe-area-inset-top))] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-none">
         {!messages.length && (
           <div className="m-auto p-6 text-center"><Animation name="chat" /><p className="text-muted">{t("supportEmpty")}</p></div>
         )}

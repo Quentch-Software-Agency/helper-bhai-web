@@ -3,11 +3,10 @@
 import { LocationNeeded } from "@/components/location";
 import { ModeCard } from "@/components/shell/mode";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCategories, useMe, usePhone, useT } from "@/components/providers";
-import { CompactFooter, useChatUnread, useUnread } from "@/components/shell/shell";
-import { Animation, Avatar, Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
+import { CompactFooter } from "@/components/shell/shell";
+import { Animation, Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Me, Task } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -220,53 +219,62 @@ const Item = ({ task, index }: { task: Task; index: number }) => (
 );
 
 /**
- * The app's navy header. It is taller than the folded bar and sticks with a
- * negative top, so scrolling leaves 64px: avatar, search and bell. `--p` goes
- * from 0 (open) to 1 (folded) and moves the pieces into place.
+ * The app's navy greeting and search, continuing the site header. Scrolling
+ * narrows the search until it docks in the header, between the logo mark and
+ * the buttons. `--p` goes from 0 (open) to 1 (narrowed); `sticky` does the
+ * upward movement.
  */
 function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; greeting: string; text: string; onText: (v: string) => void; onSubmit: () => void }) {
   const { t } = useT();
-  const unread = useUnread();
-  const chatUnread = useChatUnread();
-  const ref = useRef<HTMLElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const header = ref.current!;
+    const top = hero.current!;
+    const slot = dock.current!;
+    // This page's own header: Next keeps hidden pages, and their headers, in the DOM.
+    const bar = top.closest("main")!.parentElement!.querySelector<HTMLElement>(":scope > [data-site-header]")!;
+    const mark = bar.querySelector("img")!;
+    const actions = bar.querySelector("[data-header-actions]")!;
     const update = () => {
-      const travel = header.offsetHeight - 64;
-      header.style.setProperty("--h", `${header.offsetHeight}px`);
-      const folded = Math.min(Math.max(-header.getBoundingClientRect().top / travel, 0), 1);
-      header.style.setProperty("--p", String(folded));
-      header.toggleAttribute("data-folded", folded > 0.5);
+      const under = bar.getBoundingClientRect().bottom;
+      const box = top.getBoundingClientRect();
+      // The form rests 76px above the hero's bottom edge, and is narrow by the time it reaches the header.
+      const p = Math.min(Math.max((under - box.top) / (box.height - 76), 0), 1);
+      for (const el of [top, slot, bar]) el.style.setProperty("--p", String(p));
+      slot.style.setProperty("--start", `${mark.getBoundingClientRect().right + 8}px`);
+      slot.style.setProperty("--end", `${document.documentElement.clientWidth - actions.getBoundingClientRect().left + 8}px`);
+      bar.toggleAttribute("data-docked", slot.firstElementChild!.getBoundingClientRect().bottom <= under);
+      bar.toggleAttribute("data-folded", box.bottom <= under);
     };
     update();
+    // The buttons change width when the signed-in user loads.
     const resize = new ResizeObserver(update);
-    resize.observe(header);
+    resize.observe(top);
+    resize.observe(actions);
     window.addEventListener("scroll", update, { passive: true });
     return () => {
       resize.disconnect();
       window.removeEventListener("scroll", update);
+      bar.style.removeProperty("--p");
+      bar.removeAttribute("data-docked");
+      bar.removeAttribute("data-folded");
     };
   }, []);
-  const name = me?.profile.full_name ?? t("guestName");
-  const round = "absolute top-3 right-6 origin-right [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]";
-
   return (
-    <header ref={ref} className="hero sticky top-[calc(64px-var(--h,0px))] z-30 overflow-hidden text-white shadow-[0_8px_24px_var(--shade)] [--p:0] rounded-b-[calc(32px-var(--p)*12px)] group/head">
-      <div className="px-6 pt-3">
-        <div className="ml-[60px] flex h-12 flex-col justify-center pr-[60px] [opacity:calc(1-var(--p)/0.45)]">
-          <p className="flex items-center gap-2 text-[12.5px] text-white/70">
-            {greeting}
-            {api.demo && <span className="badge bg-white/10 !py-0 text-accent" title={t("demoNotice")}>{t("demoBadge")}</span>}
-          </p>
-          <p className="truncate text-base font-semibold">{name}</p>
+    <>
+      <div ref={hero} className="hero-docked rounded-b-[32px] px-6 pt-2 pb-[92px] text-white">
+        <div className="[opacity:calc(1-var(--p,0)*1.4)]">
+          <p className="text-[12.5px] text-white/70">{greeting}</p>
+          <p className="truncate text-base font-semibold">{me?.profile.full_name ?? t("guestName")}</p>
+          <h1 className="mt-3 line-clamp-2 text-2xl leading-tight font-extrabold">{t("homeHeadline")}</h1>
         </div>
-        <h1 className="mt-4 line-clamp-2 text-2xl leading-tight font-extrabold [opacity:calc(1-var(--p)/0.35)]">{t("homeHeadline")}</h1>
       </div>
-      <div className="relative mt-4 h-[76px]">
+      {/* A direct child of `main`, so it stays stuck over the header for the whole page. */}
+      <div ref={dock} className="pointer-events-none sticky top-[env(safe-area-inset-top)] z-50 -mt-[82px] mb-[18px] h-16">
         <form
           role="search"
           onSubmit={(e) => { e.preventDefault(); onSubmit(); (document.activeElement as HTMLElement | null)?.blur(); }}
-          className="absolute top-0 right-[calc(24px+var(--p)*46px)] left-[calc(24px+var(--p)*46px)] flex h-[calc(52px-var(--p)*8px)] items-center gap-2 rounded-2xl bg-surface px-4 text-ink shadow-card [transform:translateY(calc(var(--p)*20px))]"
+          className="pointer-events-auto absolute inset-y-0 right-[calc(24px+var(--p,0)*(var(--end,24px)-24px))] left-[calc(24px+var(--p,0)*(var(--start,24px)-24px))] my-auto flex h-[calc(52px-var(--p,0)*8px)] items-center gap-2 rounded-2xl bg-surface px-4 text-ink shadow-card max-[360px]:px-3"
         >
           <Icon name="search" className="text-brand-ink" />
           <input type="search" enterKeyHint="search" value={text} onChange={(e) => onText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-full w-full min-w-0 bg-transparent text-base outline-none placeholder:text-sm placeholder:text-hint [&::-webkit-search-cancel-button]:hidden" />
@@ -277,38 +285,7 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
           )}
         </form>
       </div>
-
-      <Link href={me ? "/profile" : "/login"} aria-label={t(me ? "navProfile" : "signInButton")} className="absolute top-3 left-6 origin-left [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]">
-        <Avatar name={name} src={api.photoUrl("avatars", me?.profile.photo_path)} className="h-12 w-12 border-2 border-surface text-base" />
-      </Link>
-      {me && (
-        <Link href="/messages" className="absolute top-3 right-[84px] grid h-12 w-12 origin-right place-items-center rounded-full border border-white/10 bg-white/10 text-[19px] [transform:translateY(calc(var(--p)*(var(--h)-70px)))_scale(calc(1-var(--p)*0.2))]" aria-label={t("chatTitle")}>
-          <Icon name="chat" />
-          {chatUnread > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-navy bg-brand px-1 text-[10px] font-extrabold text-on-brand">{Math.min(chatUnread, 99)}</span>}
-        </Link>
-      )}
-      {me ? (
-        <Link href="/notifications" className={`${round} grid h-12 w-12 place-items-center rounded-full border border-white/10 bg-white/10 text-[19px]`} aria-label={t("notificationsTitle")}>
-          <Icon name="bell" />
-          {unread > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-navy bg-brand px-1 text-[10px] font-extrabold text-on-brand">{Math.min(unread, 99)}</span>}
-        </Link>
-      ) : (
-        <GuestAction round={round} />
-      )}
-    </header>
-  );
-}
-
-/** A "Sign in" pill that turns into a round button once the header folds. */
-function GuestAction({ round }: { round: string }) {
-  const { t } = useT();
-  return (
-    <span className={`${round} flex h-12 items-center`}>
-      <Link href="/login" className="btn btn-primary btn-sm [opacity:calc(1-var(--p)*2)] group-data-folded/head:invisible">{t("signInButton")}</Link>
-      <Link href="/login" aria-label={t("signInButton")} className="absolute right-0 grid h-12 w-12 place-items-center rounded-full bg-brand text-[19px] text-on-brand [opacity:calc(var(--p)*2-1)] invisible group-data-folded/head:visible">
-        <Icon name="user" />
-      </Link>
-    </span>
+    </>
   );
 }
 
@@ -327,21 +304,21 @@ function CategoryTile({ category, selected, onClick }: { category: Pick<Category
   );
 }
 
-/** The chosen category and the district chips, pinned under the folded header. */
+/** The chosen category and the district chips, pinned under the site header. */
 function FilterBar({ category, district, onDistrict, onClearCategory }: { category?: Category; district: string; onDistrict: (d: string) => void; onClearCategory: () => void }) {
   const { t, lang } = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const update = () => {
       const bar = ref.current!;
-      bar.toggleAttribute("data-stuck", bar.getBoundingClientRect().top <= 65);
+      bar.toggleAttribute("data-stuck", bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, []);
   return (
-    <div ref={ref} role="group" aria-label={t("locationLabel")} className="no-scrollbar sticky top-16 z-20 flex gap-2 overflow-x-auto border-b border-transparent bg-bg px-6 py-3 data-stuck:border-line">
+    <div ref={ref} role="group" aria-label={t("locationLabel")} className="no-scrollbar sticky top-[calc(65px+env(safe-area-inset-top))] z-20 flex gap-2 overflow-x-auto border-b border-transparent bg-bg px-6 py-3 data-stuck:border-line">
       {category && (
         <button type="button" onClick={onClearCategory} className="chip chip-on">
           <Icon name="close" />{categoryName(category, lang)}
