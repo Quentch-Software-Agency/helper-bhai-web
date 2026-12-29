@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useParams, useRouter } from "next/navigation";
+import { Suspense } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { TaskPinFields, usePlaces, type TaskPin } from "@/components/location";
 import { RequireAuth, Screen } from "@/components/shell/shell";
@@ -20,7 +21,7 @@ export function PostPage() {
     <RequireAuth>
       {(me) => (
         <Screen title={t("postTaskTitle")} subtitle={t("postTaskSubtitle")} className="max-w-3xl">
-          <VerifiedOnly me={me}><TaskForm /></VerifiedOnly>
+          <VerifiedOnly me={me}><Suspense fallback={<div className="skeleton h-80" />}><TaskForm /></Suspense></VerifiedOnly>
         </Screen>
       )}
     </RequireAuth>
@@ -40,7 +41,7 @@ function Editor({ me }: { me: Me }) {
       <Loaded query={task}>
         {(data) =>
           data && data.poster_id === me.id && data.status === "open" ? (
-            <Loaded query={spot}>{(location) => <TaskForm task={data} location={location} />}</Loaded>
+            <Loaded query={spot}>{(location) => <Suspense fallback={<div className="skeleton h-80" />}><TaskForm task={data} location={location} /></Suspense>}</Loaded>
           ) : (
             <Empty title={t("editLocked")}>
               <LinkButton href={`/tasks/${taskId}`}>{t("view")}</LinkButton>
@@ -63,7 +64,9 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   const me = useMe().data;
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
-  const [category, setCategory] = useState(task?.category_id ?? "");
+  const searchParams = useSearchParams();
+  const requestedCategory = searchParams.get("category") ?? "";
+  const [category, setCategory] = useState(task?.category_id ?? requestedCategory);
   const [budget, setBudget] = useState(task ? String(task.budget) : "");
   const [district, setDistrict] = useState(task?.district ?? "");
   const [area, setArea] = useState(task?.area ?? "");
