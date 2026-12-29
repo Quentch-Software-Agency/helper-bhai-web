@@ -159,7 +159,7 @@ export function HomePage() {
       <HomeBenefits helper={mode === "helper" && !!me} />
 
       <div className="shell pb-10">
-        {!seekerHome && <section className="mt-10">
+        {!seekerHome && <section className="mt-10 lg:hidden">
           <h2 className="mb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 lg:grid-cols-10">
             {chooser.map((c) => (
@@ -171,24 +171,41 @@ export function HomePage() {
           </div>
         </section>}
 
-        <section id="tasks" className="mt-10 scroll-mt-20">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">{heading}</h2>
-            <select value={distance} onChange={(e) => setDistance(Number(e.target.value))} aria-label={t("distanceLabel")} className="input input-sm ml-auto w-auto pr-8">
-              <option value={0}>{t("anyDistance")}</option>
-              {distances.map((d) => <option key={d} value={d}>{t("withinKm", { km: d })}</option>)}
-            </select>
-            <label className="flex items-center gap-2">
-              <Icon name="pin" className="text-muted" />
-              <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label={t("locationLabel")} className="input input-sm w-auto pr-8">
-                <option value="">{t("allDistricts")}</option>
-                {districts.map((d) => <option key={d}>{d}</option>)}
+        <div className={`mt-10 ${seekerHome ? "" : "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8"}`}>
+          {!seekerHome && <aside className="category-scrollbar sticky top-20 hidden max-h-[calc(100dvh-5rem)] self-start overflow-y-auto lg:block">
+            <div className="rounded-2xl border border-line bg-surface p-3">
+              <h2 className="mb-2 px-2 pt-1 text-lg font-bold">{t("categoriesTitle")}</h2>
+              <div className="grid gap-1">
+                {chooser.map((c) => (
+                  <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${category === c.id ? "bg-brand-soft text-brand-ink" : "hover:bg-surface-alt"}`}>
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-bg text-xl ${c.icon_png ? "" : "text-brand-ink"}`}><CategoryGlyph category={c} /></span>
+                    <span className="min-w-0 flex-1 text-[13px] leading-snug font-medium">{categoryName(c as Category, lang)}</span>
+                    {category === c.id && <Icon name="check" className="text-sm" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>}
+
+          <section id="tasks" className="min-w-0 scroll-mt-20">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 lg:sticky lg:top-16 lg:z-30 lg:bg-bg/95 lg:pt-2 lg:pb-3 lg:backdrop-blur">
+              <h2 className="text-xl font-bold">{heading}</h2>
+              <select value={distance} onChange={(e) => setDistance(Number(e.target.value))} aria-label={t("distanceLabel")} className="input input-sm ml-auto w-auto pr-8">
+                <option value={0}>{t("anyDistance")}</option>
+                {distances.map((d) => <option key={d} value={d}>{t("withinKm", { km: d })}</option>)}
               </select>
-            </label>
-          </div>
-          {list}
-          {!seekerHome && <AutoLoad {...feedMore} />}
-        </section>
+              <label className="flex items-center gap-2">
+                <Icon name="pin" className="text-muted" />
+                <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label={t("locationLabel")} className="input input-sm w-auto pr-8">
+                  <option value="">{t("allDistricts")}</option>
+                  {districts.map((d) => <option key={d}>{d}</option>)}
+                </select>
+              </label>
+            </div>
+            {list}
+            {!seekerHome && <AutoLoad {...feedMore} />}
+          </section>
+        </div>
       </div>
     </>
   );

@@ -81,6 +81,11 @@
   .link { @apply font-semibold text-brand-ink hover:underline; }
   .hero { background: radial-gradient(60% 90% at 90% 0%, rgba(243, 107, 22, 0.38), transparent 70%), radial-gradient(50% 80% at 0% 100%, rgba(197, 164, 109, 0.2), transparent 70%), linear-gradient(135deg, #101d32, #1b2d54); }
   .no-scrollbar { scrollbar-width: none; }
+  .category-scrollbar { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent; }
+  .category-scrollbar::-webkit-scrollbar { width: 6px; }
+  .category-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .category-scrollbar::-webkit-scrollbar-thumb { border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--muted) 35%, transparent); background-clip: padding-box; transition: background-color 160ms ease; }
+  .category-scrollbar::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--brand) 65%, var(--muted)); background-clip: padding-box; }
   .skeleton { @apply animate-pulse rounded-xl bg-surface-alt; }
 }
 
