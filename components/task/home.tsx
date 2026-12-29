@@ -187,11 +187,7 @@ export function HomePage() {
             </label>
           </div>
           {list}
-          {feed.hasNextPage && (
-            <div className="mt-6 text-center">
-              <Button variant="secondary" busy={feed.isFetchingNextPage} onClick={feedMore.load}>{t(feed.isFetchNextPageError ? "loadMoreFailed" : "loadMore")}</Button>
-            </div>
-          )}
+          {!seekerHome && <AutoLoad {...feedMore} />}
         </section>
       </div>
     </>
@@ -280,11 +276,11 @@ function CategoryTile({ category, selected, onClick }: { category: Pick<Category
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className="press flex w-[76px] shrink-0 flex-col items-center gap-1">
       <span
-        className={`grid h-14 w-14 place-items-center rounded-2xl bg-white text-[24px] transition-colors ${category.icon_png ? "" : "text-brand-ink"}`}
+        className={`grid h-14 w-14 place-items-center rounded-2xl text-[24px] transition-colors ${selected ? "border-2 border-brand bg-brand-soft" : "border border-line bg-surface"} ${category.icon_png ? "" : "text-brand-ink"}`}
       >
         <CategoryGlyph category={category} />
       </span>
-      <span className={`line-clamp-2 w-full px-0.5 text-center text-[12.5px] leading-tight break-words ${selected ? "text-ink" : "text-muted"}`}>{lang === "bn" ? category.name_bn : category.name_en}</span>
+      <span className={`line-clamp-2 w-full px-0.5 text-center text-[12.5px] leading-tight break-words ${selected ? "text-brand-ink" : "text-ink"}`}>{lang === "bn" ? category.name_bn : category.name_en}</span>
     </button>
   );
 }
