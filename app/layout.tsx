@@ -14,11 +14,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#101d32", viewportFit: "cover" };
 
 // Applies the saved language and theme before the first paint.
-const prefs = `try{var d=document.documentElement,l=localStorage.getItem("hb.lang"),t=localStorage.getItem("hb.theme");if(l==="en"||l==="bn")d.lang=l;d.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}`;
+const prefs = `try{var d=document.documentElement,l=localStorage.getItem("hb.lang"),t=localStorage.getItem("hb.theme");if(l==="en"||l==="bn")d.lang=l;if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="bn" data-theme="light" className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: prefs }} />
       </head>

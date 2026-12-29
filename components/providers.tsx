@@ -28,7 +28,7 @@ function setPref(name: "lang" | "theme", value: string) {
 }
 
 export function usePrefs() {
-  const lang = useSyncExternalStore<Lang>(subscribe, () => (document.documentElement.lang === "en" ? "en" : "bn"), () => "bn");
+  const lang = useSyncExternalStore<Lang>(subscribe, () => (document.documentElement.lang === "bn" ? "bn" : "en"), () => "en");
   const theme = useSyncExternalStore<Theme>(subscribe, () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"), () => "light");
   return { lang, theme, setLang: (v: Lang) => setPref("lang", v), setTheme: (v: Theme) => setPref("theme", v) };
 }
