@@ -72,7 +72,7 @@ export function HomePage() {
       )}
     </>
   );
-  const chooser = [{ id: "", icon: "grid", icon_svg: null, color: "#f36b16", name_en: t("allCategories"), name_bn: t("allCategories") }, ...(categories ?? [])];
+  const chooser = [{ id: "", icon: "grid", icon_png: null, color: "#f36b16", name_en: t("allCategories"), name_bn: t("allCategories") }, ...(categories ?? [])];
   const feedMore = {
     has: feed.hasNextPage && !switching,
     busy: feed.isFetchingNextPage,
@@ -156,7 +156,7 @@ export function HomePage() {
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 lg:grid-cols-10">
             {chooser.map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`flex flex-col items-center gap-2 rounded-2xl border p-3 transition ${category === c.id ? "border-brand bg-brand-soft" : "border-transparent hover:bg-surface-alt"}`}>
-                <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ color: c.color, background: `${c.color}1f` }}><CategoryGlyph category={c} /></span>
+                <span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${c.icon_png ? "" : "text-brand-ink"}`}><CategoryGlyph category={c} /></span>
                 <span className="line-clamp-2 text-center text-[12px] leading-tight font-medium">{categoryName(c as Category, lang)}</span>
               </button>
             ))}
@@ -267,13 +267,12 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
   );
 }
 
-function CategoryTile({ category, selected, onClick }: { category: Pick<Category, "icon" | "icon_svg" | "color" | "name_en" | "name_bn">; selected: boolean; onClick: () => void }) {
+function CategoryTile({ category, selected, onClick }: { category: Pick<Category, "icon" | "icon_png" | "color" | "name_en" | "name_bn">; selected: boolean; onClick: () => void }) {
   const { lang } = useT();
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className="press flex w-[76px] shrink-0 flex-col items-center gap-1">
       <span
-        className="grid h-14 w-14 place-items-center rounded-2xl text-[19px] transition-colors"
-        style={selected ? { color: "var(--surface)", background: category.color, boxShadow: `0 4px 12px ${category.color}52` } : { color: category.color, background: `${category.color}1f` }}
+        className={`grid h-14 w-14 place-items-center rounded-2xl bg-white text-[19px] transition-colors ${category.icon_png ? "" : "text-brand-ink"}`}
       >
         <CategoryGlyph category={category} />
       </span>

@@ -96,7 +96,7 @@ export interface Api {
   /** Calls `changed` when data may be stale. Returns an unsubscribe. */
   subscribe(changed: (topic: Topic) => void): () => void;
   /** Public address of an avatar or task photo. */
-  photoUrl(bucket: "avatars" | "task-photos", path: string | null | undefined): string | null;
+  photoUrl(bucket: "avatars" | "task-photos" | "category-icons", path: string | null | undefined): string | null;
   /** Short-lived address of a private image. */
   privateUrl(bucket: PrivateBucket, path: string): Promise<string | null>;
 
@@ -230,6 +230,7 @@ export interface Api {
     earnings(q: ListQuery): Promise<Listing<EarningFull>>;
     categories(): Promise<Category[]>;
     saveCategory(category: Category, fresh: boolean): Promise<void>;
+    uploadCategoryIcon(categoryId: string, file: File): Promise<string>;
     categoryTaskCount(id: string): Promise<number>;
     /** `moveTo` takes the category's tasks; needed when it has any. */
     deleteCategory(id: string, moveTo: string | null): Promise<void>;

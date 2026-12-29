@@ -1094,6 +1094,14 @@ export function demoApi(): Api {
           }
         });
       },
+      async uploadCategoryIcon(_categoryId, file) {
+        return await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("bad_file"));
+          reader.onerror = () => reject(new Error("bad_file"));
+          reader.readAsDataURL(file);
+        });
+      },
       async publishPolicy(version) {
         tx((d) => {
           need("settings");

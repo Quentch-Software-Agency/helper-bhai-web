@@ -508,6 +508,11 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         const rows = ok(await db.from("categories").update(category).eq("id", category.id).select("id"));
         if (!rows.length) fail("not_found");
       },
+      async uploadCategoryIcon(categoryId, file) {
+        const path = `${categoryId}.png`;
+        check(await db.storage.from("category-icons").upload(path, file, { contentType: "image/png", upsert: true }));
+        return path;
+      },
       publishPolicy: async (version) => check(await db.rpc("publish_policy_version", { p_version: version })),
       categoryTaskCount: async (id) => ok(await db.rpc("category_task_count", { p_id: id })),
       deleteCategory: async (id, moveTo) => check(await db.rpc("admin_delete_category", { p_id: id, p_move_to: moveTo ?? undefined })),

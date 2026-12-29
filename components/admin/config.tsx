@@ -7,7 +7,7 @@ import { CategoryIcon, categoryName } from "@/components/task/shared";
 import { Badge, Button, Confirm, Field, Input, Loaded, Modal, PageHeader, Select, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { policyVersion } from "@/lib/policy";
-import { categoryIdFromName, CategorySvgError, readCategorySvg } from "@/lib/category-icons";
+import { categoryIdFromName, CategoryPngError, validateCategoryPng } from "@/lib/category-icons";
 import type { Category, Settings } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
 import { AdminAction, useIsAdmin } from "./kit";
@@ -16,7 +16,7 @@ export function Categories() {
   const { t } = useT();
   const query = useQuery({ queryKey: ["admin", "categories"], queryFn: () => api.admin.categories() });
   const [editing, setEditing] = useState<{ category: Category; fresh: boolean } | null>(null);
-  const add = () => setEditing({ fresh: true, category: { id: "", name_en: "", name_bn: "", icon: "cat_other", icon_svg: null, color: "#F36B16", sort_order: 50, active: true } });
+  const add = () => setEditing({ fresh: true, category: { id: "", name_en: "", name_bn: "", icon: "cat_other", icon_png: null, color: "#F36B16", sort_order: 50, active: true } });
   return (
     <>
       <PageHeader title={t("navCategories")}><Button small onClick={add}>{t("addCategory")}</Button></PageHeader>
@@ -47,10 +47,15 @@ function CategoryForm({ category, fresh, all, onClose }: { category: Category; f
   const showError = useShowError();
   const queryClient = useQueryClient();
   const [c, setC] = useState(category);
-  const [svgError, setSvgError] = useState<string>();
-  const valid = c.name_en.trim() && c.name_bn.trim() && /^#[0-9A-Fa-f]{6}$/.test(c.color) && (!fresh || Boolean(c.icon_svg)) && !svgError;
+  const [pngFile, setPngFile] = useState<File>();
+  const [pngError, setPngError] = useState<string>();
+  const valid = c.name_en.trim() && c.name_bn.trim() && (Boolean(pngFile) || Boolean(c.icon_png)) && !pngError;
   const save = useMutation({
-    mutationFn: () => api.admin.saveCategory(fresh ? { ...c, id: categoryIdFromName(c.name_en, taken) } : c, fresh),
+    mutationFn: async () => {
+      const id = fresh ? categoryIdFromName(c.name_en, taken) : c.id;
+      const icon_png = pngFile ? await api.admin.uploadCategoryIcon(id, pngFile) : c.icon_png;
+      await api.admin.saveCategory({ ...c, id, icon_png }, fresh);
+    },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin", "categories"] }),
@@ -61,15 +66,16 @@ function CategoryForm({ category, fresh, all, onClose }: { category: Category; f
     },
     onError: showError,
   });
-  const chooseSvg = async (file: File | undefined) => {
+  const choosePng = async (file: File | undefined) => {
+    setPngFile(undefined);
+    setPngError(undefined);
     if (!file) return;
     try {
-      const icon_svg = await readCategorySvg(file);
-      setC((current) => ({ ...current, icon_svg }));
-      setSvgError(undefined);
+      await validateCategoryPng(file);
+      setPngFile(file);
     } catch (error) {
-      const code = error instanceof CategorySvgError ? error.code : "invalid";
-      setSvgError(t(code === "type" ? "categorySvgType" : code === "too_large" ? "categorySvgTooLarge" : "categorySvgInvalid"));
+      const code = error instanceof CategoryPngError ? error.code : "invalid";
+      setPngError(t(code === "type" ? "categoryPngType" : code === "too_large" ? "categoryPngTooLarge" : "categoryPngInvalid"));
     }
   };
   return (
@@ -78,13 +84,10 @@ function CategoryForm({ category, fresh, all, onClose }: { category: Category; f
         <div className="flex justify-center"><CategoryIcon category={c} className="h-16 w-16 text-3xl" /></div>
         <Field label={t("categoryNameEn")}><Input value={c.name_en} onChange={(e) => setC({ ...c, name_en: e.target.value })} /></Field>
         <Field label={t("categoryNameBn")}><Input value={c.name_bn} onChange={(e) => setC({ ...c, name_bn: e.target.value })} /></Field>
-        <Field label={t("categorySvg")} hint={t("categorySvgHint")} error={svgError || (fresh && !c.icon_svg ? t("categorySvgRequired") : undefined)}>
-          <Input type="file" accept=".svg,image/svg+xml" onChange={(e) => void chooseSvg(e.target.files?.[0])} />
+        <Field label={t("categoryPng")} hint={t("categoryPngHint")} error={pngError || (!pngFile && !c.icon_png ? t("categoryPngRequired") : undefined)}>
+          <Input type="file" accept=".png,image/png" onChange={(e) => void choosePng(e.target.files?.[0])} />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("categoryColor")}><Input type="color" value={c.color} onChange={(e) => setC({ ...c, color: e.target.value })} /></Field>
-          <Field label={t("categorySort")}><Input type="number" value={c.sort_order} onChange={(e) => setC({ ...c, sort_order: Number(e.target.value) })} /></Field>
-        </div>
+        <Field label={t("categorySort")}><Input type="number" value={c.sort_order} onChange={(e) => setC({ ...c, sort_order: Number(e.target.value) })} /></Field>
         <Toggle checked={c.active} onChange={(active) => setC({ ...c, active })} label={t("badgeActive")} />
         <Button type="submit" className="w-full" busy={save.isPending} disabled={!valid}>{t("save")}</Button>
         {!fresh && category.id !== "other" && <DeleteCategory category={category} others={all.filter((c) => c.id !== category.id)} onDone={onClose} />}

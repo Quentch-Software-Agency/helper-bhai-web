@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCategories, useT } from "@/components/providers";
 import { Badge, Icon, type Tone } from "@/components/ui";
-import { categorySvgForRender } from "@/lib/category-icons";
+import { api } from "@/lib/api";
 import type { Category, Enum, Task } from "@/lib/api/types";
 import { taka, timeAgo } from "@/lib/format";
 import type { Key, Lang } from "@/lib/i18n";
@@ -11,19 +11,22 @@ import type { Key, Lang } from "@/lib/i18n";
 export const categoryName = (c: Category | undefined, lang: Lang) => (c ? (lang === "bn" ? c.name_bn : c.name_en) : "");
 export const place = (t: Task) => (t.show_area && t.area ? `${t.area}, ${t.district}` : t.district);
 
-export function CategoryGlyph({ category, className = "" }: { category: Pick<Category, "icon"> & { icon_svg?: string | null }; className?: string }) {
-  const svg = category.icon_svg ? categorySvgForRender(category.icon_svg) : null;
-  return svg ? (
-    <span className={`inline-flex h-[1em] w-[1em] items-center justify-center [&>svg]:block [&>svg]:h-full [&>svg]:w-full ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
-  ) : (
-    <Icon name={category.icon} className={className} />
-  );
+export function CategoryGlyph({ category, className = "" }: { category: Pick<Category, "icon"> & { icon_png?: string | null }; className?: string }) {
+  const fallback = category.icon_png && !category.icon_png.startsWith("data:") ? `/category-icons/${category.icon_png}` : null;
+  const png = category.icon_png
+    ? (api.demo && !category.icon_png.startsWith("data:") ? fallback : api.photoUrl("category-icons", category.icon_png))
+    : null;
+  return png ? (
+    <img src={png} alt="" aria-hidden="true" onError={(event) => {
+      if (fallback && event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
+    }} className={`h-[1em] w-[1em] object-contain ${className}`} />
+  ) : <Icon name={category.icon} className={className} />;
 }
 
 export function CategoryIcon({ category, className = "h-11 w-11 text-xl" }: { category?: Category; className?: string }) {
-  const color = category?.color ?? "#6b7280";
+  const hasPng = Boolean(category?.icon_png);
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl ${className}`} style={{ color, background: `${color}1f` }}>
+    <span className={`grid shrink-0 place-items-center rounded-xl bg-white ${hasPng ? "" : "text-brand-ink"} ${className}`}>
       <CategoryGlyph category={category ?? { icon: "cat_other" }} />
     </span>
   );

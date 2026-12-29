@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Hind_Siliguri, Inter } from "next/font/google";
+import { Hind_Siliguri } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { Providers, Splash } from "@/components/providers";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
-const bengali = Hind_Siliguri({ weight: ["400", "500", "600", "700"], subsets: ["bengali"], display: "swap", variable: "--font-bengali", adjustFontFallback: false });
+const hindSiliguri = Hind_Siliguri({ weight: ["400", "500", "600", "700"], subsets: ["latin", "bengali"], display: "swap", variable: "--font-hind-siliguri", adjustFontFallback: false });
 
 export const metadata: Metadata = {
   title: "HelperBhai · Help made simple",
@@ -18,7 +17,7 @@ const prefs = `try{var d=document.documentElement,l=localStorage.getItem("hb.lan
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={hindSiliguri.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: prefs }} />
       </head>
