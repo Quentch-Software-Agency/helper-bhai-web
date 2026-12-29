@@ -83,16 +83,16 @@ export function Header() {
   const unread = useUnread();
   const chatUnread = useChatUnread();
   const phone = usePhone();
-  // On phone Home the bar is part of the navy hero, and the search docks into it.
-  const navy = phone && path === "/";
-  const iconButton = navy ? "text-white hover:bg-white/10" : "btn-ghost";
+  // Phone Home's search folds into this bar, like the app's pinned home header.
+  const phoneHome = phone && path === "/";
+  const iconButton = "border border-line bg-surface text-ink hover:border-brand/30 hover:bg-brand-soft hover:text-brand-ink";
   return (
-    <header data-site-header className={`sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:not-data-docked:z-60 ${navy ? "border-transparent bg-navy text-white transition-[border-radius,box-shadow] data-folded:rounded-b-[20px] data-folded:shadow-[0_8px_24px_var(--shade)] has-[[aria-expanded=true]]:rounded-none!" : "border-line bg-bg/90 backdrop-blur"}`}>
+    <header data-site-header className={`sticky top-0 z-40 border-b bg-bg pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:not-data-docked:z-60 ${phoneHome ? "border-transparent transition-[border-color,box-shadow] data-folded:border-line data-folded:shadow-[0_4px_16px_var(--shade)]" : "border-line"}`}>
       <div className="shell flex h-16 items-center gap-4 max-sm:gap-2 max-sm:px-4">
-        <Logo light={navy} />
+        <Logo />
         <nav className="ml-4 hidden items-center gap-1 lg:flex">
           {tabs.slice(0, 4).map((tab) => (
-            <Link key={tab.href} href={tab.href} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive(path, tab.href) ? "bg-surface-alt text-ink" : "text-muted hover:text-ink"}`}>
+            <Link key={tab.href} href={tab.href} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${isActive(path, tab.href) ? "bg-brand-soft text-brand-ink" : "text-muted hover:bg-surface-alt hover:text-ink"}`}>
               {t(tab.label)}
             </Link>
           ))}
@@ -103,23 +103,23 @@ export function Header() {
           {me ? (
             <>
               {me.profile.role === "both" && <ModeSwitch me={me} />}
-              <Link href="/messages" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("chatTitle")}>
+              <Link href="/messages" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-full text-lg transition ${phoneHome ? "hidden" : ""}`} aria-label={t("chatTitle")}>
                 <Icon name="chat" />
                 {chatUnread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(chatUnread, 99)}</span>}
               </Link>
-              <Link href="/notifications" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("notificationsTitle")}>
+              <Link href="/notifications" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-full text-lg transition`} aria-label={t("notificationsTitle")}>
                 <Icon name="bell" />
                 {unread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(unread, 99)}</span>}
               </Link>
-              <Link href="/profile" className="hidden lg:block" aria-label={t("navProfile")}>
-                <Avatar name={me.profile.full_name} src={api.photoUrl("avatars", me.profile.photo_path)} className="h-9 w-9" />
+              <Link href="/profile" className={phoneHome ? "block" : "hidden lg:block"} aria-label={t("navProfile")}>
+                <Avatar name={me.profile.full_name} src={api.photoUrl("avatars", me.profile.photo_path)} className="h-10 w-10 border border-line" />
               </Link>
             </>
           ) : (
             <LinkButton href="/login" small>{t("signInButton")}</LinkButton>
           )}
           {/* Keyed by path, so the menu is closed after any navigation. */}
-          <SiteMenu key={path} path={path} me={me ?? null} buttonClass={iconButton} />
+          <SiteMenu key={path} path={path} me={me ?? null} buttonClass={`${iconButton} transition`} />
         </div>
       </div>
     </header>
@@ -147,10 +147,10 @@ function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; butt
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [open]);
-  const links = [...tabs, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
+  const links = [...tabs, { href: "/messages", label: "chatTitle" as Key, icon: "chat", active: undefined }, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
   return (
     <div>
-      <button ref={button} type="button" onClick={() => setOpen(!open)} className={`${buttonClass} grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("menu")} aria-expanded={open} aria-controls={id}>
+      <button ref={button} type="button" onClick={() => setOpen(!open)} className={`${buttonClass} grid h-10 w-10 place-items-center rounded-full text-lg`} aria-label={t("menu")} aria-expanded={open} aria-controls={id}>
         <Icon name={open ? "close" : "list"} />
       </button>
       {open && (

@@ -31,6 +31,8 @@ export const web = {
   goHome: ["Go to Home", "হোমে যান"],
   howTitle: ["How HelperBhai works", "হেল্পারভাই যেভাবে কাজ করে"],
   findWork: ["Find work", "কাজ খুঁজুন"],
+  homeExpertsTitle: ["Find experts easily", "সহজেই দক্ষ হেল্পার খুঁজুন"],
+  homeExpertsBody: ["Browse by skill and area to find the right person for your task.", "কাজের জন্য সঠিক মানুষটি খুঁজতে দক্ষতা ও এলাকা অনুযায়ী দেখুন।"],
   viewProfile: ["View profile", "প্রোফাইল দেখুন"],
   memberSince: ["Member since {date}", "{date} থেকে সদস্য"],
   verifiedBadge: ["Verified", "যাচাইকৃত"],

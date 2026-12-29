@@ -92,16 +92,15 @@ export function HomePage() {
   if (phone) {
     return (
       <>
-        <PhoneHeader me={me ?? null} greeting={greeting} text={text} onText={setText} onSubmit={() => setSearch(text.trim())} />
-        <div className="rise px-6 pt-6">
-          <div className="flex items-center gap-4 rounded-3xl border border-accent/30 bg-linear-to-br from-accent-soft to-brand-soft p-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface text-[19px] text-success shadow-[0_0_12px_var(--shade)]"><Icon name="shield_check" /></span>
-            <div>
-              <h2 className="text-base font-semibold">{t("escrowBannerTitle")}</h2>
-              <p className="text-[12.5px] text-muted">{t("escrowBannerBody")}</p>
-            </div>
-          </div>
-        </div>
+        <PhoneHeader
+          me={me ?? null}
+          greeting={greeting}
+          headline={t(mode === "helper" && me ? "homeHeadlineHelper" : "homeHeadline")}
+          text={text}
+          onText={setText}
+          onSubmit={() => setSearch(text.trim())}
+        />
+        <HomeBenefits phone helper={mode === "helper" && !!me} />
 
         {me && me.profile.role === "both" && <div className="px-6 pt-5"><ModeCard me={me} /></div>}
 
@@ -132,33 +131,34 @@ export function HomePage() {
 
   return (
     <>
-      <section className="hero text-white">
-        <div className="shell py-10 sm:py-16">
-          <p className="font-medium text-white/70">{greeting}, {me ? me.profile.full_name.split(" ")[0] : t("guestName")}</p>
-          <h1 className="mt-2 max-w-2xl text-[30px] font-extrabold sm:text-5xl">{t(mode === "helper" && me ? "homeHeadlineHelper" : "homeHeadline")}</h1>
-          <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(text.trim()); document.getElementById("tasks")?.scrollIntoView({ behavior: "smooth" }); }} className="mt-6 flex max-w-2xl gap-2 rounded-2xl bg-surface p-2 text-ink shadow-pop">
-            <label className="flex flex-1 items-center gap-2 pl-2">
-              <Icon name="search" className="text-muted" />
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-11 w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-hint" />
-            </label>
-            <Button type="submit" small className="!h-11">{t("search")}</Button>
-          </form>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {!me || mode === "seeker" ? <LinkButton href="/post" small><Icon name="plus" />{t("postTaskButton")}</LinkButton> : null}
-            <span className="flex items-center gap-2 text-sm text-white/80"><Icon name="shield_check" className="text-accent" />{t("welcomeTrust")}</span>
+      <section className="relative isolate overflow-hidden border-b border-line bg-surface">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-52 left-1/2 h-[480px] w-3/4 -translate-x-1/2 rounded-full bg-brand-soft/70 blur-3xl" />
+        <div className="shell relative py-12 sm:py-16 lg:py-20">
+          <div className="mx-auto max-w-4xl text-center">
+            <p className="inline-flex items-center gap-2 rounded-full border border-brand/15 bg-brand-soft px-3.5 py-1.5 text-[12.5px] font-semibold text-brand-ink">
+              <Icon name="sparkles" />
+              {greeting}, {me ? me.profile.full_name.split(" ")[0] : t("guestName")}
+            </p>
+            <h1 className="mx-auto mt-5 max-w-4xl text-4xl leading-[1.15] font-extrabold sm:text-5xl lg:text-6xl">{t(mode === "helper" && me ? "homeHeadlineHelper" : "homeHeadline")}</h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base text-muted sm:text-lg">{t(mode === "helper" && me ? "modeHelperHint" : "modeSeekerHint")}</p>
+            <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(text.trim()); document.getElementById("tasks")?.scrollIntoView({ behavior: "smooth" }); }} className="mx-auto mt-8 flex max-w-3xl items-center gap-2 rounded-full border border-line bg-surface p-2 pl-5 text-ink shadow-pop">
+              <label className="flex min-w-0 flex-1 items-center gap-3">
+                <Icon name="search" className="text-brand-ink" />
+                <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-12 w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-hint" />
+              </label>
+              <Button type="submit" small className="!h-12 !rounded-full !px-6">{t("search")}</Button>
+            </form>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+              {!me || mode === "seeker" ? <LinkButton href="/post" small className="!rounded-full"><Icon name="plus" />{t("postTaskButton")}</LinkButton> : null}
+              <span className="flex items-center gap-2 text-sm text-muted"><Icon name="shield_check" className="text-success" />{t("welcomeTrust")}</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="shell pb-10">
-        <div className="card -mt-5 flex items-center gap-4 p-4 sm:p-5">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-2xl text-accent-ink"><Icon name="hand_coins" /></span>
-          <div>
-            <h2 className="font-semibold">{t("escrowBannerTitle")}</h2>
-            <p className="text-muted">{t("escrowBannerBody")}</p>
-          </div>
-        </div>
+      <HomeBenefits helper={mode === "helper" && !!me} />
 
+      <div className="shell pb-10">
         {!seekerHome && <section className="mt-10">
           <h2 className="mb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 lg:grid-cols-10">
@@ -194,6 +194,32 @@ export function HomePage() {
   );
 }
 
+function HomeBenefits({ phone = false, helper = false }: { phone?: boolean; helper?: boolean }) {
+  const { t } = useT();
+  const benefits = [
+    { icon: "hand_coins", title: "escrowBannerTitle", body: "escrowBannerBody", tone: "bg-accent-soft text-accent-ink" },
+    helper
+      ? { icon: "briefcase", title: "findWork", body: "modeHelperHint", tone: "bg-brand-soft text-brand-ink" }
+      : { icon: "bid", title: "onboardingTitle1", body: "onboardingBody1", tone: "bg-brand-soft text-brand-ink" },
+    { icon: "users", title: "homeExpertsTitle", body: "homeExpertsBody", tone: "bg-success/10 text-success" },
+  ] as const;
+  return (
+    <section aria-label={t("welcomeTitle")} className={phone ? "pt-6" : "shell py-6"}>
+      <div className={phone ? "no-scrollbar flex gap-3 overflow-x-auto px-6 pb-1" : "grid gap-4 md:grid-cols-3"}>
+        {benefits.map((benefit) => (
+          <article key={benefit.title} className={`card flex items-center gap-3.5 p-4 sm:gap-4 sm:p-5 ${phone ? "w-[min(82vw,320px)] min-h-[126px] shrink-0" : "md:min-h-[144px]"}`}>
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-xl ${benefit.tone}`}><Icon name={benefit.icon} /></span>
+            <div className="min-w-0">
+              <h2 className="font-semibold leading-snug">{t(benefit.title)}</h2>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t(benefit.body)}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const Item = ({ task, index }: { task: Task; index: number }) => (
   <div className="rise flex flex-col *:flex-1" style={{ "--i": index } as React.CSSProperties}>
     <TaskCard task={task} />
@@ -201,12 +227,11 @@ const Item = ({ task, index }: { task: Task; index: number }) => (
 );
 
 /**
- * The app's navy greeting and search, continuing the site header. Scrolling
- * narrows the search until it docks in the header, between the logo mark and
- * the buttons. `--p` goes from 0 (open) to 1 (narrowed); `sticky` does the
- * upward movement.
+ * The light greeting and pill search from the app's home header. Scrolling
+ * narrows the search until it docks into the site bar. `--p` goes from 0
+ * (open) to 1 (narrowed); `sticky` does the upward movement.
  */
-function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; greeting: string; text: string; onText: (v: string) => void; onSubmit: () => void }) {
+function PhoneHeader({ me, greeting, headline, text, onText, onSubmit }: { me: Me | null; greeting: string; headline: string; text: string; onText: (v: string) => void; onSubmit: () => void }) {
   const { t } = useT();
   const hero = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -244,11 +269,11 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
   }, []);
   return (
     <>
-      <div ref={hero} className="hero-docked rounded-b-[32px] px-6 pt-2 pb-[92px] text-white">
+      <div ref={hero} className="bg-bg px-6 pt-3 pb-[92px] text-ink">
         <div className="[opacity:calc(1-var(--p,0)*1.4)]">
-          <p className="text-[12.5px] text-white/70">{greeting}</p>
+          <p className="text-[12.5px] text-muted">{greeting}</p>
           <p className="truncate text-base font-semibold">{me?.profile.full_name ?? t("guestName")}</p>
-          <h1 className="mt-3 line-clamp-2 text-2xl leading-tight font-extrabold">{t("homeHeadline")}</h1>
+          <h1 className="mt-3 line-clamp-2 text-2xl leading-tight font-extrabold">{headline}</h1>
         </div>
       </div>
       {/* A direct child of `main`, so it stays stuck over the header for the whole page. */}
@@ -256,7 +281,7 @@ function PhoneHeader({ me, greeting, text, onText, onSubmit }: { me: Me | null; 
         <form
           role="search"
           onSubmit={(e) => { e.preventDefault(); onSubmit(); (document.activeElement as HTMLElement | null)?.blur(); }}
-          className="pointer-events-auto absolute inset-y-0 right-[calc(24px+var(--p,0)*(var(--end,24px)-24px))] left-[calc(24px+var(--p,0)*(var(--start,24px)-24px))] my-auto flex h-[calc(52px-var(--p,0)*8px)] items-center gap-2 rounded-2xl bg-surface px-4 text-ink shadow-card max-[360px]:px-3"
+          className="pointer-events-auto absolute inset-y-0 right-[calc(24px+var(--p,0)*(var(--end,24px)-24px))] left-[calc(24px+var(--p,0)*(var(--start,24px)-24px))] my-auto flex h-[calc(52px-var(--p,0)*8px)] items-center gap-2 rounded-full border border-line bg-surface px-4 text-ink shadow-card max-[360px]:px-3"
         >
           <Icon name="search" className="text-brand-ink" />
           <input type="search" enterKeyHint="search" value={text} onChange={(e) => onText(e.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-full w-full min-w-0 bg-transparent text-base outline-none placeholder:text-sm placeholder:text-hint [&::-webkit-search-cancel-button]:hidden" />
