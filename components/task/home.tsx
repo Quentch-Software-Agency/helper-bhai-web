@@ -18,6 +18,8 @@ export function HomePage() {
   const me = useMe().data;
   const phone = usePhone();
   const categories = useCategories().data;
+  const mode = me ? (me.profile.role === "both" ? me.profile.active_mode ?? "seeker" : me.profile.role) : "helper";
+  const seekerHome = !!me && mode === "seeker";
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -40,7 +42,14 @@ export function HomePage() {
     // Phones keep the old list, dimmed, while another filter loads.
     placeholderData: phone ? keepPreviousData : undefined,
   });
-  const tasks = feed.data?.pages.flatMap((p) => p.rows);
+  const ownTasks = useQuery({
+    queryKey: ["tasks", "posted", me?.id],
+    queryFn: () => api.postedBy(me!.id),
+    enabled: seekerHome,
+  });
+  const ownRows = ownTasks.data?.filter((task) => task.status !== "completed" && task.status !== "cancelled")
+    .filter((task) => !search || `${task.title} ${task.description}`.toLowerCase().includes(search.toLowerCase()));
+  const tasks = seekerHome ? ownRows : feed.data?.pages.flatMap((p) => p.rows);
   const filtered = !!(category || district || search || within);
   const switching = feed.isPlaceholderData;
   const clear = () => {
@@ -54,15 +63,15 @@ export function HomePage() {
   const hour = new Date().getHours();
   const greeting = t(hour < 12 ? "greetingMorning" : hour < 17 ? "greetingAfternoon" : "greetingEvening");
 
-  const heading = category ? categoryName(categories?.find((c) => c.id === category), lang) : t("openTasksTitle");
+  const heading = seekerHome ? t("homeYourTasks") : category ? categoryName(categories?.find((c) => c.id === category), lang) : t("openTasksTitle");
   const list = (
     <>
       {needsLocation && <LocationNeeded signedIn={!!me} />}
-      {!tasks && feed.isError && <LoadError retry={() => void feed.refetch()} />}
-      {!tasks && !feed.isError && <div className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => (phone ? <TaskCardSkeleton key={i} /> : <Skeleton key={i} className="h-44" />))}</div>}
+      {!tasks && (seekerHome ? ownTasks.isError : feed.isError) && <LoadError retry={() => void (seekerHome ? ownTasks.refetch() : feed.refetch())} />}
+      {!tasks && !(seekerHome ? ownTasks.isError : feed.isError) && <div className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => (phone ? <TaskCardSkeleton key={i} /> : <Skeleton key={i} className="h-44" />))}</div>}
       {tasks?.length === 0 && !switching && (
-        <Empty animation="searching" title={t("noTasksTitle")} body={t("noTasksBody")}>
-          {filtered && <Button variant={phone ? "primary" : "secondary"} onClick={clear}>{phone && <Icon name="refresh" />}{t("clearFilters")}</Button>}
+        <Empty animation="searching" title={t(seekerHome ? "noPostedTitle" : "noTasksTitle")} body={t(seekerHome ? "noPostedBody" : "noTasksBody")}>
+          {seekerHome ? <LinkButton href="/post"><Icon name="plus" />{t("postTaskButton")}</LinkButton> : filtered && <Button variant={phone ? "primary" : "secondary"} onClick={clear}>{phone && <Icon name="refresh" />}{t("clearFilters")}</Button>}
         </Empty>
       )}
       {!!tasks?.length && (
@@ -96,26 +105,26 @@ export function HomePage() {
 
         {me && me.profile.role === "both" && <div className="px-6 pt-5"><ModeCard me={me} /></div>}
 
-        <section>
+        {!seekerHome && <section>
           <h2 className="px-6 pt-6 pb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
           <div className="no-scrollbar flex overflow-x-auto px-4 pb-1">
             {chooser.map((c) => <CategoryTile key={c.id} category={c} selected={category === c.id} onClick={() => setCategory(category === c.id ? "" : c.id)} />)}
           </div>
-        </section>
+        </section>}
 
-        <FilterBar category={categories?.find((c) => c.id === category)} district={district} onDistrict={setDistrict} onClearCategory={() => setCategory("")} />
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-6 pb-1" role="group" aria-label={t("distanceLabel")}>
+        {!seekerHome && <FilterBar category={categories?.find((c) => c.id === category)} district={district} onDistrict={setDistrict} onClearCategory={() => setCategory("")} />}
+        {!seekerHome && mode === "helper" && <div className="no-scrollbar flex gap-2 overflow-x-auto px-6 pb-1" role="group" aria-label={t("distanceLabel")}>
           {[0, ...distances].map((d) => <button key={d} type="button" aria-pressed={distance === d} onClick={() => setDistance(d)} className={`chip ${distance === d ? "chip-on" : ""}`}>{d ? t("withinKm", { km: d }) : t("anyDistance")}</button>)}
-        </div>
+        </div>}
 
         <section id="tasks" className="px-6">
           <div className="flex items-baseline justify-between gap-3 pt-3 pb-3">
-            <h2 className="text-xl font-bold">{t("openTasksTitle")}</h2>
+            <h2 className="text-xl font-bold">{heading}</h2>
             {tasks && <span className="text-[12.5px] text-muted">{t(feed.hasNextPage ? "tasksCountMore" : "tasksCount", { count: tasks.length })}</span>}
           </div>
           {switching && <div className="progress mb-2" />}
           {list}
-          <AutoLoad {...feedMore} />
+          {!seekerHome && <AutoLoad {...feedMore} />}
         </section>
       </>
     );
@@ -126,7 +135,7 @@ export function HomePage() {
       <section className="hero text-white">
         <div className="shell py-10 sm:py-16">
           <p className="font-medium text-white/70">{greeting}, {me ? me.profile.full_name.split(" ")[0] : t("guestName")}</p>
-          <h1 className="mt-2 max-w-2xl text-[30px] font-extrabold sm:text-5xl">{t("homeHeadline")}</h1>
+          <h1 className="mt-2 max-w-2xl text-[30px] font-extrabold sm:text-5xl">{t(mode === "helper" && me ? "homeHeadlineHelper" : "homeHeadline")}</h1>
           <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(text.trim()); document.getElementById("tasks")?.scrollIntoView({ behavior: "smooth" }); }} className="mt-6 flex max-w-2xl gap-2 rounded-2xl bg-surface p-2 text-ink shadow-pop">
             <label className="flex flex-1 items-center gap-2 pl-2">
               <Icon name="search" className="text-muted" />
@@ -135,14 +144,13 @@ export function HomePage() {
             <Button type="submit" small className="!h-11">{t("search")}</Button>
           </form>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <LinkButton href="/post" small><Icon name="plus" />{t("postTaskButton")}</LinkButton>
+            {!me || mode === "seeker" ? <LinkButton href="/post" small><Icon name="plus" />{t("postTaskButton")}</LinkButton> : null}
             <span className="flex items-center gap-2 text-sm text-white/80"><Icon name="shield_check" className="text-accent" />{t("welcomeTrust")}</span>
           </div>
         </div>
       </section>
 
       <div className="shell pb-10">
-        {me && me.profile.role === "both" && <div className="relative -mt-7 mb-10 max-w-md shadow-pop"><ModeCard me={me} /></div>}
         <div className="card -mt-5 flex items-center gap-4 p-4 sm:p-5">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-2xl text-accent-ink"><Icon name="hand_coins" /></span>
           <div>
@@ -151,17 +159,17 @@ export function HomePage() {
           </div>
         </div>
 
-        <section className="mt-10">
+        {!seekerHome && <section className="mt-10">
           <h2 className="mb-3 text-xl font-bold">{t("categoriesTitle")}</h2>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 lg:grid-cols-10">
             {chooser.map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={`flex flex-col items-center gap-2 rounded-2xl border p-3 transition ${category === c.id ? "border-brand bg-brand-soft" : "border-transparent hover:bg-surface-alt"}`}>
-                <span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl ${c.icon_png ? "" : "text-brand-ink"}`}><CategoryGlyph category={c} /></span>
+                <span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white text-[30px] ${c.icon_png ? "" : "text-brand-ink"}`}><CategoryGlyph category={c} /></span>
                 <span className="line-clamp-2 text-center text-[12px] leading-tight font-medium">{categoryName(c as Category, lang)}</span>
               </button>
             ))}
           </div>
-        </section>
+        </section>}
 
         <section id="tasks" className="mt-10 scroll-mt-20">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -272,7 +280,7 @@ function CategoryTile({ category, selected, onClick }: { category: Pick<Category
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className="press flex w-[76px] shrink-0 flex-col items-center gap-1">
       <span
-        className={`grid h-14 w-14 place-items-center rounded-2xl bg-white text-[19px] transition-colors ${category.icon_png ? "" : "text-brand-ink"}`}
+        className={`grid h-14 w-14 place-items-center rounded-2xl bg-white text-[24px] transition-colors ${category.icon_png ? "" : "text-brand-ink"}`}
       >
         <CategoryGlyph category={category} />
       </span>

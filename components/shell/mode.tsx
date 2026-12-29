@@ -17,12 +17,27 @@ export function ModeCard({ me }: { me: Me }) {
   const showError = useShowError();
   const change = useMutation({
     mutationFn: (next: "seeker" | "helper") => api.setActiveMode(next),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["me"] }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["me"] }),
+        client.invalidateQueries({ queryKey: ["tasks"] }),
+        client.invalidateQueries({ queryKey: ["wallet"] }),
+      ]);
+    },
     onError: showError,
   });
   if (me.profile.role !== "both") return null;
   const mode = modeOf(me);
   return (
+    <>
+    {change.isPending && <div className="fixed inset-0 z-[100] grid place-items-center bg-bg/95 p-6" role="status" aria-live="polite">
+      <div className="max-w-sm text-center">
+        <Icon name={mode === "helper" ? "briefcase" : "search"} className="mb-4 text-3xl text-brand-ink" />
+        <p className="text-xl font-bold">{t(mode === "helper" ? "modeSwitchingHelper" : "modeSwitchingSeeker")}</p>
+        <p className="mt-2 text-muted">{t(mode === "helper" ? "modeHelperHint" : "modeSeekerHint")}</p>
+        <span className="progress mt-5 block" />
+      </div>
+    </div>}
     <div className="card grid grid-cols-2 gap-1.5 p-1.5" role="group" aria-label={t("switchMode")}>
       {([["seeker", "helpSeekerMode", "search"], ["helper", "helperMode", "briefcase"]] as const).map(([next, label, icon]) => (
         <button key={next} type="button" aria-pressed={mode === next} disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className={`press flex items-center justify-center gap-2 rounded-xl px-3 py-3 font-bold transition ${mode === next ? "bg-brand text-on-brand" : "text-muted hover:bg-surface-alt"}`}>
@@ -30,5 +45,6 @@ export function ModeCard({ me }: { me: Me }) {
         </button>
       ))}
     </div>
+    </>
   );
 }
