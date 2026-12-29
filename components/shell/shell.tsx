@@ -68,6 +68,7 @@ export const useChatUnread = () => {
 
 const tabs: { href: string; label: Key; icon: string; active?: string }[] = [
   { href: "/", label: "navHome", icon: "home", active: "home_fill" },
+  { href: "/browse", label: "browseTasksTitle", icon: "search" },
   { href: "/post", label: "navPostTask", icon: "plus" },
   { href: "/my-tasks", label: "navMyTasks", icon: "briefcase", active: "briefcase_fill" },
   { href: "/wallet", label: "navWallet", icon: "wallet", active: "wallet_fill" },
