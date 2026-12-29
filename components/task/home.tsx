@@ -5,19 +5,11 @@ import { ModeCard } from "@/components/shell/mode";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useCategories, useMe, usePhone, useT } from "@/components/providers";
-import { CompactFooter } from "@/components/shell/shell";
-import { Animation, Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
+import { Button, Empty, Icon, LinkButton, LoadError, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Me, Task } from "@/lib/api/types";
-import type { Key } from "@/lib/i18n";
 import { districts } from "@/lib/rules";
 import { CategoryGlyph, categoryName, TaskCard, TaskCardSkeleton } from "./shared";
-
-const how: [Parameters<typeof Animation>[0]["name"], Key, Key][] = [
-  ["bids", "onboardingTitle1", "onboardingBody1"],
-  ["nearby", "onboardingTitle2", "onboardingBody2"],
-  ["escrow", "onboardingTitle4", "onboardingBody4"],
-];
 
 const distances = [5, 10, 20, 50];
 
@@ -125,7 +117,6 @@ export function HomePage() {
           {list}
           <AutoLoad {...feedMore} />
         </section>
-        <CompactFooter />
       </>
     );
   }
@@ -150,7 +141,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="shell">
+      <div className="shell pb-10">
         {me && me.profile.role === "both" && <div className="relative -mt-7 mb-10 max-w-md shadow-pop"><ModeCard me={me} /></div>}
         <div className="card -mt-5 flex items-center gap-4 p-4 sm:p-5">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-2xl text-accent-ink"><Icon name="hand_coins" /></span>
@@ -193,19 +184,6 @@ export function HomePage() {
               <Button variant="secondary" busy={feed.isFetchingNextPage} onClick={feedMore.load}>{t(feed.isFetchNextPageError ? "loadMoreFailed" : "loadMore")}</Button>
             </div>
           )}
-        </section>
-
-        <section className="mt-16">
-          <h2 className="mb-5 text-center text-2xl font-extrabold">{t("howTitle")}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {how.map(([animation, title, body]) => (
-              <article key={title} className="card p-6 text-center">
-                <Animation name={animation} />
-                <h3 className="text-base font-semibold">{t(title)}</h3>
-                <p className="mt-1 text-muted">{t(body)}</p>
-              </article>
-            ))}
-          </div>
         </section>
       </div>
     </>
@@ -310,8 +288,9 @@ function FilterBar({ category, district, onDistrict, onClearCategory }: { catego
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const update = () => {
-      const bar = ref.current!;
-      bar.toggleAttribute("data-stuck", bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1);
+      // Null once the page is hidden, while the listener is still on.
+      const bar = ref.current;
+      bar?.toggleAttribute("data-stuck", bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });

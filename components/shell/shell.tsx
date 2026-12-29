@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Fresh, useMe, usePhone, usePrefs, useT } from "@/components/providers";
 import { ModeCard } from "@/components/shell/mode";
-import { Avatar, Empty, Icon, LinkButton, PageHeader, SkeletonList } from "@/components/ui";
+import { Animation, Avatar, Empty, Icon, LinkButton, Modal, PageHeader, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -75,7 +75,7 @@ const tabs: { href: string; label: Key; icon: string; active?: string }[] = [
 ];
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
-/** The site's header. Below `lg` the links and settings move into the menu. */
+/** The site's header. Below `lg` the links and settings move into its menu. */
 export function Header() {
   const me = useMe().data;
   const { t } = useT();
@@ -119,17 +119,21 @@ export function Header() {
             <LinkButton href="/login" small>{t("signInButton")}</LinkButton>
           )}
           {/* Keyed by path, so the menu is closed after any navigation. */}
-          <MobileMenu key={path} path={path} me={me ?? null} buttonClass={iconButton} />
+          <SiteMenu key={path} path={path} me={me ?? null} buttonClass={iconButton} />
         </div>
       </div>
     </header>
   );
 }
 
-/** The hamburger and the panel it drops below the header. */
-function MobileMenu({ path, me, buttonClass }: { path: string; me: Me | null; buttonClass: string }) {
+/**
+ * The hamburger and the panel it drops below the header. It holds what a footer
+ * would, at every width; below `lg` also the links and settings.
+ */
+function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; buttonClass: string }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const [explain, setExplain] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   const close = () => setOpen(false);
@@ -145,7 +149,7 @@ function MobileMenu({ path, me, buttonClass }: { path: string; me: Me | null; bu
   }, [open]);
   const links = [...tabs, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
   return (
-    <div className="lg:hidden">
+    <div>
       <button ref={button} type="button" onClick={() => setOpen(!open)} className={`${buttonClass} grid h-10 w-10 place-items-center rounded-lg text-xl`} aria-label={t("menu")} aria-expanded={open} aria-controls={id}>
         <Icon name={open ? "close" : "list"} />
       </button>
@@ -154,33 +158,68 @@ function MobileMenu({ path, me, buttonClass }: { path: string; me: Me | null; bu
           {/* Placed from the header: its blur would trap a `fixed` child. */}
           <div aria-hidden="true" onClick={close} className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] bg-navy/45" />
           <div id={id} className="pop absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain border-b border-line bg-surface text-ink shadow-pop">
-            <div className="shell space-y-4 py-3 max-sm:px-4">
-              <nav className="space-y-0.5">
-                {links.map((tab) => {
-                  const on = isActive(path, tab.href);
-                  return (
-                    <Link key={tab.href} href={tab.href} onClick={close} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 font-semibold ${on ? "bg-surface-alt text-ink" : "text-muted hover:text-ink"}`}>
-                      <Icon name={(on && tab.active) || tab.icon} className={`text-lg ${on ? "text-brand" : ""}`} />
-                      {t(tab.label)}
-                    </Link>
-                  );
-                })}
-              </nav>
-              {me && <ModeCard me={me} />}
-              <div className="flex items-center gap-3 border-t border-line pt-3">
-                <LanguageSwitch />
-                <ThemeButton />
-                {api.demo && <span className="badge ml-auto bg-warning/15 text-accent-ink" title={t("demoNotice")}>{t("demoBadge")}</span>}
-              </div>
-              {!me && (
-                <div className="grid grid-cols-2 gap-2">
-                  <LinkButton href="/signup" onClick={close}>{t("signUpButton")}</LinkButton>
-                  <LinkButton href={`/login?next=${encodeURIComponent(path)}`} variant="secondary" onClick={close}>{t("signInButton")}</LinkButton>
+            <div className="shell space-y-4 py-3 max-sm:px-4 lg:py-6">
+              <div className="space-y-4 lg:hidden">
+                <nav className="space-y-0.5">
+                  {links.map((tab) => {
+                    const on = isActive(path, tab.href);
+                    return (
+                      <Link key={tab.href} href={tab.href} onClick={close} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 font-semibold ${on ? "bg-surface-alt text-ink" : "text-muted hover:text-ink"}`}>
+                        <Icon name={(on && tab.active) || tab.icon} className={`text-lg ${on ? "text-brand" : ""}`} />
+                        {t(tab.label)}
+                      </Link>
+                    );
+                  })}
+                </nav>
+                {me && <ModeCard me={me} />}
+                <div className="flex items-center gap-3 border-t border-line pt-3">
+                  <LanguageSwitch />
+                  <ThemeButton />
+                  {api.demo && <span className="badge ml-auto bg-warning/15 text-accent-ink" title={t("demoNotice")}>{t("demoBadge")}</span>}
                 </div>
-              )}
+                {!me && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <LinkButton href="/signup" onClick={close}>{t("signUpButton")}</LinkButton>
+                    <LinkButton href={`/login?next=${encodeURIComponent(path)}`} variant="secondary" onClick={close}>{t("signInButton")}</LinkButton>
+                  </div>
+                )}
+              </div>
+              <div className="grid gap-5 border-t border-line pt-4 text-sm lg:grid-cols-3 lg:border-t-0 lg:pt-0">
+                <ul className="grid grid-cols-2 gap-x-3 self-start">
+                  <li>
+                    <button type="button" onClick={() => { close(); setExplain(true); }} className="py-2 text-left text-muted hover:text-ink">{t("howTitle")}</button>
+                  </li>
+                  {footerLinks.map(([href, label]) => (
+                    <li key={href}><Link href={href} onClick={close} className="block py-2 text-muted hover:text-ink">{t(label)}</Link></li>
+                  ))}
+                </ul>
+                <address className="space-y-1 text-muted not-italic">
+                  <p><a href={`tel:${legal.contact.phone.replace(/[^+\d]/g, "")}`} className="hover:text-ink">{legal.contact.phone}</a></p>
+                  <p><a href={`mailto:${legal.contact.email}`} className="hover:text-ink">{legal.contact.email}</a></p>
+                  <p lang="en">{legal.contact.address}</p>
+                </address>
+                <div className="space-y-1 text-[12.5px] text-muted">
+                  <p className="font-semibold">{t("tagline")}</p>
+                  <p>{t("footerPayments")}</p>
+                  <p>{t("footerLicence")}</p>
+                </div>
+              </div>
             </div>
           </div>
         </>
+      )}
+      {explain && (
+        <Modal open onClose={() => setExplain(false)} title={t("howTitle")}>
+          <ul className="space-y-6 text-center">
+            {how.map(([animation, title, body]) => (
+              <li key={title}>
+                <Animation name={animation} />
+                <h3 className="text-base font-semibold">{t(title)}</h3>
+                <p className="mt-1 text-muted">{t(body)}</p>
+              </li>
+            ))}
+          </ul>
+        </Modal>
       )}
     </div>
   );
@@ -225,29 +264,15 @@ export function LanguageSwitch() {
   );
 }
 
-/** The footer's content, cut down for the bottom of the phone Home. */
-export function CompactFooter() {
-  const { t } = useT();
-  return (
-    <footer className="space-y-3 px-6 pt-8 pb-2 text-center text-[12.5px] text-muted">
-      <div>
-        <p className="flex items-center justify-center gap-1"><Icon name="lock" className="text-success" />{t("footerPayments")}</p>
-        <p className="mt-1 text-hint">{t("footerLicence")}</p>
-      </div>
-      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-        {footerLinks.map(([href, label]) => <li key={href}><Link href={href} className="underline-offset-2 hover:underline">{t(label)}</Link></li>)}
-      </ul>
-      <div className="flex items-center justify-center gap-3">
-        <LanguageSwitch />
-        <ThemeButton />
-      </div>
-    </footer>
-  );
-}
-
 const footerLinks: [string, Key][] = [
   ["/about", "aboutLink"], ["/contact", "contactLink"], ["/terms", "termsOfService"],
   ["/privacy", "privacyPolicy"], ["/refund", "refundPolicy"], ["/delivery", "deliveryLink"],
+];
+
+const how: [Parameters<typeof Animation>[0]["name"], Key, Key][] = [
+  ["bids", "onboardingTitle1", "onboardingBody1"],
+  ["nearby", "onboardingTitle2", "onboardingBody2"],
+  ["escrow", "onboardingTitle4", "onboardingBody4"],
 ];
 
 // ---- The phone page title, under the site header
@@ -315,39 +340,9 @@ export function Screen({ title, subtitle, back, wideBack, actions, wideActions, 
   );
 }
 
-function Footer() {
-  const { t, lang } = useT();
-  return (
-    <footer className="mt-16 border-t border-line bg-surface">
-      <div className="shell grid gap-8 py-10 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <Logo />
-          <p className="mt-2 text-muted">{t("tagline")}</p>
-          <PrefButtons className="mt-3 -ml-2.5" />
-        </div>
-        <ul className="grid grid-cols-2 gap-2 self-start text-sm">
-          {footerLinks.map(([href, label]) => (
-            <li key={href}><Link href={href} className="text-muted hover:text-ink">{t(label)}</Link></li>
-          ))}
-        </ul>
-        <address className="space-y-1 text-sm text-muted not-italic">
-          <p>{legal.contact.phone}</p>
-          <p>{legal.contact.email}</p>
-          <p lang="en">{legal.contact.address}</p>
-        </address>
-      </div>
-      <div className="shell space-y-1 border-t border-line py-4 text-[12.5px] text-muted" lang={lang}>
-        <p>{t("footerPayments")}</p>
-        <p>{t("footerLicence")}</p>
-      </div>
-    </footer>
-  );
-}
-
 export function SiteShell({ children }: { children: ReactNode }) {
   const me = useMe().data;
   const { t } = useT();
-  const phone = usePhone();
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
@@ -357,7 +352,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <main className="flex-1">{children}</main>
-      {!phone && <Footer />}
     </div>
   );
 }
