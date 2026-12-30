@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useCategories, useMe, useT } from "@/components/providers";
+import { Fresh, useCategories, useMe, useT } from "@/components/providers";
 import { Button, Icon, LinkButton } from "@/components/ui";
 import type { Category } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -29,7 +29,8 @@ export function HomePage() {
   // Helpers look for work; guests and posters ask for help.
   const helper = !!me && (me.profile.role === "helper" || (me.profile.role === "both" && me.profile.active_mode === "helper"));
   return (
-    <>
+    // A kept-alive page would otherwise still hold the last search and open questions.
+    <Fresh>
       <Hero helper={helper} />
       <Facts />
       <Services helper={helper} />
@@ -40,7 +41,7 @@ export function HomePage() {
       <Areas />
       <Faq />
       <Contact helper={helper} />
-    </>
+    </Fresh>
   );
 }
 
@@ -89,7 +90,7 @@ function Hero({ helper }: { helper: boolean }) {
 }
 
 function Facts() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const facts = [
     { icon: "scan_face", title: "homeTrustVerifyTitle", body: "homeFactVerify" },
     { icon: "bid", title: "homeFactBidsTitle", body: "homeFactBids" },
@@ -104,7 +105,7 @@ function Facts() {
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-xl text-brand-ink"><Icon name={fact.icon} /></span>
             <span>
               <span className="block font-bold">{t(fact.title)}</span>
-              <span className="block text-[13px] text-muted">{t(fact.body, { count: districts.length })}</span>
+              <span className="block text-[13px] text-muted">{t(fact.body, { count: districts.length.toLocaleString(lang) })}</span>
             </span>
           </li>
         ))}
@@ -158,12 +159,12 @@ function Split({ photo, alt, flip, children }: { photo: string; alt: string; fli
 }
 
 function About() {
-  const { t, lang } = useT();
+  const { t } = useT();
   return (
     <section aria-labelledby="home-about" className="border-y border-line bg-surface">
       <Split photo="/photos/about.jpg" alt={t("homePhotoAbout")}>
         <Heading id="home-about" eyebrow="homeAboutEyebrow" title="homeAboutTitle" />
-        <p className="mt-4 text-base">{legal.documents.about.intro[lang]}</p>
+        <p className="mt-4 text-base">{t("homeAboutIntro")}</p>
         <p className="mt-3 text-[15px] text-muted">{t("homeAboutBody")}</p>
         <LinkButton href="/about" variant="secondary" className="mt-6">{t("homeAboutAction")}<Icon name="arrow_right" /></LinkButton>
       </Split>
@@ -284,7 +285,6 @@ function Contact({ helper }: { helper: boolean }) {
   const details = [
     { icon: "phone", label: "homeContactPhone", value: legal.contact.phone, href: `tel:${legal.contact.phone.replace(/[^+\d]/g, "")}` },
     { icon: "mail", label: "homeContactEmail", value: legal.contact.email, href: `mailto:${legal.contact.email}` },
-    { icon: "pin", label: "homeContactOffice", value: legal.contact.address, href: undefined },
   ] as const;
   return (
     <section aria-labelledby="home-contact" className="shell py-14 max-sm:px-4 sm:py-20">
@@ -296,13 +296,13 @@ function Contact({ helper }: { helper: boolean }) {
           </div>
           <LinkButton href={helper ? "/browse" : "/post"}>{t(helper ? "findWork" : "postTaskButton")}<Icon name="arrow_right" /></LinkButton>
         </div>
-        <ul className="mt-8 grid gap-5 border-t border-white/15 pt-6 md:grid-cols-3">
+        <ul className="mt-8 grid gap-5 border-t border-white/15 pt-6 md:grid-cols-2">
           {details.map((detail) => (
             <li key={detail.label} className="flex items-start gap-3">
               <Icon name={detail.icon} className="mt-1 text-xl text-brand" />
               <div className="min-w-0 break-words">
                 <p className="text-[13px] text-white/60">{t(detail.label)}</p>
-                {detail.href ? <a href={detail.href} className="font-semibold hover:underline">{detail.value}</a> : <p lang="en" className="font-semibold">{detail.value}</p>}
+                <a href={detail.href} className="font-semibold hover:underline">{detail.value}</a>
               </div>
             </li>
           ))}

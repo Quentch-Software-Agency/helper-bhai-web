@@ -195,7 +195,6 @@ function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; butt
                 <address className="space-y-1 text-muted not-italic">
                   <p><a href={`tel:${legal.contact.phone.replace(/[^+\d]/g, "")}`} className="hover:text-ink">{legal.contact.phone}</a></p>
                   <p><a href={`mailto:${legal.contact.email}`} className="hover:text-ink">{legal.contact.email}</a></p>
-                  <p lang="en">{legal.contact.address}</p>
                 </address>
                 <div className="space-y-1 text-[12.5px] text-muted">
                   <p className="font-semibold">{t("tagline")}</p>
@@ -367,7 +366,6 @@ function SiteFooter() {
           <h2 className={heading}>{t("contactLink")}</h2>
           <a href={`tel:${legal.contact.phone.replace(/[^+\d]/g, "")}`} className={link}>{legal.contact.phone}</a>
           <a href={`mailto:${legal.contact.email}`} className={`${link} break-words`}>{legal.contact.email}</a>
-          <p lang="en" className="py-1">{legal.contact.address}</p>
         </address>
       </div>
       <div className="border-t border-white/10">

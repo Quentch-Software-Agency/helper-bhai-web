@@ -4,7 +4,7 @@ import { LocationNeeded } from "@/components/location";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useCategories, useMe, usePhone, useT } from "@/components/providers";
+import { Fresh, useCategories, useMe, usePhone, useT } from "@/components/providers";
 import { Button, Empty, Icon, LoadError, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, Task } from "@/lib/api/types";
@@ -16,7 +16,11 @@ export function BrowsePage() {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category") ?? "";
   const initialSearch = searchParams.get("search") ?? "";
-  return <BrowseTasks initialCategory={initialCategory} initialSearch={initialSearch} />;
+  return (
+    <Fresh>
+      <BrowseTasks initialCategory={initialCategory} initialSearch={initialSearch} />
+    </Fresh>
+  );
 }
 
 function BrowseTasks({ initialCategory, initialSearch }: { initialCategory: string; initialSearch: string }) {
@@ -33,6 +37,14 @@ function BrowseTasks({ initialCategory, initialSearch }: { initialCategory: stri
   const location = useQuery({ queryKey: ["other", "location"], queryFn: () => api.myLocation(), enabled: !!me }).data;
   const within = distance && location?.lat != null ? distance : undefined;
   const needsLocation = !!distance && !within && (!me || location !== undefined);
+  // A link to another category or search may reuse this page, so follow the URL.
+  const [urlSeen, setUrlSeen] = useState({ category: initialCategory, search: initialSearch });
+  if (urlSeen.category !== initialCategory || urlSeen.search !== initialSearch) {
+    setUrlSeen({ category: initialCategory, search: initialSearch });
+    setCategory(initialCategory);
+    setSearch(initialSearch);
+    setText(initialSearch);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(text.trim()), 350);
