@@ -6,6 +6,7 @@ import { useShowError, useT } from "@/components/providers";
 import { CameraCapture } from "@/components/verify/camera";
 import { RequireAuth, Screen } from "@/components/shell/shell";
 import { Animation, Button, Icon, Loaded } from "@/components/ui";
+import { Reveal } from "@/components/ui/motion";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
 
@@ -25,7 +26,7 @@ function Verify({ me }: { me: Me }) {
   }, [approved, me.profile.verified, client]);
   return (
     <Screen title={t("verifyTitle")} subtitle={t("verifyIntro")} back="/profile" wideBack="/profile" className="max-w-2xl">
-      <div className="max-md:pt-3">
+      <Reveal className="max-md:pt-3">
       <Loaded query={request}>
         {(data) =>
           me.profile.verified || data?.status === "approved" ? (
@@ -45,7 +46,7 @@ function Verify({ me }: { me: Me }) {
           )
         }
       </Loaded>
-      </div>
+      </Reveal>
     </Screen>
   );
 }

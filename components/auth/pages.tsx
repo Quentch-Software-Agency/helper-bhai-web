@@ -14,15 +14,17 @@ import { demoAccounts } from "@/lib/api/demo/seed";
 import type { Enum, SignUp } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
 import { isValidPhone, isValidUsername, passwordMin } from "@/lib/rules";
+import { PageTransition } from "@/components/ui/motion";
 import { OtpForm } from "./otp";
 
 function AuthFrame({ title, subtitle, onBack, children }: { title: string; subtitle?: string; onBack?: () => void; children: ReactNode }) {
   const { t } = useT();
   const phone = usePhone();
   return (
-    <div className="grid min-h-[calc(100dvh-65px-env(safe-area-inset-top))] max-md:relative max-md:isolate max-md:overflow-hidden lg:grid-cols-2">
+    <PageTransition>
+    <div className="relative isolate grid min-h-[calc(100dvh-65px-env(safe-area-inset-top))] overflow-hidden lg:grid-cols-2">
       {/* The app's soft colour glows behind the form. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 md:hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <span className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand/15 blur-3xl" />
         <span className="absolute top-1/3 -left-32 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
         <span className="absolute -right-24 -bottom-24 h-64 w-64 rounded-full bg-info/10 blur-3xl" />
@@ -50,14 +52,15 @@ function AuthFrame({ title, subtitle, onBack, children }: { title: string; subti
           </div>
         )}
         <div className="m-auto w-full max-w-sm py-10 max-md:pt-6 max-md:pb-4">
-          <h1 className="text-[28px] font-extrabold max-md:text-center max-md:text-2xl">{title}</h1>
-          {subtitle && <p className="mt-1 mb-6 text-muted max-md:text-center">{subtitle}</p>}
-          <div className="rise max-md:rounded-3xl max-md:border max-md:border-line max-md:bg-surface max-md:p-5 max-md:shadow-card">{children}</div>
+          <h1 className="text-center text-[28px] font-extrabold max-md:text-2xl">{title}</h1>
+          {subtitle && <p className="mt-1 mb-6 text-center text-muted">{subtitle}</p>}
+          <div className="glass enter rounded-3xl border border-line p-5 sm:p-6">{children}</div>
           <p className="mt-6 text-center"><Link href="/" className="text-[13px] font-semibold text-muted hover:text-ink">{t("browseAsGuest")}</Link></p>
           {phone && <p className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-muted"><Icon name="shield_check" className="shrink-0 text-success" />{t("secureNote")}</p>}
         </div>
       </main>
     </div>
+    </PageTransition>
   );
 }
 

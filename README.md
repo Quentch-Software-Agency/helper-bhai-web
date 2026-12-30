@@ -70,6 +70,16 @@ Below Tailwind's `md` (768px) page bodies follow the Flutter app (title rows, sh
 - Wrap a new screen in `Screen` (`components/shell/shell.tsx`). It draws `PageHeader` on wide screens and the app's title row on phones.
 - The admin console keeps its own look: `usePhone()` is false under `/admin`, and `data-ui="admin"` in `app/globals.css` resets the button, chip, badge and card variables.
 
+## Design and motion
+
+The customer pages use depth, soft glows and frosted glass; `/admin` keeps its flat, quiet look (`data-ui="admin"`). The shared pieces are in `app/globals.css` and `components/ui/motion.tsx`:
+
+- `card` carries the shadow. `glass` frosts a surface; keep it to two or three layers on screen and never on list rows.
+- `<Reveal>` fades content up when scrolled to, `<SlidingPill>` is the highlight that glides between tabs, `enter` animates the first screen of a page.
+- `Screen` crossfades between pages (`<PageTransition>`), and a post's photo grows into the task page. Browser Back does not animate.
+- Do not leave `transform`, `filter` or `backdrop-filter` on a wrapper around `fixed` content, or it is positioned against the wrapper.
+- Everything respects `prefers-reduced-motion` and `prefers-reduced-transparency`.
+
 ## Checks
 
 ```bash

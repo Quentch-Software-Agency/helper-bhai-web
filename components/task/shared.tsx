@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { useCategories, useT } from "@/components/providers";
 import { Badge, Icon, type Tone } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -61,12 +62,15 @@ export function TaskCard({ task, note, row }: { task: Task; note?: React.ReactNo
   const photo = task.photos[0] ? api.photoUrl("task-photos", task.photos[0]) : null;
   const name = categoryName(category, lang);
   return (
-    <Link href={`/tasks/${task.id}`} className={`card press group flex flex-col overflow-hidden shadow-[0_2px_4px_var(--shade),0_14px_32px_-14px_var(--shade)] transition duration-300 hover:border-brand/40 hover:shadow-pop md:hover:-translate-y-1 ${row ? "sm:flex-row" : ""}`}>
+    <Link href={`/tasks/${task.id}`} className={`card press group flex flex-col overflow-hidden transition duration-300 hover:border-brand/40 hover:shadow-pop md:hover:-translate-y-1 ${row ? "sm:flex-row" : ""}`}>
       {/* Without a photo the category's picture stands in, shorter on phones. */}
       <div className={`relative shrink-0 overflow-hidden bg-linear-to-br from-brand-soft via-surface-alt to-accent-soft ${photo ? "h-52" : "h-32"} ${row ? "sm:h-auto sm:min-h-52 sm:w-56 lg:w-64" : "md:h-44"}`}>
         {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+          // Grows into the lead photo on the task page.
+          <ViewTransition name={`task-photo-${task.id}`} share="morph" default="none">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+          </ViewTransition>
         ) : (
           <div aria-hidden="true" className={`absolute inset-0 grid place-items-center pb-7 ${row ? "sm:pb-0" : "md:pb-0"}`}>
             <span className="absolute -top-10 -right-8 h-32 w-32 rounded-full bg-brand/10" />

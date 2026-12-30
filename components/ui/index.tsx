@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 import { usePhone, useT } from "@/components/providers";
 import { Icon } from "./icon";
 import { Animation } from "./lottie";
+import { SlidingPill } from "./motion";
 
 export { Icon, Animation };
 
@@ -206,9 +207,10 @@ export function Loaded<D>({ query, skeleton, children }: { query: { data: D | un
 export function Tabs<V extends string>({ value, onChange, tabs, pills }: { value: V; onChange: (v: V) => void; tabs: [V, ReactNode][]; pills?: boolean }) {
   if (pills) {
     return (
-      <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto">
+      <div role="tablist" className="no-scrollbar relative flex gap-1 overflow-x-auto">
+        <SlidingPill className="rounded-full bg-linear-to-r from-brand to-brand-deep" />
         {tabs.map(([key, label]) => (
-          <button key={key} role="tab" type="button" aria-selected={value === key} onClick={() => onChange(key)} className={`h-12 shrink-0 rounded-full px-4 text-[12.5px] font-semibold whitespace-nowrap ${value === key ? "bg-linear-to-r from-brand to-brand-deep text-on-brand" : "text-muted"}`}>
+          <button key={key} role="tab" type="button" data-active={value === key} aria-selected={value === key} onClick={() => onChange(key)} className={`relative h-12 shrink-0 rounded-full px-4 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-300 ${value === key ? "text-on-brand" : "text-muted"}`}>
             {label}
           </button>
         ))}
@@ -216,9 +218,10 @@ export function Tabs<V extends string>({ value, onChange, tabs, pills }: { value
     );
   }
   return (
-    <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl bg-surface-alt p-1">
+    <div role="tablist" className="no-scrollbar relative flex gap-1 overflow-x-auto rounded-2xl bg-surface-alt p-1">
+      <SlidingPill className="rounded-xl bg-surface shadow-card" />
       {tabs.map(([key, label]) => (
-        <button key={key} role="tab" type="button" aria-selected={value === key} onClick={() => onChange(key)} className={`h-10 flex-1 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition ${value === key ? "bg-surface text-ink shadow-card max-md:text-brand-ink" : "text-muted"}`}>
+        <button key={key} role="tab" type="button" data-active={value === key} aria-selected={value === key} onClick={() => onChange(key)} className={`relative h-10 flex-1 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-colors duration-300 ${value === key ? "text-ink max-md:text-brand-ink" : "text-muted hover:text-ink"}`}>
           {label}
         </button>
       ))}

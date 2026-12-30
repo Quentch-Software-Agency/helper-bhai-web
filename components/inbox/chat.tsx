@@ -56,7 +56,7 @@ export function Chat({ messages, onSend, busy, placeholder, attach, maxLength = 
     <>
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.map((m) => (
-          <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
+          <div key={m.id} className={`bubble flex ${m.mine ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${m.mine ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-surface-alt"}`}>
               {!m.mine && m.from && <p className="text-[11px] font-bold text-brand-ink">{m.from}</p>}
               {m.media && <Media {...m.media} onLoad={() => m.id === messages.at(-1)?.id && end.current?.scrollIntoView({ block: "nearest" })} />}

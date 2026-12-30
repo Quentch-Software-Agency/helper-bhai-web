@@ -20,16 +20,18 @@
 :root {
   --btn-weight: 700;
   --btn-primary-bg: var(--brand);
-  --btn-primary-shadow: none;
+  --btn-primary-shadow: 0 10px 22px -12px var(--brand); --btn-lift: -1px;
   --btn-off-bg: var(--line); --btn-off-fg: var(--muted); --btn-off-opacity: 1;
   --btn-2-bg: transparent; --btn-2-line: var(--ink); --btn-danger-line: transparent;
   --chip-fg: var(--ink); --chip-size: 12.5px; --chip-weight: 600; --chip-on-bg: var(--brand); --chip-on-fg: var(--on-brand);
   --badge-pad: 4px 8px;
-  --card-shadow: none;
+  --card-shadow: 0 1px 2px var(--shade), 0 14px 32px -18px var(--shade);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 0.2s; --medium: 0.35s; --slow: 0.5s;
 }
 [data-ui="admin"] {
   --btn-weight: 600;
-  --btn-primary-bg: var(--brand); --btn-primary-shadow: 0 0 #0000;
+  --btn-primary-bg: var(--brand); --btn-primary-shadow: 0 0 #0000; --btn-lift: 0;
   --btn-off-bg: var(--brand); --btn-off-fg: var(--on-brand); --btn-off-opacity: 0.5;
   --btn-2-bg: var(--surface); --btn-2-line: var(--line); --btn-danger-line: color-mix(in srgb, var(--error) 30%, transparent);
   --chip-fg: var(--muted); --chip-size: 14px; --chip-weight: 500; --chip-on-bg: var(--ink); --chip-on-fg: var(--bg);
@@ -65,6 +67,7 @@
   .btn { @apply inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-[15px] transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50; font-weight: var(--btn-weight); }
   .btn-sm { @apply h-10 rounded-lg px-4 text-sm; }
   .btn-primary { @apply text-on-brand hover:brightness-105; background: var(--btn-primary-bg); box-shadow: var(--btn-primary-shadow); }
+  .btn-primary:not(:disabled):hover { translate: 0 var(--btn-lift); }
   .btn-primary:disabled:not([aria-busy="true"]) { background: var(--btn-off-bg); color: var(--btn-off-fg); box-shadow: none; opacity: var(--btn-off-opacity); }
   .btn-secondary { @apply border text-ink hover:bg-surface-alt; background: var(--btn-2-bg); border-color: var(--btn-2-line); }
   .btn-ghost { @apply text-muted hover:bg-surface-alt hover:text-ink; }
@@ -99,15 +102,13 @@
   .field-box:has(> .field-icon) .input { padding-left: 44px; }
   .field-icon { display: inline-block !important; position: absolute; z-index: 1; top: 16px; left: 14px; color: var(--muted); pointer-events: none; }
 
-  .press { transition: transform 0.11s; }
-  .press:active { transform: scale(0.97); }
   .rise { animation: rise 0.42s cubic-bezier(0.33, 1, 0.68, 1) backwards; animation-delay: calc(min(var(--i, 0), 8) * 55ms); }
   .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
   html[lang="en"] .eyebrow { letter-spacing: 1.4px; }
 
   /* A divided card on wide screens, separate tiles on phones. */
   .rows { display: flex; flex-direction: column; gap: 8px; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .rows > * { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+  .rows > * { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--card-shadow); }
 
   dialog.sheet[open] { animation: sheet 0.3s cubic-bezier(0.33, 1, 0.68, 1); }
 }
@@ -123,7 +124,100 @@
 @keyframes progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @keyframes pop { from { opacity: 0; transform: translateY(12px); } }
 .pop { animation: pop 0.2s ease-out; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- Depth, glass and motion (customer pages; the admin console opts out) ---- */
+
+.press { transition: scale 0.11s, translate var(--medium) var(--ease), box-shadow var(--medium) var(--ease), background-color var(--fast), border-color var(--fast); }
+.press:active { scale: 0.97; }
+
+/* Soft colour behind every page. Plain gradients cost far less than blurred shapes. */
+body:not(:has([data-ui="admin"]))::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42rem 34rem at 100% 0%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 70%),
+    radial-gradient(40rem 36rem at 0% 45%, color-mix(in srgb, #2f5bb7 10%, transparent), transparent 70%),
+    radial-gradient(44rem 30rem at 75% 100%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%);
+}
+
+/* Frosted surfaces. The header draws its own on ::before, so the menu inside it can blur too. */
+.glass, header[data-site-header]::before {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+}
+.glass { box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent), var(--card-shadow); }
+header[data-site-header]::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+
+body:not(:has([data-ui="admin"])) dialog.sheet {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+}
+body:not(:has([data-ui="admin"])) dialog.sheet::backdrop {
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade var(--medium) var(--ease);
+}
+@media (min-width: 640px) {
+  body:not(:has([data-ui="admin"])) dialog.sheet[open] { animation: zoom var(--medium) var(--ease); }
+}
+body:not(:has([data-ui="admin"])) .toast {
+  background: color-mix(in srgb, #101d32 82%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+
+body:not(:has([data-ui="admin"])) .skeleton {
+  background: linear-gradient(100deg, var(--surface-alt) 40%, var(--surface) 50%, var(--surface-alt) 60%) 0 0 / 250% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* The newest chat message eases in. */
+body:not(:has([data-ui="admin"])) .bubble:nth-last-child(2) { animation: rise-small var(--medium) var(--ease); }
+
+/* Fades up once when scrolled into view (components/ui/motion.tsx sets the flag). */
+[data-reveal] { transition: opacity var(--slow) var(--ease), translate var(--slow) var(--ease); transition-delay: calc(min(var(--i, 0), 8) * 70ms); }
+[data-reveal="wait"] { opacity: 0; translate: 0 20px; }
+
+/* The highlight that glides between tabs. It jumps the first time it is placed. */
+.pill { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+.pill[data-ready] { transition: translate var(--medium) var(--ease), width var(--medium) var(--ease), height var(--medium) var(--ease); }
+
+/* Entrance for the first screen of a page; runs once per visit. */
+.enter { animation: rise var(--slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+
+details::details-content { height: 0; overflow: clip; transition: height var(--medium) var(--ease), content-visibility var(--medium) allow-discrete; }
+details[open]::details-content { height: auto; }
+:root { interpolate-size: allow-keywords; }
+
+/* Page changes. */
+::view-transition { pointer-events: none; }
+::view-transition-old(.page) { animation: 0.15s ease-in both page-out; }
+::view-transition-new(.page) { animation: var(--medium) var(--ease) 0.08s both rise-small; }
+::view-transition-group(.morph) { animation-duration: 0.4s; animation-timing-function: var(--ease); }
+::view-transition-old(.morph), ::view-transition-new(.morph) { height: 100%; object-fit: cover; }
+/* Named only while a change runs: a permanent name would stop the menu blurring the page. */
+html:active-view-transition header[data-site-header] { view-transition-name: site-header; }
+::view-transition-group(site-header) { z-index: 100; animation: none; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes zoom { from { opacity: 0; scale: 0.94; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes rise-small { from { opacity: 0; translate: 0 6px; } }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, header[data-site-header]::before { background: var(--surface); }
+  body:not(:has([data-ui="admin"])) dialog.sheet { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, header[data-site-header]::before { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body:not(:has([data-ui="admin"])) dialog.sheet { background: var(--surface); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  [data-reveal="wait"] { opacity: 1; translate: none; }
+  details::details-content { transition: none !important; }
+}
+@media print { [data-reveal="wait"] { opacity: 1; translate: none; } }
 
 /* Code entry: the box being typed in lights up while the hidden input has focus. */
 div:has(> .code-input:focus) > .code-active {

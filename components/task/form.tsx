@@ -9,6 +9,7 @@ import { RequireAuth, Screen } from "@/components/shell/shell";
 import { VerifiedOnly } from "@/components/verify/gate";
 import { useCategories, useMe, usePhone, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
+import { Reveal } from "@/components/ui/motion";
 import { api } from "@/lib/api";
 import type { Me, Task, TaskLocation } from "@/lib/api/types";
 import { amount } from "@/lib/format";
@@ -283,13 +284,13 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
 /** One part of the phone form. */
 function Card({ title, hint, index, children }: { title: string; hint?: string; index: number; children: React.ReactNode }) {
   return (
-    <section className="rise rounded-3xl border border-line bg-surface p-4" style={{ "--i": index } as React.CSSProperties}>
+    <Reveal as="section" index={index % 3} className="rounded-3xl border border-line bg-surface p-4 shadow-card">
       <h2 className="mb-3 flex items-baseline gap-2 text-base font-semibold">
         {title}
         {hint && <span className="text-[12.5px] font-normal text-muted">{hint}</span>}
       </h2>
       {children}
-    </section>
+    </Reveal>
   );
 }
 

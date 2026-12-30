@@ -46,7 +46,7 @@ function Stats({ profile }: { profile: Profile }) {
 function Identity({ profile, children }: { profile: Profile; children?: ReactNode }) {
   const { t, lang } = useT();
   return (
-    <section className="card flex items-center gap-4 p-5">
+    <section className="card enter flex items-center gap-4 bg-linear-to-br from-surface via-surface to-brand-soft p-5">
       <Avatar name={profile.full_name} src={api.photoUrl("avatars", profile.photo_path)} className="h-20 w-20 text-2xl" />
       <div className="min-w-0 flex-1">
         <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
@@ -65,7 +65,7 @@ export function ProfilePage() {
   return <RequireAuth>{(me) => <Own me={me} />}</RequireAuth>;
 }
 
-const rowClass = "flex w-full items-center gap-3 p-4 text-left max-md:p-3 max-md:text-[12.5px]";
+const rowClass = "flex w-full items-center gap-3 transition-colors p-4 text-left max-md:p-3 max-md:text-[12.5px]";
 const RowIcon = ({ name }: { name: string }) => (
   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-alt text-lg max-md:rounded-full max-md:bg-brand-soft max-md:text-[13px] max-md:text-brand-ink"><Icon name={name} /></span>
 );
@@ -81,7 +81,7 @@ function Row({ icon, label, href, hint }: { icon: string; label: string; href: s
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>
     <h2 className="eyebrow mb-2 text-[13px] font-semibold text-muted">{title}</h2>
-    <div className="card divide-y divide-line overflow-hidden max-md:shadow-none">{children}</div>
+    <div className="card divide-y divide-line overflow-hidden">{children}</div>
   </section>
 );
 

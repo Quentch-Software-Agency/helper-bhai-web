@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useT } from "@/components/providers";
 import { Screen } from "@/components/shell/shell";
 import { Icon } from "@/components/ui";
+import { Reveal } from "@/components/ui/motion";
 import { date } from "@/lib/format";
 import legal from "@/lib/legal.json";
 
@@ -37,11 +38,11 @@ export function PolicyPage({ slug }: { slug: PolicySlug }) {
           <Link key={d.slug} href={`/${d.slug}`} className={`chip ${d.slug === slug ? "chip-on" : ""}`}>{d.title[lang]}</Link>
         ))}
       </nav>
-      <article className="card p-5 leading-relaxed sm:p-8">
+      <Reveal><article className="card p-5 leading-relaxed sm:p-8">
         <p className="font-medium">{policy.intro[lang]}</p>
         <Sections policy={policy} />
         {policy.notice && <p className="mt-6 rounded-xl bg-accent-soft p-4 text-accent-ink">{policy.notice[lang]}</p>}
-      </article>
+      </article></Reveal>
       <h2 className="mt-8 mb-3 text-lg font-bold">{t("relatedPolicies")}</h2>
       <div className="space-y-2">
         {(legal.related as Policy[]).map((p) => (

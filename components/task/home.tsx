@@ -5,6 +5,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Fresh, useCategories, useMe, usePhone, useT } from "@/components/providers";
+import { PageTransition, Reveal } from "@/components/ui/motion";
 import { Button, Empty, Icon, Input, LoadError, Modal, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Category, FeedQuery } from "@/lib/api/types";
@@ -53,9 +54,13 @@ function writeFilters(patch: Partial<Filters>) {
 
 export function BrowsePage() {
   return (
-    <Fresh>
-      <BrowseTasks />
-    </Fresh>
+    <PageTransition>
+      <div>
+        <Fresh>
+          <BrowseTasks />
+        </Fresh>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -140,7 +145,7 @@ function BrowseTasks() {
         ))}
       </div>
       {/* Pinned under the site header. */}
-      <div className="sticky top-[calc(65px+env(safe-area-inset-top))] z-20 -mx-4 mt-1 flex items-center gap-3 border-b border-line bg-bg px-4 py-2.5 sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="sticky top-[calc(65px+env(safe-area-inset-top))] glass z-20 -mx-4 mt-1 flex items-center gap-3 border-b border-line px-4 py-2.5 sm:-mx-6 sm:px-6 lg:hidden">
         <Button variant="secondary" small onClick={() => setSheet(true)}>
           <Icon name="filter" />{t("filtersTitle")}{inSheet > 0 && ` (${inSheet.toLocaleString(lang)})`}
         </Button>
@@ -173,9 +178,9 @@ function BrowseTasks() {
           {!!tasks?.length && (
             <ul className={`space-y-3 transition-opacity ${switching ? "opacity-50" : ""}`}>
               {tasks.map((task, i) => (
-                <li key={task.id} className="rise" style={{ "--i": i % 9 } as React.CSSProperties}>
+                <Reveal as="li" index={i % 3} key={task.id}>
                   <TaskCard task={task} row />
-                </li>
+                </Reveal>
               ))}
             </ul>
           )}

@@ -68,7 +68,7 @@ function WalletView({ me }: { me: Me }) {
                   </div>
                 </section>
               ) : (
-                <section className="hero rounded-3xl p-6 text-white shadow-pop">
+                <section className="hero enter rounded-3xl p-6 text-white shadow-[0_28px_56px_-28px_var(--brand)]">
                   <p className="text-white/70">{t("totalBalance")}</p>
                   <p className="text-4xl font-extrabold">{taka(data.balance)}</p>
                   <p className="mt-2 flex items-center gap-1.5 text-sm text-accent"><Icon name="lock" />{t("lockedInEscrow", { amount: amount(data.locked) })}</p>

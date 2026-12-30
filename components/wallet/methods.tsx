@@ -6,6 +6,7 @@ import { useShowError, useT, useToast } from "@/components/providers";
 import { OtpForm } from "@/components/auth/otp";
 import { RequireAuth, Screen } from "@/components/shell/shell";
 import { Badge, Button, Confirm, Empty, Field, Icon, Input, Loaded, Modal, Select } from "@/components/ui";
+import { Reveal } from "@/components/ui/motion";
 import { api } from "@/lib/api";
 import type { Enum, Me, PaymentMethod, WalletKind } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -34,7 +35,7 @@ function Methods({ me }: { me: Me }) {
         {(rows) => rows.length ? <ul className="space-y-3">{rows.map((m) => <MethodRow key={m.id} method={m} />)}</ul> : <Empty animation="wallet" title={t("noSavedMethods")} />}
       </Loaded>
       <h2 className="eyebrow mt-8 mb-3 font-semibold max-md:mt-6 max-md:mb-2">{t("addMethod")}</h2>
-      <div className="grid gap-3 max-md:gap-2 sm:grid-cols-2">
+      <Reveal className="grid gap-3 max-md:gap-2 sm:grid-cols-2">
         {addable.map(([kind, icon, title, body]) => (
           <button key={kind} type="button" onClick={() => setAdding(kind)} className="card press p-5 text-left transition hover:border-brand/40 max-md:flex max-md:items-center max-md:gap-3 max-md:border-brand/30 max-md:bg-brand-soft max-md:p-3 max-md:shadow-none">
             <span className="mb-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-xl text-brand-ink max-md:mb-0 max-md:h-6 max-md:w-6 max-md:text-[19px]"><Icon name={icon} /></span>
@@ -45,7 +46,7 @@ function Methods({ me }: { me: Me }) {
             <Icon name="plus" className="text-brand-ink md:!hidden" />
           </button>
         ))}
-      </div>
+      </Reveal>
       {adding === "bank" && <AddBank onClose={() => setAdding(null)} />}
       {adding === "card" && <AddCard onClose={() => setAdding(null)} />}
       {adding && adding !== "bank" && adding !== "card" && <AddWallet kind={adding} onClose={() => setAdding(null)} />}

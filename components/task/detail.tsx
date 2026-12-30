@@ -1,10 +1,10 @@
 "use client";
 
 import { PrivateAddress, TravelDistance } from "@/components/location";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, ViewTransition, type ReactNode } from "react";
 import { Fresh, useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
 import { Screen } from "@/components/shell/shell";
 import { Animation, Avatar, Badge, Button, Confirm, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, SkeletonList, Stars, Textarea } from "@/components/ui";
@@ -22,7 +22,9 @@ export function TaskPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const { t } = useT();
   const me = useMe();
-  const task = useQuery({ queryKey: ["tasks", "one", taskId, me.data?.id], queryFn: () => api.task(taskId), enabled: !me.isPending });
+  const client = useQueryClient();
+  // The row from the list shows at once, so its photo can grow into place.
+  const task = useQuery({ queryKey: ["tasks", "one", taskId, me.data?.id], queryFn: () => api.task(taskId), enabled: !me.isPending, placeholderData: () => listed(client, taskId) });
   return (
     <Screen title={t("taskDetailTitle")} back="/" plain>
       <Loaded query={task}>
@@ -37,6 +39,42 @@ export function TaskPage() {
         }
       </Loaded>
     </Screen>
+  );
+}
+
+/** This task as a list on screen already holds it. */
+function listed(client: QueryClient, id: string) {
+  type Rows = (Task | { task: Task })[] | { pages?: { rows: Task[] }[] };
+  for (const [, data] of client.getQueriesData<Rows>({ queryKey: ["tasks"] })) {
+    const rows = Array.isArray(data) ? data.map((row) => ("task" in row ? row.task : row)) : data?.pages?.flatMap((page) => page.rows);
+    const found = rows?.find((row) => row?.id === id);
+    if (found) return found;
+  }
+}
+
+/** A large first photo, the rest as thumbnails; each opens full size. */
+function Gallery({ task, photos }: { task: Task; photos: string[] }) {
+  if (!photos.length) return null;
+  const [lead, ...rest] = photos;
+  return (
+    <div className="space-y-3">
+      <a href={lead} target="_blank" rel="noreferrer" className="group block aspect-[4/3] overflow-hidden rounded-2xl shadow-card sm:aspect-[16/9]">
+        <ViewTransition name={`task-photo-${task.id}`} share="morph" default="none">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={lead} alt={task.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+        </ViewTransition>
+      </a>
+      {rest.length > 0 && (
+        <div className="no-scrollbar flex gap-3 overflow-x-auto">
+          {rest.map((src) => (
+            <a key={src} href={src} target="_blank" rel="noreferrer" className="press h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-line">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt={task.title} className="h-full w-full object-cover" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -61,6 +99,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           <article className="card p-5 sm:p-7">
+            {photos.length > 0 && <div className="mb-5"><Gallery task={task} photos={photos} /></div>}
             <div className="flex items-start gap-4">
               <CategoryIcon category={category} className="h-14 w-14 text-2xl" />
               <div className="min-w-0">
@@ -80,16 +119,6 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             </div>
             <h2 className="mt-5 mb-1.5 font-semibold">{t("descriptionTitle")}</h2>
             <p className="break-words whitespace-pre-line">{task.description}</p>
-            {photos.length > 0 && (
-              <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5">
-                {photos.map((src) => (
-                  <a key={src} href={src} target="_blank" rel="noreferrer" className="aspect-square overflow-hidden rounded-xl border border-line">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={task.title} className="h-full w-full object-cover" />
-                  </a>
-                ))}
-              </div>
-            )}
           </article>
 
           {(isPoster || isHelper) && (task.status === "assigned" || task.status === "in_progress") && <TravelDistance task={task} poster={isPoster} />}
@@ -205,16 +234,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
         <Person id={task.poster_id} name={posterName} caption={t("postedBy", { name: posterName })} />
       </div>
 
-      {photos.length > 0 && (
-        <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6">
-          {photos.map((src) => (
-            <a key={src} href={src} target="_blank" rel="noreferrer" className="shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={task.title} className="h-[200px] w-[280px] rounded-3xl object-cover" />
-            </a>
-          ))}
-        </div>
-      )}
+      <Gallery task={task} photos={photos} />
 
       <div className="rise flex items-center gap-3 rounded-3xl border border-brand/30 bg-linear-to-r from-brand-soft to-surface p-4" style={{ "--i": 1 } as React.CSSProperties}>
         <div className="flex-1">
@@ -289,7 +309,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
       {action && (
         <>
           <div className="h-14" />
-          <div className="fixed inset-x-0 bottom-0 z-30 bg-bg px-6 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))]">{action}</div>
+          <div className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line px-6 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">{action}</div>
         </>
       )}
       {bidding && <BidForm task={task} bid={mine} onClose={() => setBidding(false)} />}

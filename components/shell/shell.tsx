@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Fresh, useCategories, useMe, usePhone, usePrefs, useT } from "@/components/providers";
 import { ModeCard, modeOf } from "@/components/shell/mode";
 import { categoryName } from "@/components/task/shared";
+import { PageTransition, SlidingPill } from "@/components/ui/motion";
 import { Animation, Avatar, Empty, Icon, LinkButton, Modal, PageHeader, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
@@ -92,12 +93,13 @@ export function Header() {
   const chatUnread = useChatUnread();
   const iconButton = "border border-line bg-surface text-ink hover:border-brand/30 hover:bg-brand-soft hover:text-brand-ink";
   return (
-    <header data-site-header className={`sticky top-0 z-40 border-b border-line bg-bg pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:z-60`}>
+    <header data-site-header className="sticky top-0 z-40 border-b border-line/70 pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:z-60">
       <div className="shell flex h-16 items-center gap-4 max-sm:gap-2 max-sm:px-4">
         <Logo />
-        <nav className="ml-4 hidden items-center gap-1 lg:flex">
+        <nav className="relative ml-4 hidden items-center gap-1 lg:flex">
+          <SlidingPill className="rounded-full bg-brand-soft" />
           {navTabs(me, tabs.slice(0, 4)).map((tab) => (
-            <Link key={tab.href} href={tab.href} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${isActive(path, tab.href) ? "bg-brand-soft text-brand-ink" : "text-muted hover:bg-surface-alt hover:text-ink"}`}>
+            <Link key={tab.href} href={tab.href} data-active={isActive(path, tab.href)} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`relative rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-300 ${isActive(path, tab.href) ? "text-brand-ink" : "text-muted hover:bg-surface-alt hover:text-ink"}`}>
               {t(tab.label)}
             </Link>
           ))}
@@ -161,8 +163,8 @@ function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; butt
       {open && (
         <>
           {/* Placed from the header: its blur would trap a `fixed` child. */}
-          <div aria-hidden="true" onClick={close} className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] bg-navy/45" />
-          <div id={id} className="pop absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain border-b border-line bg-surface text-ink shadow-pop">
+          <div aria-hidden="true" onClick={close} className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] bg-navy/45 [animation:fade_var(--medium)_var(--ease)]" />
+          <div id={id} className="glass pop !bg-surface/92 absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain border-b border-line text-ink !shadow-pop">
             <div className="shell space-y-4 py-3 max-sm:px-4 lg:py-6">
               <div className="space-y-4 lg:hidden">
                 <nav className="space-y-0.5">
@@ -242,9 +244,10 @@ function ModeSwitch({ me }: { me: Me }) {
     },
   });
   return (
-    <div className="hidden items-center gap-1 rounded-full border border-line bg-surface-alt p-1 lg:flex" role="group" aria-label={t("switchMode")}>
+    <div className="relative hidden items-center gap-1 rounded-full border border-line bg-surface-alt p-1 lg:flex" role="group" aria-label={t("switchMode")}>
+      <SlidingPill className="rounded-full bg-brand" />
       {(["seeker", "helper"] as const).map((next) => (
-        <button key={next} type="button" disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${mode === next ? "bg-brand text-on-brand" : "text-muted hover:text-ink"}`}>
+        <button key={next} type="button" data-active={mode === next} disabled={change.isPending} onClick={() => mode !== next && change.mutate(next)} className={`relative rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-300 ${mode === next ? "text-on-brand" : "text-muted hover:text-ink"}`}>
           {t(next === "seeker" ? "helpSeekerMode" : "helperMode")}
         </button>
       ))}
@@ -333,6 +336,7 @@ export function Screen({ title, subtitle, back, wideBack, actions, wideActions, 
 }) {
   const phone = usePhone();
   return (
+    <PageTransition>
     <div className={phone ? "" : `shell py-8 ${className}`}>
       {phone ? (
         <ScreenHeader title={title} subtitle={subtitle} back={back} actions={actions} tabs={below} />
@@ -341,6 +345,7 @@ export function Screen({ title, subtitle, back, wideBack, actions, wideActions, 
       )}
       <div className={phone ? `shell pt-2 pb-6 ${className}` : undefined}>{children}</div>
     </div>
+    </PageTransition>
   );
 }
 
@@ -353,7 +358,7 @@ function SiteFooter() {
   const heading = "mb-3 font-bold text-white";
   const link = "block py-1 hover:text-white";
   return (
-    <footer className="border-t border-white/10 bg-navy text-sm text-white/70">
+    <footer className="hero border-t border-white/10 text-sm text-white/70">
       <div className="shell grid gap-8 py-12 max-sm:px-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo light />
