@@ -13,6 +13,13 @@ export const passwordMin = 8;
 export const otpLength = 6;
 export const otpResendSeconds = 30;
 export const feedPageSize = 9;
+/** The browse page's orders: the column, and whether it ascends. */
+export const feedSorts = {
+  newest: ["created_at", false], oldest: ["created_at", true],
+  budget: ["budget", false], budget_low: ["budget", true],
+  fewest_bids: ["bids_count", true], most_bids: ["bids_count", false],
+} as const;
+export type FeedSort = keyof typeof feedSorts;
 
 export const districts = ["Dhaka", "Narayanganj", "Gazipur", "Chittagong", "Cox's Bazar", "Sylhet", "Rajshahi", "Khulna", "Barishal", "Rangpur", "Mymensingh"];
 export const dhakaAreas = ["Mirpur 1", "Mirpur 2", "Mirpur 10", "Mirpur 11", "Mirpur 12", "Mirpur 13", "Pallabi", "Rupnagar", "Kafrul", "Gulshan 1", "Gulshan 2", "Banani", "Baridhara", "Uttara Sector 1", "Uttara Sector 3", "Uttara Sector 4", "Uttara Sector 6", "Uttara Sector 7", "Uttara Sector 10", "Uttara Sector 11", "Dhanmondi", "Mohammadpur", "Lalmatia", "Shyamoli", "Adabor", "Rayer Bazar", "Mohakhali", "Tejgaon", "Farmgate", "Karwan Bazar", "Bashundhara R/A", "Aftabnagar", "Badda", "Rampura", "Khilgaon", "Malibagh", "Mouchak", "Hatirjheel", "Eskaton", "Segunbagicha", "Motijheel", "Paltan", "Dilkusha", "Purana Paltan", "Wari", "Nawabpur", "Chawkbazar", "Lalbagh", "Hazaribagh", "Kamrangirchar", "Jatrabari", "Demra", "Shantiganj", "Shewrapara", "Kazipara", "Pirerbagh", "Savar", "Ashulia", "Keraniganj", "Tongi"];

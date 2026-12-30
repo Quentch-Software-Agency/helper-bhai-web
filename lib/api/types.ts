@@ -1,3 +1,4 @@
+import type { FeedSort } from "@/lib/rules";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Tables = Database["public"]["Tables"];
@@ -32,7 +33,14 @@ export type Me = { id: string; profile: Profile; details: ProfilePrivate };
 
 export type Page<T> = { rows: T[]; next: string | null };
 /** `within`: only tasks at most this many km from the viewer's saved position. */
-export type FeedQuery = { category?: string; district?: string; search?: string; within?: number; cursor?: string | null };
+export type FeedQuery = {
+  category?: string; district?: string; search?: string; within?: number;
+  /** Budget range, both ends included. */
+  min?: number; max?: number;
+  /** The default is the newest. */
+  sort?: FeedSort;
+  cursor?: string | null;
+};
 export type BidLocation = { bid_id: string; district: string | null; area: string | null; distance_km: number | null };
 /** `from` and `to` are days (YYYY-MM-DD), both included. */
 export type ListQuery = { page?: number; search?: string; status?: string; from?: string; to?: string };
@@ -41,7 +49,7 @@ export const adminPageSize = 20;
 
 export type TaskDraft = {
   title: string; description: string; category_id: string; budget: number;
-  payment_type: Enum<"payment_type">; district: string; area: string | null; show_area: boolean;
+  district: string; area: string | null; show_area: boolean;
   /** Stored photo paths to keep, followed by new files to upload. */
   keep: string[]; files: File[];
   /** Exact position and private directions; kept from everyone but the hired helper. */

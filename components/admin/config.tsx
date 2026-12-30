@@ -166,7 +166,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
   const admin = useIsAdmin();
   const numbers: [keyof Settings, Key][] = [["commission_percent", "settingCommission"], ["top_up_min", "settingTopUpMin"], ["top_up_max", "settingTopUpMax"], ["withdraw_min", "settingWithdrawMin"]];
   const valid = s.commission_percent >= 0 && s.commission_percent <= 50 && s.top_up_min > 0 && s.top_up_max >= s.top_up_min && s.withdraw_min >= 100 && (!s.support_whatsapp || /^\+?\d{8,15}$/.test(s.support_whatsapp));
-  const switches: [keyof Settings, Key, Key?][] = [["cash_enabled", "settingCash"], ["allow_dev_top_up", "settingDevTopUp", "settingDevTopUpWarn"], ["show_test_otp", "settingTestOtp", "settingTestOtpWarn"], ["enforce_policy_acceptance", "settingEnforcePolicy", "settingEnforcePolicyWarn"]];
+  const switches: [keyof Settings, Key, Key?][] = [["allow_dev_top_up", "settingDevTopUp", "settingDevTopUpWarn"], ["show_test_otp", "settingTestOtp", "settingTestOtpWarn"], ["enforce_policy_acceptance", "settingEnforcePolicy", "settingEnforcePolicyWarn"]];
   const warning = (text: ReactNode) => <p className="mt-2 rounded-xl bg-error/10 p-3 text-[13px] text-error">{text}</p>;
   return (
     <div className="card max-w-2xl space-y-5 p-5 sm:p-6">

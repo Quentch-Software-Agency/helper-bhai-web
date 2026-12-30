@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Fresh, useCategories, useMe, usePhone, usePrefs, useT } from "@/components/providers";
-import { ModeCard } from "@/components/shell/mode";
+import { ModeCard, modeOf } from "@/components/shell/mode";
 import { categoryName } from "@/components/task/shared";
 import { Animation, Avatar, Empty, Icon, LinkButton, Modal, PageHeader, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -75,6 +75,8 @@ const tabs: { href: string; label: Key; icon: string; active?: string }[] = [
   { href: "/wallet", label: "navWallet", icon: "wallet", active: "wallet_fill" },
   { href: "/profile", label: "navProfile", icon: "user", active: "user_fill" },
 ];
+/** Seekers post work rather than look for it, so the navbar leaves out Browse. */
+const navTabs = (me: Me | null | undefined, list: typeof tabs) => (me && modeOf(me) === "seeker" ? list.filter((tab) => tab.href !== "/browse") : list);
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 /** The site's header. Below `lg` the links and settings move into its menu. */
@@ -90,7 +92,7 @@ export function Header() {
       <div className="shell flex h-16 items-center gap-4 max-sm:gap-2 max-sm:px-4">
         <Logo />
         <nav className="ml-4 hidden items-center gap-1 lg:flex">
-          {tabs.slice(0, 4).map((tab) => (
+          {navTabs(me, tabs.slice(0, 4)).map((tab) => (
             <Link key={tab.href} href={tab.href} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${isActive(path, tab.href) ? "bg-brand-soft text-brand-ink" : "text-muted hover:bg-surface-alt hover:text-ink"}`}>
               {t(tab.label)}
             </Link>
@@ -146,7 +148,7 @@ function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; butt
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [open]);
-  const links = [...tabs, { href: "/messages", label: "chatTitle" as Key, icon: "chat", active: undefined }, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
+  const links = [...navTabs(me, tabs), { href: "/messages", label: "chatTitle" as Key, icon: "chat", active: undefined }, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
   return (
     <div>
       <button ref={button} type="button" onClick={() => setOpen(!open)} className={`${buttonClass} grid h-10 w-10 place-items-center rounded-full text-lg`} aria-label={t("menu")} aria-expanded={open} aria-controls={id}>

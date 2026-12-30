@@ -7,10 +7,10 @@ import { useState } from "react";
 import { TaskPinFields, usePlaces, type TaskPin } from "@/components/location";
 import { RequireAuth, Screen } from "@/components/shell/shell";
 import { VerifiedOnly } from "@/components/verify/gate";
-import { useCategories, useMe, usePhone, useSettings, useShowError, useT, useToast } from "@/components/providers";
+import { useCategories, useMe, usePhone, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { Enum, Me, Task, TaskLocation } from "@/lib/api/types";
+import type { Me, Task, TaskLocation } from "@/lib/api/types";
 import { amount } from "@/lib/format";
 import { districts, hasContactInfo, task as rules } from "@/lib/rules";
 import { CategoryGlyph, categoryName } from "./shared";
@@ -59,7 +59,6 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   const toast = useToast();
   const showError = useShowError();
   const categories = useCategories().data ?? [];
-  const cash = useSettings().data?.cash_enabled ?? false;
   const places = usePlaces().data ?? [];
   const me = useMe().data;
   const [title, setTitle] = useState(task?.title ?? "");
@@ -71,7 +70,6 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   const [district, setDistrict] = useState(task?.district ?? "");
   const [area, setArea] = useState(task?.area ?? "");
   const [showArea, setShowArea] = useState(task?.show_area ?? true);
-  const [payment, setPayment] = useState<Enum<"payment_type">>(task?.payment_type ?? "wallet");
   const [keep, setKeep] = useState<string[]>(task?.photos ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [tried, setTried] = useState(false);
@@ -100,7 +98,7 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
   const save = useMutation({
     mutationFn: async () => {
       const draft = {
-        title, description, category_id: category, budget: Number(budget), payment_type: payment, district,
+        title, description, category_id: category, budget: Number(budget), district,
         area: area.trim() || null, show_area: showArea, keep, files, location: { lat: pin?.lat ?? null, lng: pin?.lng ?? null, address },
       };
       if (!task) return api.createTask(draft);
@@ -146,7 +144,6 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
     setTried(true);
     if (!Object.values(errors).some(Boolean)) save.mutate();
   };
-  const payments = (["wallet", "cash"] as const).filter((p) => p === "wallet" || cash || task?.payment_type === "cash");
   const photos = (
     <PhotoPicker
       files={files}
@@ -219,17 +216,6 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
           </label>
           {problem(errors.budget)}
         </Card>
-        <Card title={t("paymentTypeLabel")} index={5}>
-          <div className="space-y-2">
-            {payments.map((p) => (
-              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`press flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${payment === p ? "border-brand bg-brand-soft" : "border-line bg-surface-alt"}`}>
-                <Icon name={p === "wallet" ? "shield_check" : "cash"} className={`text-[19px] ${payment === p ? "text-brand-ink" : "text-muted"}`} />
-                <span className="flex-1 text-[12.5px]"><span className="block font-semibold">{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span><span className="block text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span></span>
-                <Icon name={payment === p ? "check_circle" : "circle"} className={`text-[19px] ${payment === p ? "text-brand" : "text-hint"}`} />
-              </button>
-            ))}
-          </div>
-        </Card>
         <Button type="submit" className="w-full" busy={save.isPending}><Icon name={task ? "check" : "send"} />{t(task ? "save" : "postNow")}</Button>
         {picking && <AreaPicker selected={area} options={areaChoices} onPick={(a) => { setArea(a); setPicking(false); }} onClose={() => setPicking(false)} />}
       </form>
@@ -287,17 +273,6 @@ function TaskForm({ task, location }: { task?: Task; location?: TaskLocation | n
         <Field label={t("budgetLabel")} error={tried ? errors.budget : undefined}>
           <Input inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))} placeholder="500" />
         </Field>
-        <div>
-          <span className="mb-1.5 block text-[13px] font-semibold">{t("paymentTypeLabel")}</span>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {payments.map((p) => (
-              <button key={p} type="button" disabled={!!task} aria-pressed={payment === p} onClick={() => setPayment(p)} className={`rounded-xl border p-4 text-left ${payment === p ? "border-brand bg-brand-soft" : "border-line"}`}>
-                <span className="flex items-center gap-2 font-semibold"><Icon name={p === "wallet" ? "shield_check" : "cash"} />{t(p === "wallet" ? "paymentWallet" : "paymentCash")}</span>
-                <span className="mt-1 block text-[12.5px] text-muted">{t(p === "wallet" ? "paymentWalletBody" : "paymentCashBody")}</span>
-              </button>
-            ))}
-          </div>
-        </div>
       </section>
 
       <Button type="submit" className="w-full" busy={save.isPending}>{t(task ? "save" : "postNow")}</Button>

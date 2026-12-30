@@ -4,7 +4,7 @@ import { activityDays, activityTables } from "@/lib/activity";
 import { distanceKm, nearestPlace } from "@/lib/location";
 import { allPermissions, defaultPermissions, hasPermission, type Permission } from "@/lib/permissions";
 import { approxPoint, demoPlaces } from "./places";
-import { commissionOn, feedPageSize, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
+import { commissionOn, feedPageSize, feedSorts, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
 import { isChatVideo, toJpeg } from "@/lib/api/images";
 import { adminPageSize, type Api, type AuditEntry, type Bid, type Enum, type ListQuery, type Listing, type Me, type Notification, type SignUp, type Task, type TaskDraft, type Topic } from "@/lib/api/types";
@@ -208,11 +208,10 @@ export function demoApi(): Api {
   const userByPhone = (phone: string) => load().private.find((p) => p.phone === toStoredPhone(phone) && !p.deleted_at);
   const userByName = (username: string) => load().profiles.find((p) => p.username?.toLowerCase() === username.toLowerCase());
 
-  function checkTask(draft: TaskDraft, before?: DemoDb["tasks"][number]) {
+  function checkTask(draft: TaskDraft) {
     const title = draft.title.trim();
     const description = draft.description.trim();
     if (hasContactInfo(title) || hasContactInfo(description)) fail("contact_info");
-    if (draft.payment_type === "cash" && before?.payment_type !== "cash" && !load().settings.cash_enabled) fail("cash_disabled");
     if (title.length < rules.titleMin || title.length > rules.titleMax) fail("out_of_range");
     if (description.length < rules.descriptionMin || description.length > rules.descriptionMax) fail("out_of_range");
     if (draft.budget < rules.budgetMin || draft.budget > rules.budgetMax) fail("out_of_range");
@@ -399,7 +398,7 @@ export function demoApi(): Api {
         return [{ bid_id: b.id, district: near?.district ?? null, area: near?.area ?? null, distance_km: t.approx_lat == null ? null : km(at, { lat: t.approx_lat, lng: t.approx_lng! }) }];
       });
     },
-    async openTasks({ category, district, search, within, cursor }) {
+    async openTasks({ category, district, search, within, min, max, sort, cursor }) {
       const words = search?.trim().toLowerCase();
       const uid = sessionId();
       const profile = uid ? profileOf(uid) : null;
@@ -409,7 +408,12 @@ export function demoApi(): Api {
         (!category || t.category_id === category) &&
         (!district || t.district === district) &&
         (!within || (distanceTo(t) ?? Infinity) <= within) &&
+        (!min || t.budget >= min) &&
+        (!max || t.budget <= max) &&
         (!words || t.title.toLowerCase().includes(words) || t.description.toLowerCase().includes(words))));
+      // Stable, so ties stay newest first.
+      const [column, ascending] = feedSorts[sort ?? "newest"];
+      all.sort((a, b) => (ascending ? 1 : -1) * (column === "created_at" ? a.created_at.localeCompare(b.created_at) : a[column] - b[column]));
       const start = Number(cursor ?? 0);
       const rows = all.slice(start, start + feedPageSize).map(withNames);
       return { rows: structuredClone(rows), next: start + feedPageSize < all.length ? String(start + feedPageSize) : null };
@@ -482,7 +486,7 @@ export function demoApi(): Api {
         const { keep, files, location, ...row } = draft;
         const taskId = id();
         saveSpot(d, taskId, location);
-        d.tasks.push({ ...row, ...approxPoint(row.district, row.area, row.show_area, location), title: row.title.trim(), description: row.description.trim(), id: taskId, poster_id: uid, photos: [...keep, ...added.slice(0, files.length)], status: "open", helper_id: null, accepted_bid_id: null, agreed_amount: null, work_done: false, poster_reviewed: false, helper_reviewed: false, disputed: false, bids_count: 0, created_at: now(), updated_at: now() });
+        d.tasks.push({ ...row, ...approxPoint(row.district, row.area, row.show_area, location), title: row.title.trim(), description: row.description.trim(), id: taskId, poster_id: uid, payment_type: "wallet", photos: [...keep, ...added.slice(0, files.length)], status: "open", helper_id: null, accepted_bid_id: null, agreed_amount: null, work_done: false, poster_reviewed: false, helper_reviewed: false, disputed: false, bids_count: 0, created_at: now(), updated_at: now() });
         return taskId;
       });
     },
@@ -491,12 +495,11 @@ export function demoApi(): Api {
       tx((d) => {
         const t = taskOf(taskId);
         if (t.poster_id !== actor() || t.status !== "open") fail("not_allowed");
-        checkTask(draft, t);
+        checkTask(draft);
         const before = JSON.stringify([t.title, t.description, t.category_id, t.budget, t.district, t.area, t.photos]);
         const { keep, files, location, ...row } = draft;
         saveSpot(d, taskId, location);
-        // The payment type cannot change after posting.
-        Object.assign(t, row, approxPoint(row.district, row.area, row.show_area, location), { payment_type: t.payment_type, title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...added.slice(0, files.length)], updated_at: now() });
+        Object.assign(t, row, approxPoint(row.district, row.area, row.show_area, location), { title: row.title.trim(), description: row.description.trim(), photos: [...keep, ...added.slice(0, files.length)], updated_at: now() });
         if (before !== JSON.stringify([t.title, t.description, t.category_id, t.budget, t.district, t.area, t.photos])) {
           load().bids.forEach((b) => {
             if (b.task_id === t.id && b.status === "pending") notify(b.helper_id, "task_updated", { title: t.title }, t.id);

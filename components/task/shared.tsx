@@ -70,11 +70,7 @@ export function TaskCard({ task, note }: { task: Task; note?: React.ReactNode })
       <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
         <span className="text-xl font-bold whitespace-nowrap text-brand-ink">{taka(task.agreed_amount ?? task.budget)}</span>
         <span className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-muted"><Icon name="bid" /><span className="truncate">{t("bidsCount", { count: task.bids_count })}</span></span>
-        {task.payment_type === "cash" ? (
-          <Badge><Icon name="cash" />{t("cashPayment")}</Badge>
-        ) : (
-          <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>
-        )}
+        {task.payment_type === "wallet" && <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
       </div>
       {note && <div className="mt-3">{note}</div>}
     </Link>

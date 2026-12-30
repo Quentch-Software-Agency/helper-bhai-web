@@ -40,7 +40,7 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 | Route | Purpose |
 | --- | --- |
 | `/` | Homepage: hero and task search, services, company information, FAQ, contact |
-| `/browse` | Open tasks with category, district and distance filters |
+| `/browse` | Open tasks, searched and filtered by category, district, distance and budget, sorted by date, budget or bids; the filters are in the URL. Left out of the navbar in seeker mode |
 | `/tasks/[taskId]`, `/tasks/[taskId]/edit` | Bids, hiring, progress, payment, disputes, reviews |
 | `/post`, `/my-tasks` | Post and track work |
 | `/wallet`, `/payment-methods` | Balance, escrow, top up, withdrawals, bKash, Nagad, Rocket, bank and card |

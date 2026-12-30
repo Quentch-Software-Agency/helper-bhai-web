@@ -51,7 +51,7 @@ export function TaskDetail() {
           !x ? <Empty title={t("taskNotFound")} /> : (
             <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
               <section className="card space-y-3 p-5">
-                <div className="flex flex-wrap items-center gap-2"><TaskStatus task={x} /><Badge>{t(x.payment_type === "cash" ? "cashPayment" : "paymentWallet")}</Badge></div>
+                <div className="flex flex-wrap items-center gap-2"><TaskStatus task={x} />{x.payment_type === "wallet" && <Badge>{t("paymentWallet")}</Badge>}</div>
                 <h2 className="text-xl font-bold">{x.title}</h2>
                 <p className="whitespace-pre-line">{x.description}</p>
                 <p className="text-muted">{categoryName(categories?.find((c) => c.id === x.category_id), lang)} · {place(x)} · {dateTime(x.created_at, lang)}</p>

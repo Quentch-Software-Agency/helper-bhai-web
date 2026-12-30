@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { feedPageSize, toStoredPhone } from "@/lib/rules";
+import { feedPageSize, feedSorts, toStoredPhone } from "@/lib/rules";
 import { activityDays, activityTables } from "@/lib/activity";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
 import { isChatVideo, toJpeg } from "./images";
@@ -77,9 +77,9 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
   }
 
   async function taskRow(draft: TaskDraft) {
-    const { title, description, category_id, budget, payment_type, district, area, show_area, keep, files } = draft;
+    const { title, description, category_id, budget, district, area, show_area, keep, files } = draft;
     // The position is saved on its own (setTaskLocation).
-    return { category_id, budget, payment_type, district, area, show_area, title: title.trim(), description: description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
+    return { category_id, budget, district, area, show_area, title: title.trim(), description: description.trim(), photos: [...keep, ...(await uploadAll("task-photos", "task", files))] };
   }
 
   return {
@@ -236,7 +236,7 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       ok(await db.from("reviews").select("*, reviewer:profiles!reviews_reviewer_id_fkey(full_name)").eq("reviewee_id", userId).order("created_at", { ascending: false }).limit(50)),
 
     bidLocations: async (taskId) => ok(await db.rpc("bid_locations", { p_task_id: taskId })) as BidLocation[],
-    async openTasks({ category, district, search, within, cursor }) {
+    async openTasks({ category, district, search, within, min, max, sort, cursor }) {
       const current = await this.me();
       let query = db.from("tasks").select(TASK);
       if (current?.profile.role === "seeker" || (current?.profile.role === "both" && current.profile.active_mode === "seeker")) {
@@ -248,17 +248,22 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       if (category) query = query.eq("category_id", category);
       if (district) query = query.eq("district", district);
       if (within) query = query.lte("distance_km", within);
+      if (min) query = query.gte("budget", min);
+      if (max) query = query.lte("budget", max);
+      // The cursor is the last row's value in this column, then its id.
+      const [column, ascending] = feedSorts[sort ?? "newest"];
+      const after = ascending ? "gt" : "lt";
       const words = clean(search);
       const parts: string[] = [];
       if (words) parts.push(`or(title.ilike."*${words}*",description.ilike."*${words}*")`);
       if (cursor) {
-        const [time, id] = cursor.split("|");
-        parts.push(`or(created_at.lt."${time}",and(created_at.eq."${time}",id.lt.${id}))`);
+        const [value, id] = cursor.split("|");
+        parts.push(`or(${column}.${after}."${value}",and(${column}.eq."${value}",id.${after}.${id}))`);
       }
       if (parts.length) query = query.or(`and(${parts.join(",")})`);
-      const rows = ok(await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(feedPageSize)) as Task[];
+      const rows = ok(await query.order(column, { ascending }).order("id", { ascending }).limit(feedPageSize)) as Task[];
       const last = rows.at(-1);
-      return { rows, next: rows.length < feedPageSize || !last ? null : `${last.created_at}|${last.id}` };
+      return { rows, next: rows.length < feedPageSize || !last ? null : `${last[column]}|${last.id}` };
     },
     task: async (id) => {
       const response = await db.from("tasks").select(TASK).eq("id", id).maybeSingle();
@@ -295,16 +300,13 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     },
     async createTask(draft) {
       const poster_id = await uid();
-      const row = ok(await db.from("tasks").insert({ poster_id, ...(await taskRow(draft)) }).select("id").single());
+      const row = ok(await db.from("tasks").insert({ poster_id, payment_type: "wallet", ...(await taskRow(draft)) }).select("id").single());
       // The task is posted either way; without this it shows at its area's centre.
       if (draft.location.lat != null || draft.location.address.trim()) await setTaskLocation(row.id, draft).catch(() => {});
       return row.id;
     },
     async updateTask(id, draft) {
-      // The payment type cannot change after posting.
-      const changes: Partial<Awaited<ReturnType<typeof taskRow>>> = await taskRow(draft);
-      delete changes.payment_type;
-      const rows = ok(await db.from("tasks").update(changes).eq("id", id).select("id"));
+      const rows = ok(await db.from("tasks").update(await taskRow(draft)).eq("id", id).select("id"));
       if (!rows.length) fail("not_allowed");
       await setTaskLocation(id, draft);
     },

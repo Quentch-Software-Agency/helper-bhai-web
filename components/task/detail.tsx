@@ -66,7 +66,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <TaskStatus task={task} />
-                  {task.payment_type === "cash" ? <Badge>{t("cashPayment")}</Badge> : <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
+                  {task.payment_type === "wallet" && <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
                 </div>
                 <h1 className="mt-2 text-2xl font-extrabold break-words">{task.title}</h1>
                 <p className="text-muted">{categoryName(category, lang)} · {timeAgo(task.created_at, t)}</p>
@@ -221,7 +221,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
           <p className="text-[12.5px] text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
           <p className="text-[30px] leading-tight font-extrabold text-brand-ink">{taka(price)}</p>
         </div>
-        {task.payment_type === "cash" ? <Badge><Icon name="cash" />{t("cashPayment")}</Badge> : <Badge tone="brand"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
+        {task.payment_type === "wallet" && <Badge tone="brand"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
       </div>
 
       <Block title={t("descriptionTitle")}>
