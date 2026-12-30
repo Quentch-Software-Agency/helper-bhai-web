@@ -64,8 +64,8 @@ function Hero({ helper }: { helper: boolean }) {
     const value = text.trim();
     router.push(value ? `/browse?search=${encodeURIComponent(value)}` : "/browse");
   };
-  const post = <LinkButton key="post" href="/post" variant={helper ? "secondary" : "primary"} className={helper ? "!border-white/50 !text-white hover:!bg-white/10" : ""}><Icon name="plus" />{t("postTaskButton")}</LinkButton>;
-  const find = <LinkButton key="find" href="/browse" variant={helper ? "primary" : "secondary"} className={helper ? "" : "!border-white/50 !text-white hover:!bg-white/10"}><Icon name="search" />{t("findWork")}</LinkButton>;
+  const post = <LinkButton href="/post"><Icon name="plus" />{t("postTaskButton")}</LinkButton>;
+  const find = <LinkButton href="/browse" variant={helper ? "primary" : "secondary"} className={helper ? "" : "!border-white/50 !text-white hover:!bg-white/10"}><Icon name="search" />{t("findWork")}</LinkButton>;
   return (
     <section className="relative bg-navy text-white">
       <div className="relative h-60 sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-1/2">
@@ -77,7 +77,7 @@ function Hero({ helper }: { helper: boolean }) {
           <p className="text-[13px] font-bold text-brand uppercase">{t("homeEyebrow")}</p>
           <h1 className="mt-3 text-[2.1rem] leading-[1.18] font-bold sm:text-5xl">{t(helper ? "homeHeroHelperTitle" : "homeHeroTitle")}</h1>
           <p className="mt-4 max-w-lg text-base text-white/80 sm:text-lg">{t(helper ? "homeHeroHelperBody" : "homeHeroBody")}</p>
-          <div className="mt-7 flex flex-wrap gap-3">{helper ? [find, post] : [post, find]}</div>
+          <div className="mt-7 flex flex-wrap gap-3">{helper ? find : <>{post}{find}</>}</div>
           <form role="search" onSubmit={(event) => { event.preventDefault(); search(); }} className="mt-6 flex max-w-lg items-center gap-2 rounded-xl bg-surface p-1.5 pl-4 text-ink">
             <Icon name="search" className="text-muted" />
             <input type="search" enterKeyHint="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("searchTasksHint")} aria-label={t("searchTasksHint")} className="h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-sm placeholder:text-hint" />

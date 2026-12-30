@@ -75,8 +75,12 @@ const tabs: { href: string; label: Key; icon: string; active?: string }[] = [
   { href: "/wallet", label: "navWallet", icon: "wallet", active: "wallet_fill" },
   { href: "/profile", label: "navProfile", icon: "user", active: "user_fill" },
 ];
-/** Seekers post work rather than look for it, so the navbar leaves out Browse. */
-const navTabs = (me: Me | null | undefined, list: typeof tabs) => (me && modeOf(me) === "seeker" ? list.filter((tab) => tab.href !== "/browse") : list);
+/** The navbar follows the mode: seekers get no Browse, helpers no Post. Guests get both. */
+const navTabs = (me: Me | null | undefined, list: typeof tabs) => {
+  if (!me) return list;
+  const hidden = modeOf(me) === "seeker" ? "/browse" : "/post";
+  return list.filter((tab) => tab.href !== hidden);
+};
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 /** The site's header. Below `lg` the links and settings move into its menu. */
