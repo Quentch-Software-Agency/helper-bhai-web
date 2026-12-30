@@ -73,7 +73,7 @@ const tones: Record<Tone, string> = {
   success: "bg-success/12 text-success",
   info: "bg-info/12 text-info",
   brand: "bg-brand-soft text-brand-ink",
-  warning: "bg-warning/15 text-accent-ink",
+  warning: "bg-warning/15 text-warning-ink",
   error: "bg-error/12 text-error",
   premium: "bg-accent-soft text-accent-ink",
 };

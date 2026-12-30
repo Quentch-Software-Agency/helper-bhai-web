@@ -37,8 +37,8 @@ export function taskStatus(task: Task): [Key, Tone] {
   if (task.disputed) return ["disputeActive", "error"];
   if (task.status === "in_progress" && task.work_done) return ["statusAwaitingPayment", "warning"];
   const map: Record<Enum<"task_status">, [Key, Tone]> = {
-    open: ["statusOpen", "success"], assigned: ["statusAssigned", "info"], in_progress: ["statusInProgress", "brand"],
-    completed: ["statusCompleted", "premium"], cancelled: ["statusCancelled", "neutral"],
+    open: ["statusOpen", "info"], assigned: ["statusAssigned", "premium"], in_progress: ["statusInProgress", "brand"],
+    completed: ["statusCompleted", "success"], cancelled: ["statusCancelled", "neutral"],
   };
   return map[task.status];
 }

@@ -25,7 +25,7 @@ export function DisputePanel({ task, me }: { task: Task; me: Me }) {
         <section className={`card space-y-4 p-5 sm:p-7 ${dispute.status === "open" ? "border-error/40" : ""}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-lg font-bold"><Icon name="scale" />{t(dispute.status === "open" ? "disputeActive" : "disputeOutcome")}</h2>
-            <Badge tone={dispute.status === "open" ? "error" : "neutral"}>{t(`dispute_${dispute.status}`)}</Badge>
+            <Badge tone={dispute.status === "open" ? "error" : "success"}>{t(`dispute_${dispute.status}`)}</Badge>
           </div>
           {dispute.status === "open" && <p className="text-muted">{t("disputeFrozen")}</p>}
           <div>

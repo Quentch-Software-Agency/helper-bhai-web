@@ -27,11 +27,11 @@ function Flags({ user }: { user: AdminUser }) {
     <span className="inline-flex flex-wrap gap-1">
       {user.details?.is_admin && <Badge tone="premium">{t("badgeAdmin")}</Badge>}
       {user.details?.is_staff && <Badge tone="info">{t("badgeStaff")}</Badge>}
-      {user.verified && <Badge tone="success">{t("verifiedBadge")}</Badge>}
+      {user.verified && <Badge tone="info">{t("verifiedBadge")}</Badge>}
       {user.details?.suspended_at && <Badge tone="error">{t("badgeSuspended")}</Badge>}
       {user.details?.withdraw_blocked && <Badge tone="warning">{t("badgeBlocked")}</Badge>}
       {user.deleted && <Badge>{t("badgeDeleted")}</Badge>}
-      {!user.deleted && !user.details?.suspended_at && <Badge>{t("badgeActive")}</Badge>}
+      {!user.deleted && !user.details?.suspended_at && <Badge tone="success">{t("badgeActive")}</Badge>}
     </span>
   );
 }

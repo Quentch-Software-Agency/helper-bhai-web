@@ -6,14 +6,14 @@
   --bg: #f7f6f2; --surface: #ffffff; --surface-alt: #efeee9; --ink: #182438; --muted: #687386; --hint: #a3abb8; --line: #e8ebef;
   --brand: #f36b16; --brand-deep: #d9560a; --brand-soft: #fce8da; --brand-ink: #c2540a; --on-brand: #ffffff;
   --accent: #c5a46d; --accent-soft: #f5eedf; --accent-ink: #8a6a2f; --on-accent: #101d32;
-  --success: #16866a; --warning: #f59e0b; --error: #dc2626; --info: #2563eb; --shade: rgba(16, 29, 50, 0.1);
+  --success: #16866a; --warning: #f59e0b; --warning-ink: #a14a07; --error: #dc2626; --info: #2563eb; --shade: rgba(16, 29, 50, 0.1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #101d32; --surface: #182438; --surface-alt: #202d40; --ink: #e8eef9; --muted: #9aaac0; --hint: #6b7a90; --line: #34445b;
   --brand-deep: #ff8a3d; --brand-soft: #3a2618; --brand-ink: #f4a16d;
   --accent-soft: #2e2a22; --accent-ink: #d9be8c;
-  --success: #34d399; --warning: #fbbf24; --error: #f87171; --info: #60a5fa; --shade: rgba(0, 0, 0, 0.4);
+  --success: #34d399; --warning: #fbbf24; --warning-ink: #fbbf24; --error: #f87171; --info: #60a5fa; --shade: rgba(0, 0, 0, 0.4);
 }
 
 /* The app's buttons, chips, badges and cards. The admin console keeps its own. */
@@ -46,7 +46,7 @@
   --color-brand: var(--brand); --color-brand-deep: var(--brand-deep); --color-brand-soft: var(--brand-soft);
   --color-brand-ink: var(--brand-ink); --color-on-brand: var(--on-brand);
   --color-accent: var(--accent); --color-accent-soft: var(--accent-soft); --color-accent-ink: var(--accent-ink); --color-on-accent: var(--on-accent);
-  --color-success: var(--success); --color-warning: var(--warning); --color-error: var(--error); --color-info: var(--info);
+  --color-success: var(--success); --color-warning: var(--warning); --color-warning-ink: var(--warning-ink); --color-error: var(--error); --color-info: var(--info);
   --color-navy: #101d32; --color-navy-2: #1b2d54;
   --font-sans: var(--font-hind-siliguri), system-ui, sans-serif;
   --shadow-card: 0 1px 2px var(--shade), 0 8px 24px -12px var(--shade);

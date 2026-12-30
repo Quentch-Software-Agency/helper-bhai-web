@@ -101,14 +101,14 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
           <article className="card p-5 sm:p-7">
             {photos.length > 0 && <div className="mb-5"><Gallery task={task} photos={photos} /></div>}
             <div className="flex items-start gap-4">
-              <CategoryIcon category={category} className="h-14 w-14 text-2xl" />
+              <CategoryIcon category={category} className="h-16 w-16 border border-line text-[44px]" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <TaskStatus task={task} />
                   {task.payment_type === "wallet" && <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
                 </div>
                 <h1 className="mt-2 text-2xl font-extrabold break-words">{task.title}</h1>
-                <p className="text-muted">{categoryName(category, lang)} · {timeAgo(task.created_at, t)}</p>
+                <p className="mt-1 text-muted"><span className="text-base font-bold text-brand-ink">{categoryName(category, lang)}</span> · {timeAgo(task.created_at, t)}</p>
               </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-4 text-muted">
@@ -220,9 +220,9 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
   return (
     <div className="space-y-5 pt-2">
       <div className="rise">
-        <div className="flex items-center gap-2">
-          <CategoryIcon category={category} className="h-8 w-8 text-[13px]" />
-          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-muted">{categoryName(category, lang)}</span>
+        <div className="flex items-center gap-3">
+          <CategoryIcon category={category} className="h-14 w-14 border border-line text-[38px]" />
+          <span className="min-w-0 flex-1 text-base leading-tight font-bold">{categoryName(category, lang)}</span>
           <TaskStatus task={task} />
         </div>
         <h2 className="mt-3 text-2xl leading-tight font-extrabold break-words">{task.title}</h2>
@@ -241,7 +241,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
           <p className="text-[12.5px] text-muted">{t(task.agreed_amount ? "agreedCaption" : "budgetCaption")}</p>
           <p className="text-[30px] leading-tight font-extrabold text-brand-ink">{taka(price)}</p>
         </div>
-        {task.payment_type === "wallet" && <Badge tone="brand"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
+        {task.payment_type === "wallet" && <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
       </div>
 
       <Block title={t("descriptionTitle")}>

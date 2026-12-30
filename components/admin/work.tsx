@@ -51,7 +51,7 @@ export function TaskDetail() {
           !x ? <Empty title={t("taskNotFound")} /> : (
             <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
               <section className="card space-y-3 p-5">
-                <div className="flex flex-wrap items-center gap-2"><TaskStatus task={x} />{x.payment_type === "wallet" && <Badge>{t("paymentWallet")}</Badge>}</div>
+                <div className="flex flex-wrap items-center gap-2"><TaskStatus task={x} />{x.payment_type === "wallet" && <Badge tone="premium">{t("paymentWallet")}</Badge>}</div>
                 <h2 className="text-xl font-bold">{x.title}</h2>
                 <p className="whitespace-pre-line">{x.description}</p>
                 <p className="text-muted">{categoryName(categories?.find((c) => c.id === x.category_id), lang)} · {place(x)} · {dateTime(x.created_at, lang)}</p>
@@ -104,7 +104,7 @@ export function Disputes() {
         columns={[
           { label: t("colTask"), wide: true, render: (d) => d.task.title },
           { label: t("colAmount"), render: (d) => taka(d.task.agreed_amount ?? d.task.budget) },
-          { label: t("colStatus"), render: (d) => <Badge tone={d.status === "open" ? "error" : "neutral"}>{t(`dispute_${d.status}`)}</Badge> },
+          { label: t("colStatus"), render: (d) => <Badge tone={d.status === "open" ? "error" : "success"}>{t(`dispute_${d.status}`)}</Badge> },
           { label: t("colDate"), render: (d) => dateTime(d.created_at, lang) },
         ]}
       />

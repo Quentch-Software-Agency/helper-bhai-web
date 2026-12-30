@@ -105,7 +105,7 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          {api.demo && <span className="badge bg-warning/15 text-accent-ink max-lg:hidden" title={t("demoNotice")}>{t("demoBadge")}</span>}
+          {api.demo && <span className="badge bg-warning/15 text-warning-ink max-lg:hidden" title={t("demoNotice")}>{t("demoBadge")}</span>}
           <PrefButtons className="max-lg:hidden" />
           {me ? (
             <>
@@ -182,7 +182,7 @@ function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; butt
                 <div className="flex items-center gap-3 border-t border-line pt-3">
                   <LanguageSwitch />
                   <ThemeButton />
-                  {api.demo && <span className="badge ml-auto bg-warning/15 text-accent-ink" title={t("demoNotice")}>{t("demoBadge")}</span>}
+                  {api.demo && <span className="badge ml-auto bg-warning/15 text-warning-ink" title={t("demoNotice")}>{t("demoBadge")}</span>}
                 </div>
                 {!me && (
                   <div className="grid grid-cols-2 gap-2">
