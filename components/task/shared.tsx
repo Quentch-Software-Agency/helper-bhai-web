@@ -91,7 +91,6 @@ export function TaskCard({ task, note, row }: { task: Task; note?: React.ReactNo
         <div className="mt-3 mb-4 flex flex-wrap items-center gap-2 text-[12.5px]">
           <span className="badge max-w-full bg-surface-alt !font-medium text-muted"><Icon name="pin" /><span className="truncate">{place(task)}</span></span>
           {task.distance_km != null && <span className="badge bg-brand-soft text-brand-ink">{t("kmAway", { km: task.distance_km })}</span>}
-          {task.payment_type === "wallet" && <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
         </div>
         <div className="mt-auto flex items-center gap-3 border-t border-line pt-3">
           <span className="text-2xl font-extrabold whitespace-nowrap text-brand-ink">{taka(task.agreed_amount ?? task.budget)}</span>
