@@ -1,4 +1,4 @@
-import { HomePage } from "@/components/task/home";
+import { HomePage } from "@/components/home/home";
 
 export default function Page() {
   return <HomePage />;

@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Fresh, useMe, usePhone, usePrefs, useT } from "@/components/providers";
+import { Fresh, useCategories, useMe, usePhone, usePrefs, useT } from "@/components/providers";
 import { ModeCard } from "@/components/shell/mode";
+import { categoryName } from "@/components/task/shared";
 import { Animation, Avatar, Empty, Icon, LinkButton, Modal, PageHeader, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/api/types";
@@ -83,12 +84,9 @@ export function Header() {
   const path = usePathname();
   const unread = useUnread();
   const chatUnread = useChatUnread();
-  const phone = usePhone();
-  // Phone Home's search folds into this bar, like the app's pinned home header.
-  const phoneHome = phone && path === "/";
   const iconButton = "border border-line bg-surface text-ink hover:border-brand/30 hover:bg-brand-soft hover:text-brand-ink";
   return (
-    <header data-site-header className={`sticky top-0 z-40 border-b bg-bg pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:not-data-docked:z-60 ${phoneHome ? "border-transparent transition-[border-color,box-shadow] data-folded:border-line data-folded:shadow-[0_4px_16px_var(--shade)]" : "border-line"}`}>
+    <header data-site-header className={`sticky top-0 z-40 border-b border-line bg-bg pt-[env(safe-area-inset-top)] has-[[aria-expanded=true]]:z-60`}>
       <div className="shell flex h-16 items-center gap-4 max-sm:gap-2 max-sm:px-4">
         <Logo />
         <nav className="ml-4 hidden items-center gap-1 lg:flex">
@@ -98,13 +96,13 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <div data-header-actions className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           {api.demo && <span className="badge bg-warning/15 text-accent-ink max-lg:hidden" title={t("demoNotice")}>{t("demoBadge")}</span>}
           <PrefButtons className="max-lg:hidden" />
           {me ? (
             <>
               {me.profile.role === "both" && <ModeSwitch me={me} />}
-              <Link href="/messages" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-full text-lg transition ${phoneHome ? "hidden" : ""}`} aria-label={t("chatTitle")}>
+              <Link href="/messages" className={`${iconButton} relative grid h-10 w-10 place-items-center rounded-full text-lg transition`} aria-label={t("chatTitle")}>
                 <Icon name="chat" />
                 {chatUnread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(chatUnread, 99)}</span>}
               </Link>
@@ -112,7 +110,7 @@ export function Header() {
                 <Icon name="bell" />
                 {unread > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{Math.min(unread, 99)}</span>}
               </Link>
-              <Link href="/profile" className={phoneHome ? "block" : "hidden lg:block"} aria-label={t("navProfile")}>
+              <Link href="/profile" className="hidden lg:block" aria-label={t("navProfile")}>
                 <Avatar name={me.profile.full_name} src={api.photoUrl("avatars", me.profile.photo_path)} className="h-10 w-10 border border-line" />
               </Link>
             </>
@@ -129,7 +127,7 @@ export function Header() {
 
 /**
  * The hamburger and the panel it drops below the header. It holds what a footer
- * would, at every width; below `lg` also the links and settings.
+ * would, on every page and width; below `lg` also the links and settings.
  */
 function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; buttonClass: string }) {
   const { t } = useT();
@@ -341,7 +339,49 @@ export function Screen({ title, subtitle, back, wideBack, actions, wideActions, 
   );
 }
 
+// Only pages with an end: the feeds keep loading as they are scrolled.
+const footerPages = new Set(["/", ...footerLinks.map(([href]) => href)]);
+
+function SiteFooter() {
+  const { t, lang } = useT();
+  const categories = useCategories().data;
+  const heading = "mb-3 font-bold text-white";
+  const link = "block py-1 hover:text-white";
+  return (
+    <footer className="border-t border-white/10 bg-navy text-sm text-white/70">
+      <div className="shell grid gap-8 py-12 max-sm:px-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <Logo light />
+          <p className="mt-3">{t("homeFooterAbout")}</p>
+        </div>
+        <nav aria-label={t("categoriesTitle")}>
+          <h2 className={heading}>{t("categoriesTitle")}</h2>
+          {categories?.slice(0, 6).map((c) => <Link key={c.id} href={`/browse?category=${encodeURIComponent(c.id)}`} className={link}>{categoryName(c, lang)}</Link>)}
+        </nav>
+        <nav aria-label={t("homeFooterCompany")}>
+          <h2 className={heading}>{t("homeFooterCompany")}</h2>
+          {footerLinks.map(([href, label]) => <Link key={href} href={href} className={link}>{t(label)}</Link>)}
+          <Link href="/support" className={link}>{t("helpSupport")}</Link>
+        </nav>
+        <address className="not-italic">
+          <h2 className={heading}>{t("contactLink")}</h2>
+          <a href={`tel:${legal.contact.phone.replace(/[^+\d]/g, "")}`} className={link}>{legal.contact.phone}</a>
+          <a href={`mailto:${legal.contact.email}`} className={`${link} break-words`}>{legal.contact.email}</a>
+          <p lang="en" className="py-1">{legal.contact.address}</p>
+        </address>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="shell flex flex-wrap justify-between gap-2 py-4 text-[12.5px] max-sm:px-4">
+          <p>© {t("brandFirst")}{t("brandSecond")} · {t("tagline")}</p>
+          <p>{t("footerLicence")}</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
 export function SiteShell({ children }: { children: ReactNode }) {
+  const path = usePathname();
   const me = useMe().data;
   const { t } = useT();
   return (
@@ -353,6 +393,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <main className="flex-1">{children}</main>
+      {footerPages.has(path) && <SiteFooter />}
     </div>
   );
 }
