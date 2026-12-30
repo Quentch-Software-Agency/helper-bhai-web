@@ -64,7 +64,7 @@ Pages render in the browser (the session, language and theme live there). The `/
 
 ## Phone layout
 
-Below Tailwind's `md` (768px) page bodies follow the Flutter app (title rows, sheets and a sticky main action), under the same site header as wide screens. Below `lg` (1024px) the header's links and settings are in a hamburger menu; there is no bottom bar. Home (`components/home/home.tsx`) is a business homepage with one responsive layout, not the app's home screen. It and the policy pages end in a footer (`SiteFooter` in `components/shell/shell.tsx`). Other pages have none, so lists can scroll endlessly: policy links, contact details, the licence line and "How it works" are also in the header's menu (`SiteMenu`).
+Below Tailwind's `md` (768px) page bodies follow the Flutter app (title rows, sheets and a sticky main action), under the same site header as wide screens. Below `lg` (1024px) the header's links and settings are in a hamburger menu; there is no bottom bar. Home (`components/home/home.tsx`) is a business homepage with one responsive layout, not the app's home screen. It and the policy pages end in a footer (`SiteFooter` in `components/shell/shell.tsx`). Other pages have none, so lists can scroll endlessly.
 
 - Small differences are `max-md:` classes. Where the structure differs, components read `usePhone()` from `components/providers.tsx`; state and mutations stay in the parent so both layouts share them.
 - Wrap a new screen in `Screen` (`components/shell/shell.tsx`). It draws `PageHeader` on wide screens and the app's title row on phones.
