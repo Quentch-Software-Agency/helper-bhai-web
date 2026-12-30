@@ -238,8 +238,13 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     bidLocations: async (taskId) => ok(await db.rpc("bid_locations", { p_task_id: taskId })) as BidLocation[],
     async openTasks({ category, district, search, within, min, max, sort, cursor }) {
       const current = await this.me();
-      let query = db.from("tasks").select(TASK);
-      if (current?.profile.role === "seeker" || (current?.profile.role === "both" && current.profile.active_mode === "seeker")) {
+      const seeker = current?.profile.role === "seeker" || (current?.profile.role === "both" && current.profile.active_mode === "seeker");
+      // The database does the matching; filters, order and paging apply to its rows.
+      const words = search?.trim();
+      let query = words
+        ? db.rpc("search_tasks", { p_query: words, p_mine: seeker }).select(TASK)
+        : db.from("tasks").select(TASK);
+      if (current && seeker) {
         query = query.eq("poster_id", current.id);
       } else {
         query = query.eq("status", "open");
@@ -253,14 +258,10 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
       // The cursor is the last row's value in this column, then its id.
       const [column, ascending] = feedSorts[sort ?? "newest"];
       const after = ascending ? "gt" : "lt";
-      const words = clean(search);
-      const parts: string[] = [];
-      if (words) parts.push(`or(title.ilike."*${words}*",description.ilike."*${words}*")`);
       if (cursor) {
         const [value, id] = cursor.split("|");
-        parts.push(`or(${column}.${after}."${value}",and(${column}.eq."${value}",id.${after}.${id}))`);
+        query = query.or(`${column}.${after}."${value}",and(${column}.eq."${value}",id.${after}.${id})`);
       }
-      if (parts.length) query = query.or(`and(${parts.join(",")})`);
       const rows = ok(await query.order(column, { ascending }).order("id", { ascending }).limit(feedPageSize)) as Task[];
       const last = rows.at(-1);
       return { rows, next: rows.length < feedPageSize || !last ? null : `${last[column]}|${last.id}` };

@@ -4,6 +4,7 @@ import { activityDays, activityTables } from "@/lib/activity";
 import { distanceKm, nearestPlace } from "@/lib/location";
 import { allPermissions, defaultPermissions, hasPermission, type Permission } from "@/lib/permissions";
 import { approxPoint, demoPlaces } from "./places";
+import { searchTasks } from "@/lib/search";
 import { commissionOn, feedPageSize, feedSorts, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
 import { isChatVideo, toJpeg } from "@/lib/api/images";
@@ -399,18 +400,17 @@ export function demoApi(): Api {
       });
     },
     async openTasks({ category, district, search, within, min, max, sort, cursor }) {
-      const words = search?.trim().toLowerCase();
       const uid = sessionId();
       const profile = uid ? profileOf(uid) : null;
       const seekerMode = profile && (profile.role === "seeker" || (profile.role === "both" && profile.active_mode === "seeker"));
-      const all = newest(load().tasks.filter((t) =>
-        (seekerMode ? t.poster_id === uid : t.status === "open" && t.poster_id !== uid) &&
+      const scope = load().tasks.filter((t) => (seekerMode ? t.poster_id === uid : t.status === "open" && t.poster_id !== uid));
+      const found = search ? searchTasks(search, scope, load().categories) : scope;
+      const all = newest(found.filter((t) =>
         (!category || t.category_id === category) &&
         (!district || t.district === district) &&
         (!within || (distanceTo(t) ?? Infinity) <= within) &&
         (!min || t.budget >= min) &&
-        (!max || t.budget <= max) &&
-        (!words || t.title.toLowerCase().includes(words) || t.description.toLowerCase().includes(words))));
+        (!max || t.budget <= max)));
       // Stable, so ties stay newest first.
       const [column, ascending] = feedSorts[sort ?? "newest"];
       all.sort((a, b) => (ascending ? 1 : -1) * (column === "created_at" ? a.created_at.localeCompare(b.created_at) : a[column] - b[column]));

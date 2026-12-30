@@ -1404,6 +1404,7 @@ export type Database = {
         Returns: undefined;
       };
       _require_verified: { Args: { p_user_id: string }; Returns: undefined };
+      _search_text: { Args: { p: string }; Returns: string };
       _sync_role_ratings: { Args: { p_user: string }; Returns: undefined };
       accept_bid: {
         Args: { p_bid_id: string };
@@ -2095,6 +2096,42 @@ export type Database = {
           to: "user_locations";
           isOneToOne: true;
           isSetofReturn: false;
+        };
+      };
+      search_tasks: {
+        Args: { p_mine?: boolean; p_query: string };
+        Returns: {
+          accepted_bid_id: string | null;
+          agreed_amount: number | null;
+          approx_lat: number | null;
+          approx_lng: number | null;
+          area: string | null;
+          bids_count: number;
+          budget: number;
+          category_id: string;
+          created_at: string;
+          description: string;
+          disputed: boolean;
+          district: string;
+          helper_id: string | null;
+          helper_reviewed: boolean;
+          id: string;
+          payment_type: Database["public"]["Enums"]["payment_type"];
+          photos: string[];
+          poster_id: string;
+          poster_reviewed: boolean;
+          show_area: boolean;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          work_done: boolean;
+          distance_km: number | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: false;
+          isSetofReturn: true;
         };
       };
       send_chat_message: {
