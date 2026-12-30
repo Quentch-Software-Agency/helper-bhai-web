@@ -2,16 +2,15 @@
 
 import { LocationNeeded } from "@/components/location";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Fresh, useCategories, useMe, usePhone, useT } from "@/components/providers";
-import { Badge, Button, Empty, Icon, Input, LoadError, Modal, Select } from "@/components/ui";
+import { Button, Empty, Icon, Input, LoadError, Modal, Select } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { Category, FeedQuery, Task } from "@/lib/api/types";
-import { amount, taka, timeAgo } from "@/lib/format";
+import type { Category, FeedQuery } from "@/lib/api/types";
+import { amount } from "@/lib/format";
 import { districts, feedSorts, type FeedSort } from "@/lib/rules";
-import { CategoryGlyph, CategoryIcon, categoryName, place, TaskStatus } from "./shared";
+import { CategoryGlyph, categoryName, TaskCard, TaskCardSkeleton } from "./shared";
 
 const distances = [5, 10, 20, 50];
 const sortLabels = {
@@ -169,13 +168,13 @@ function BrowseTasks() {
           {switching && <div className="progress mb-2" />}
           {needsLocation && <LocationNeeded signedIn={!!me} />}
           {!tasks && feed.isError && <LoadError retry={() => void feed.refetch()} />}
-          {!tasks && !feed.isError && <div className="space-y-3">{[0, 1, 2].map((i) => <TaskRowSkeleton key={i} />)}</div>}
+          {!tasks && !feed.isError && <div className="space-y-3">{[0, 1, 2].map((i) => <TaskCardSkeleton key={i} row />)}</div>}
           {tasks?.length === 0 && !switching && <Empty animation="searching" title={t("noTasksTitle")} body={t("noTasksBody")}>{filtered && <Button variant={phone ? "primary" : "secondary"} onClick={clear}>{phone && <Icon name="refresh" />}{t("clearFilters")}</Button>}</Empty>}
           {!!tasks?.length && (
             <ul className={`space-y-3 transition-opacity ${switching ? "opacity-50" : ""}`}>
               {tasks.map((task, i) => (
                 <li key={task.id} className="rise" style={{ "--i": i % 9 } as React.CSSProperties}>
-                  <TaskRow task={task} category={categories?.find((c) => c.id === task.category_id)} />
+                  <TaskCard task={task} row />
                 </li>
               ))}
             </ul>
@@ -301,48 +300,6 @@ function ActiveFilters({ filters, categories, onChange }: FilterProps) {
     </ul>
   );
 }
-
-/** A wide row: what the task is on the left, the money on the right. */
-function TaskRow({ task, category }: { task: Task; category?: Category }) {
-  const { t, lang } = useT();
-  const photo = task.photos[0] ? api.photoUrl("task-photos", task.photos[0]) : null;
-  return (
-    <Link href={`/tasks/${task.id}`} className="card press flex flex-col transition hover:border-brand/40 lg:flex-row lg:hover:shadow-pop">
-      <div className="flex min-w-0 flex-1 gap-3 p-4">
-        <CategoryIcon category={category} className="h-14 w-14 text-[34px] max-sm:hidden" />
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-base font-bold break-words">{task.title}</h3>
-          <p className="mt-1 line-clamp-2 text-[13px] break-words text-muted">{task.description}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
-            {(task.status !== "open" || task.disputed) && <TaskStatus task={task} />}
-            <span className="font-semibold">{categoryName(category, lang)}</span>
-            <span className="flex min-w-0 items-center gap-1"><Icon name="pin" className="text-hint" /><span className="truncate">{place(task)}</span></span>
-            {task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmAway", { km: task.distance_km })}</span>}
-            <span className="flex items-center gap-1"><Icon name="clock" className="text-hint" />{timeAgo(task.created_at, t)}</span>
-          </div>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {photo && <img src={photo} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover lg:h-20 lg:w-20" />}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3 lg:w-44 lg:shrink-0 lg:flex-col lg:items-end lg:justify-center lg:border-t-0 lg:border-l lg:py-4">
-        <span className="text-xl font-extrabold whitespace-nowrap text-brand-ink">{taka(task.agreed_amount ?? task.budget)}</span>
-        {task.payment_type === "wallet" && <Badge tone="premium"><Icon name="shield_check" />{t("escrowProtected")}</Badge>}
-        <span className="flex items-center gap-1 text-[12.5px] text-muted max-lg:ml-auto"><Icon name="bid" />{t("bidsCount", { count: task.bids_count })}</span>
-      </div>
-    </Link>
-  );
-}
-
-const TaskRowSkeleton = () => (
-  <div className="card flex gap-3 p-4" aria-hidden="true">
-    <div className="skeleton h-14 w-14 shrink-0 max-sm:hidden" />
-    <div className="min-w-0 flex-1 space-y-2.5">
-      <div className="skeleton h-4 w-2/3" />
-      <div className="skeleton h-3" />
-      <div className="skeleton h-3 w-1/2" />
-    </div>
-  </div>
-);
 
 /** Loads the next page shortly before the end of the list. */
 function AutoLoad({ has, busy, failed, load }: { has: boolean; busy: boolean; failed: boolean; load: () => void }) {
