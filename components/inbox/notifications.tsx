@@ -23,6 +23,7 @@ function describe(n: Notification, t: T): { icon: string; title: Key; body: stri
     case "work_done": return { icon: "check_circle", title: "notifCompletedTitle", body: t("notifCompletedBody", { task }), href: link };
     case "payment_released": return { icon: "hand_coins", title: "notifPaymentTitle", body: t("notifPaymentBody", { amount: money }), href: "/wallet" };
     case "top_up": return { icon: "wallet", title: "notifTopUpTitle", body: t("notifTopUpBody", { amount: money }), href: "/wallet" };
+    case "new_review": return { icon: "star", title: "notifReviewTitle", body: t("notifReviewBody", { name: data.name ?? "", rating: data.rating ?? "", task }), href: `/people/${n.user_id}` };
     case "welcome": return { icon: "gift", title: "notifWelcomeTitle", body: t("notifWelcomeBody"), href: "/profile/edit" };
     case "dispute_opened": return { icon: "flag", title: "notifDisputeOpenedTitle", body: t("notifDisputeOpenedBody", { task }), href: link };
     case "dispute_resolved": return { icon: "scale", title: "notifDisputeResolvedTitle", body: t("notifDisputeResolvedBody", { task, decision: t(`dispute_${data.decision}` as Key) }), href: link };

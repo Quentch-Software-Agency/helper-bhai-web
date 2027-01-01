@@ -624,6 +624,7 @@ export function demoApi(): Api {
         if (rating < 1 || rating > 5) fail("out_of_range");
         const other = byPoster ? t.helper_id! : t.poster_id;
         d.reviews.push({ id: id(), task_id: t.id, reviewer_id: me, reviewee_id: other, reviewee_role: byPoster ? "helper" : "seeker", rating, comment: comment.trim(), created_at: now() });
+        notify(other, "new_review", { title: t.title, name: profileOf(me).full_name, rating: String(rating) }, t.id);
         const theirs = d.reviews.filter((r) => r.reviewee_id === other);
         Object.assign(profileOf(other), { rating: Math.round((theirs.reduce((s, r) => s + r.rating, 0) / theirs.length) * 10) / 10, reviews_count: theirs.length });
         const side = byPoster ? "helper" : "seeker";

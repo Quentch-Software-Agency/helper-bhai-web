@@ -467,6 +467,8 @@ export const web = {
   chatViewTask: ["View task", "কাজটি দেখুন"],
   chatClosed: ["This task was cancelled, so no new messages can be sent.", "কাজটি বাতিল হয়েছে, তাই নতুন বার্তা পাঠানো যাবে না।"],
   chatWith: ["Message {name}", "{name}-কে বার্তা দিন"],
+  notifReviewTitle: ["New review", "নতুন রিভিউ"],
+  notifReviewBody: ["{name} rated you {rating}★ for “{task}”.", "{name} “{task}” কাজের জন্য আপনাকে {rating}★ রেটিং দিয়েছেন।"],
   notifChatTitle: ["New message", "নতুন বার্তা"],
   notifChatBody: ["{name} sent you a message about \"{task}\".", "{name} \"{task}\" নিয়ে আপনাকে বার্তা পাঠিয়েছেন।"],
   liveTitle: ["Live location", "লাইভ অবস্থান"],

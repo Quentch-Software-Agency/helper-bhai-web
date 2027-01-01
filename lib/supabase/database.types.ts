@@ -2414,7 +2414,8 @@ export type Database = {
         | "support_reply"
         | "identity_reviewed"
         | "task_updated"
-        | "chat_message";
+        | "chat_message"
+        | "new_review";
       payment_method_kind: "bkash" | "bank" | "nagad" | "rocket" | "card";
       payment_type: "wallet" | "cash";
       payout_method: "bkash" | "nagad" | "rocket" | "card" | "bank";
@@ -2571,6 +2572,7 @@ export const Constants = {
         "identity_reviewed",
         "task_updated",
         "chat_message",
+        "new_review",
       ],
       payment_method_kind: ["bkash", "bank", "nagad", "rocket", "card"],
       payment_type: ["wallet", "cash"],
