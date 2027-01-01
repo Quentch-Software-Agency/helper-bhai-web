@@ -668,19 +668,28 @@ export type Database = {
       };
       policy_versions: {
         Row: {
+          documents: Json;
+          note: string | null;
           published_at: string;
           published_by: string | null;
+          requires_acceptance: boolean;
           version: number;
         };
         ComputedFields: never;
         Insert: {
+          documents: Json;
+          note?: string | null;
           published_at?: string;
           published_by?: string | null;
+          requires_acceptance?: boolean;
           version: number;
         };
         Update: {
+          documents?: Json;
+          note?: string | null;
           published_at?: string;
           published_by?: string | null;
+          requires_acceptance?: boolean;
           version?: number;
         };
         Relationships: [
@@ -1888,19 +1897,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      publish_policy_version: {
-        Args: { p_version: number };
-        Returns: {
-          published_at: string;
-          published_by: string | null;
-          version: number;
+      publish_policy: {
+        Args: {
+          p_base_version: number;
+          p_changes: Json;
+          p_note?: string;
+          p_requires_acceptance: boolean;
         };
-        SetofOptions: {
-          from: "*";
-          to: "policy_versions";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
+        Returns: number;
       };
       record_username_failure: {
         Args: { p_username: string };

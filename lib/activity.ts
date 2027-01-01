@@ -59,7 +59,7 @@ export function describeActivity(entry: AuditEntry, t: T): string {
     case "app_settings":
       return say("didSettings");
     case "policy_versions":
-      return say("didPolicy");
+      return say(d.requires_acceptance === false ? "didPolicyPublish" : "didPolicy");
     default:
       return `${vars.actor}: ${entry.action}`;
   }

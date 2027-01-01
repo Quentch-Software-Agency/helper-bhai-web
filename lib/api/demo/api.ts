@@ -8,7 +8,7 @@ import { searchTasks } from "@/lib/search";
 import { commissionOn, feedPageSize, feedSorts, hasContactInfo, task as rules, toStoredPhone } from "@/lib/rules";
 import { fail } from "@/lib/api/errors";
 import { isChatVideo, toJpeg } from "@/lib/api/images";
-import { adminPageSize, type Api, type AuditEntry, type Bid, type Enum, type ListQuery, type Listing, type Me, type Notification, type SignUp, type Task, type TaskDraft, type Topic } from "@/lib/api/types";
+import { adminPageSize, type Api, type AuditEntry, type Bid, type Enum, type ListQuery, type Listing, type Me, type Notification, type PolicyDocument, type SignUp, type Task, type TaskDraft, type Topic } from "@/lib/api/types";
 import { demoCode, seed, type DemoDb } from "./seed";
 
 const DB_KEY = "hb.demo.db";
@@ -21,7 +21,7 @@ export function demoApi(): Api {
     if (db) return db;
     try {
       const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? "null") as DemoDb | null;
-      db = saved?.version === 6 ? saved : seed();
+      db = saved?.version === 7 ? saved : seed();
     } catch {
       db = seed();
     }
@@ -39,9 +39,11 @@ export function demoApi(): Api {
   const id = () => crypto.randomUUID();
 
   /** Runs one change as a transaction: nothing is kept if it throws. */
+  const latestPolicy = (d: DemoDb) => d.policies.reduce((a, b) => (b.version > a.version ? b : a));
+  const requiredPolicy = (d: DemoDb) => Math.max(...d.policies.filter((v) => v.requires_acceptance).map((v) => v.version));
   function requirePolicy(uid: string) {
     const d = load();
-    if (d.settings.enforce_policy_acceptance && !d.acceptances.some((a) => a.user_id === uid && a.version === Math.max(...d.policyVersions))) fail("policy_required");
+    if (d.settings.enforce_policy_acceptance && !d.acceptances.some((a) => a.user_id === uid && a.version >= requiredPolicy(d))) fail("policy_required");
   }
   function saveSpot(d: DemoDb, taskId: string, { lat, lng, address }: TaskDraft["location"]) {
     d.taskLocations = d.taskLocations.filter((l) => l.task_id !== taskId);
@@ -776,14 +778,19 @@ export function demoApi(): Api {
       // Only write when something changes, so open chats do not loop.
       if (c[field] && (field === "staff_unread" || c.user_id === uid)) tx(() => void (conversationOf(c.user_id)![field] = 0));
     },
+    policy: async () => read((d) => {
+      const { version, published_at, documents } = latestPolicy(d);
+      return { version, published_at, documents };
+    }),
     policyState: async () => read((d) => ({
-      latest: Math.max(...d.policyVersions),
+      latest: latestPolicy(d).version,
+      required: requiredPolicy(d),
       accepted: d.acceptances.filter((a) => a.user_id === signedIn()).reduce<number | null>((max, a) => Math.max(max ?? 0, a.version), null),
     })),
     async acceptPolicies(version, language, context) {
       tx((d) => {
         const me = signedIn();
-        if (version !== Math.max(...d.policyVersions)) fail("out_of_range");
+        if (!d.policies.some((v) => v.version === version) || version < requiredPolicy(d)) fail("out_of_range");
         if (d.acceptances.some((a) => a.user_id === me && a.version === version)) return;
         d.acceptances.push({ id: id(), user_id: me, version, accepted_at: now(), language, user_agent: navigator.userAgent.slice(0, 300), context });
       });
@@ -1106,12 +1113,32 @@ export function demoApi(): Api {
           reader.readAsDataURL(file);
         });
       },
-      async publishPolicy(version) {
+      policyVersions: async () => {
+        need("settings");
+        return read((d) => d.policies
+          .map(({ version, published_at, requires_acceptance, note, published_by }) => ({ version, published_at, requires_acceptance, note, publisher: name(published_by) }))
+          .sort((a, b) => b.version - a.version));
+      },
+      policyVersion: async (version) => {
+        need("settings");
+        return read((d) => d.policies.find((v) => v.version === version)?.documents ?? fail("not_found"));
+      },
+      async publishPolicy(base, pages, requiresAcceptance, note) {
         tx((d) => {
           need("settings");
-          if (version <= Math.max(...d.policyVersions)) fail("out_of_range");
-          d.policyVersions.push(version);
-          audit("insert policy_versions", `policy_versions:${version}`);
+          const from = latestPolicy(d);
+          if (base !== from.version) fail("policy_changed");
+          const valid = (p: PolicyDocument) => from.documents.some((x) => x.slug === p.slug)
+            && [p.title.en, p.title.bn].every((v) => v.trim() && v.trim().length <= 120)
+            && [p.body.en, p.body.bn].every((v) => v.trim() && v.trim().length <= 40000);
+          if (!pages.length || new Set(pages.map((p) => p.slug)).size !== pages.length || !pages.every(valid) || note.trim().length > 300) fail("out_of_range");
+          const version = from.version + 1;
+          const documents = from.documents.map((old) => {
+            const p = pages.find((x) => x.slug === old.slug);
+            return p ? { ...old, title: { en: p.title.en.trim(), bn: p.title.bn.trim() }, body: { en: p.body.en.trim(), bn: p.body.bn.trim() } } : old;
+          });
+          d.policies.push({ version, published_at: now(), documents, requires_acceptance: requiresAcceptance, note: note.trim() || null, published_by: sessionId() });
+          audit("insert policy_versions", `policy_versions:${version}`, { version, requires_acceptance: requiresAcceptance, note: note.trim() || null, pages: pages.map((p) => p.slug) });
         });
       },
       async categoryTaskCount(categoryId) {

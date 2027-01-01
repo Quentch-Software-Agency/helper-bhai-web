@@ -4,7 +4,7 @@ import { feedPageSize, feedSorts, toStoredPhone } from "@/lib/rules";
 import { activityDays, activityTables } from "@/lib/activity";
 import { ApiError, errorCodes, fail, type ErrorCode } from "./errors";
 import { isChatVideo, toJpeg } from "./images";
-import { adminPageSize, type Api, type Bid, type BidLocation, type ChatSummary, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic } from "./types";
+import { adminPageSize, type Api, type Bid, type BidLocation, type ChatSummary, type GeoResult, type ListQuery, type Listing, type MyBid, type Task, type TaskDraft, type Topic, type Policy, type PolicyVersion } from "./types";
 
 const TASK = "*, distance_km, poster:profiles!tasks_poster_id_fkey(full_name, verified), helper:profiles!tasks_helper_id_fkey(full_name)" as const;
 const BID = "*, helper:profiles!bids_helper_id_fkey(full_name, rating:helper_rating, completed_jobs, verified, photo_path)" as const;
@@ -372,12 +372,18 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
     messages: async (id) => ok(await db.from("support_messages").select().eq("conversation_id", id).order("id")),
     sendSupport: async (body) => check(await db.rpc("send_support_message", { p_body: body })),
     markSupportRead: async (id) => check(await db.rpc("mark_support_read", { p_conversation_id: id })),
+    async policy() {
+      const response = await db.from("policy_versions").select("version, published_at, documents").order("version", { ascending: false }).limit(1).single();
+      return ok(response) as unknown as Policy;
+    },
     async policyState() {
-      const [latest, mine] = await Promise.all([
+      const [latest, required, mine] = await Promise.all([
         db.from("policy_versions").select("version").order("version", { ascending: false }).limit(1),
+        db.from("policy_versions").select("version").eq("requires_acceptance", true).order("version", { ascending: false }).limit(1),
         db.from("policy_acceptances").select("version").eq("user_id", await uid()).order("version", { ascending: false }).limit(1),
       ]);
-      return { latest: (ok(latest) as { version: number }[])[0]?.version ?? 0, accepted: (ok(mine) as { version: number }[])[0]?.version ?? null };
+      const top = (response: typeof latest) => (ok(response) as { version: number }[])[0]?.version;
+      return { latest: top(latest) ?? 0, required: top(required) ?? 0, accepted: top(mine) ?? null };
     },
     acceptPolicies: async (version, language, context) =>
       check(await db.rpc("accept_policies", { p_version: version, p_language: language, p_context: context })),
@@ -516,7 +522,10 @@ export function supabaseApi(db: SupabaseClient<Database>): Api {
         check(await db.storage.from("category-icons").upload(path, file, { contentType: "image/png", upsert: true }));
         return path;
       },
-      publishPolicy: async (version) => check(await db.rpc("publish_policy_version", { p_version: version })),
+      policyVersions: async () => ok(await db.from("policy_versions").select("version, published_at, requires_acceptance, note, publisher:profiles!policy_versions_published_by_fkey(full_name)").order("version", { ascending: false })) as PolicyVersion[],
+      policyVersion: async (version) => (ok(await db.from("policy_versions").select("documents").eq("version", version).single()) as unknown as Policy).documents,
+      publishPolicy: async (base, pages, requiresAcceptance, note) =>
+        check(await db.rpc("publish_policy", { p_base_version: base, p_changes: pages, p_requires_acceptance: requiresAcceptance, p_note: note || undefined })),
       categoryTaskCount: async (id) => ok(await db.rpc("category_task_count", { p_id: id })),
       deleteCategory: async (id, moveTo) => check(await db.rpc("admin_delete_category", { p_id: id, p_move_to: moveTo ?? undefined })),
       async saveSettings(settings) {

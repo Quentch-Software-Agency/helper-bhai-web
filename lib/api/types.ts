@@ -69,7 +69,12 @@ export const chatLimits = { body: 1000, imageBytes: 25 * 1024 * 1024, videoBytes
 
 export type AdminUser = Profile & { details: ProfilePrivate | null };
 export type PolicyAcceptance = Row<"policy_acceptances">;
-export type PolicyState = { latest: number; accepted: number | null };
+/** `required` is the newest version that asked everyone to accept again. */
+export type PolicyState = { latest: number; required: number; accepted: number | null };
+export type Localized = { en: string; bn: string };
+export type PolicyDocument = { slug: string; kind: "page" | "related"; title: Localized; body: Localized };
+export type Policy = { version: number; published_at: string; documents: PolicyDocument[] };
+export type PolicyVersion = { version: number; published_at: string; requires_acceptance: boolean; note: string | null; publisher: Name };
 export type AdminUserDetail = AdminUser & {
   acceptances: PolicyAcceptance[]; wallet: Wallet | null; tasks: Task[]; identity: Identity | null; transactions: Transaction[];
 };
@@ -194,7 +199,9 @@ export interface Api {
   sendSupport(body: string): Promise<void>;
   markSupportRead(conversationId?: string): Promise<void>;
   identity(): Promise<Identity | null>;
-  /** The latest published policy version, and the latest one this person accepted. */
+  /** The policy pages as last published. */
+  policy(): Promise<Policy>;
+  /** The published policy versions, and the latest one this person accepted. */
   policyState(): Promise<PolicyState>;
   acceptPolicies(version: number, language: "bn" | "en", context: "signup" | "update"): Promise<void>;
   submitIdentity(selfie: File, front: File, back: File): Promise<void>;
@@ -233,7 +240,10 @@ export interface Api {
     completeWithdrawal(id: string, reference: string): Promise<void>;
     paymentMethods(q: ListQuery): Promise<Listing<MethodFull>>;
     verifyMethod(id: string, verified: boolean): Promise<void>;
-    publishPolicy(version: number): Promise<void>;
+    policyVersions(): Promise<PolicyVersion[]>;
+    policyVersion(version: number): Promise<PolicyDocument[]>;
+    /** `pages` are the edited ones; `base` is the version they were edited from. */
+    publishPolicy(base: number, pages: PolicyDocument[], requiresAcceptance: boolean, note: string): Promise<void>;
     transactions(q: ListQuery): Promise<Listing<TransactionFull>>;
     earnings(q: ListQuery): Promise<Listing<EarningFull>>;
     categories(): Promise<Category[]>;

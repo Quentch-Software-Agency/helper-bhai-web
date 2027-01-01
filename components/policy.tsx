@@ -29,7 +29,7 @@ export function PolicyGate({ children }: { children: ReactNode }) {
   const me = useMe().data;
   const path = usePathname();
   const state = useQuery({ queryKey: ["other", "policy", me?.id], queryFn: () => api.policyState(), enabled: !!me }).data;
-  if (!me || !state || (state.accepted ?? 0) >= state.latest || readable.includes(path)) return children;
+  if (!me || !state || (state.accepted ?? 0) >= state.required || readable.includes(path)) return children;
   return <Ask version={state.latest} />;
 }
 

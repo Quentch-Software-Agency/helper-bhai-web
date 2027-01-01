@@ -49,14 +49,14 @@ The database, storage buckets, edge functions (`sign-in-username`, `send-sms`) a
 | `/profile` (`/edit`, `/password`, `/phone`), `/people/[id]` | Account and public profiles |
 | `/login`, `/signup`, `/forgot-password` | Phone or username sign in |
 | `/about`, `/contact`, `/terms`, `/privacy`, `/refund`, `/delivery` | Published policies |
-| `/admin` | Overview, users, tasks, disputes, identity, support, withdrawals, payout methods, transactions, earnings, categories, settings, activity log. Staff see the sections they have permission for |
+| `/admin` | Overview, users, tasks, disputes, identity, support, withdrawals, payout methods, transactions, earnings, categories, policies, settings, activity log. Staff see the sections they have permission for |
 
 ## Where things live
 
 - `lib/api/`: one `Api` interface (`types.ts`) with a `supabase.ts` and a `demo/` implementation. A change in behaviour goes into both.
 - `lib/rules.ts`: limits shared with the app. The database enforces them again.
 - `lib/i18n/`: `app.en.json` / `app.bn.json` come from the app's ARB files; text only the web needs is in `web.ts` as `[English, Bangla]` pairs.
-- `lib/legal.json`: policy text copied from helperbhai.com (version 2026-09-18). Update it when the published policies change.
+- `lib/legal.json`: the policy text the site started with (version 2026-09-18) and the footer's contact details. The published text is in the database (`policy_versions`); the file's pages only seed demo mode.
 - `lib/supabase/database.types.ts`: a copy of the backend's `types/database.types.ts`. Copy it again after a schema change.
 - `components/`: screens by area. Files under `app/` are thin wrappers.
 
@@ -95,7 +95,7 @@ There is no test runner.
 - shurjoPay: the backend has no gateway yet, so top up uses `dev_top_up` and shows as unavailable when that is turned off.
 - Browser push notifications and video calls.
 
-**Changing the Terms or Privacy Policy:** edit `lib/legal.json`, raise `policyVersion` in `lib/policy.ts`, deploy, then in `/admin/settings` press "Ask everyone to accept version N".
+**Changing a policy page:** in `/admin/policies`, edit the text and publish a new version. No deploy is needed. Turn on "Ask everyone to accept again" for real changes. Footer and home contact details still come from `lib/legal.json`.
 
 ## Artwork credits
 

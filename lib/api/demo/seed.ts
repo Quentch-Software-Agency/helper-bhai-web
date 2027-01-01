@@ -1,18 +1,19 @@
 // Sample data for demo mode. The first three accounts and four tasks match
 // the backend's seed.sql; the rest only makes the screens worth looking at.
 import { approxPoint } from "./places";
-import type { AuditEntry, Bid, ChatMessage, LiveLocation, Row, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, PolicyAcceptance, Profile, ProfilePrivate, Review, Settings, Task, TaskLocation, Transaction, UserLocation, Withdrawal } from "@/lib/api/types";
+import type { AuditEntry, Bid, ChatMessage, LiveLocation, Row, Category, Conversation, Dispute, Earning, Identity, Message, Notification, PaymentMethod, Policy, PolicyAcceptance, PolicyDocument, Profile, ProfilePrivate, Review, Settings, Task, TaskLocation, Transaction, UserLocation, Withdrawal } from "@/lib/api/types";
+import legal from "@/lib/legal.json";
 import { defaultPermissions } from "@/lib/permissions";
 import { demoCategories } from "./categories";
 
 export type DemoDb = {
-  version: 6;
+  version: 7;
   chats: Row<"task_chats">[];
   chatMessages: ChatMessage[];
   live: LiveLocation[];
   userLocations: UserLocation[];
   taskLocations: TaskLocation[];
-  policyVersions: number[];
+  policies: (Policy & { requires_acceptance: boolean; note: string | null; published_by: string | null })[];
   acceptances: PolicyAcceptance[];
   passwords: Record<string, string>;
   profiles: Profile[];
@@ -51,13 +52,13 @@ const STAFF = "44444444-4444-4444-4444-444444444444";
 export function seed(): DemoDb {
   const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   const db: DemoDb = {
-    version: 6,
+    version: 7,
     chats: [],
     chatMessages: [],
     live: [],
     userLocations: [],
     taskLocations: [],
-    policyVersions: [1],
+    policies: [{ version: 1, published_at: `${legal.version}T00:00:00+06:00`, documents: structuredClone(legal.documents) as PolicyDocument[], requires_acceptance: true, note: null, published_by: null }],
     acceptances: [],
     passwords: {},
     profiles: [], private: [], wallets: [],

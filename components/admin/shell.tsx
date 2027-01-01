@@ -23,6 +23,7 @@ const nav: { href: string; label: Key; icon: string; need?: Permission }[] = [
   { href: "/admin/transactions", label: "navTransactions", icon: "receipt", need: "money" },
   { href: "/admin/earnings", label: "navEarnings", icon: "trending_up", need: "money" },
   { href: "/admin/categories", label: "navCategories", icon: "layers", need: "categories" },
+  { href: "/admin/policies", label: "policiesTitle", icon: "file_text", need: "settings" },
   { href: "/admin/settings", label: "navSettings", icon: "settings", need: "settings" },
   { href: "/admin/audit", label: "navAudit", icon: "history", need: "activity_log" },
 ];

@@ -6,7 +6,6 @@ import { useSettings, useShowError, useT, useToast } from "@/components/provider
 import { CategoryIcon, categoryName } from "@/components/task/shared";
 import { Badge, Button, Confirm, Field, Input, Loaded, Modal, PageHeader, Select, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
-import { policyVersion } from "@/lib/policy";
 import { categoryIdFromName, CategoryPngError, validateCategoryPng } from "@/lib/category-icons";
 import type { Category, Settings } from "@/lib/api/types";
 import type { Key } from "@/lib/i18n";
@@ -130,24 +129,6 @@ function DeleteCategory({ category, others, onDone }: { category: Category; othe
   );
 }
 
-/** Asks everyone to accept the policy text this site shows, once it is new. */
-function Policies() {
-  const { t } = useT();
-  const latest = useQuery({ queryKey: ["other", "policy", "latest"], queryFn: () => api.policyState() }).data?.latest;
-  if (latest === undefined) return null;
-  return (
-    <div className="card mt-5 max-w-2xl space-y-3 p-5 sm:p-6">
-      <h2 className="font-semibold">{t("policiesTitle")}</h2>
-      <p className="text-muted">{t("policyVersions", { published: latest, shown: policyVersion })}</p>
-      {policyVersion > latest ? (
-        <AdminAction label={t("policyPublish", { version: policyVersion })} body={t("policyPublishBody")} variant="primary" small={false} run={() => api.admin.publishPolicy(policyVersion)} />
-      ) : (
-        <p className="text-[13px] text-muted">{t("policyUpToDate")}</p>
-      )}
-    </div>
-  );
-}
-
 export function SettingsPage() {
   const { t } = useT();
   const settings = useSettings();
@@ -155,7 +136,6 @@ export function SettingsPage() {
     <>
       <PageHeader title={t("navSettings")} />
       <Loaded query={settings}>{(data) => <SettingsForm key={data.updated_at} initial={data} />}</Loaded>
-      <Policies />
     </>
   );
 }
