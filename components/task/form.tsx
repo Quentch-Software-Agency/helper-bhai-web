@@ -6,7 +6,6 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { TaskPinFields, usePlaces, type TaskPin } from "@/components/location";
 import { RequireAuth, Screen } from "@/components/shell/shell";
-import { VerifiedOnly } from "@/components/verify/gate";
 import { useCategories, useMe, usePhone, useShowError, useT, useToast } from "@/components/providers";
 import { Button, Empty, Field, Icon, Input, LinkButton, Loaded, Modal, PhotoPicker, Select, Textarea, Toggle } from "@/components/ui";
 import { Reveal } from "@/components/ui/motion";
@@ -20,9 +19,9 @@ export function PostPage() {
   const { t } = useT();
   return (
     <RequireAuth>
-      {(me) => (
+      {() => (
         <Screen title={t("postTaskTitle")} subtitle={t("postTaskSubtitle")} className="max-w-3xl">
-          <VerifiedOnly me={me}><Suspense fallback={<div className="skeleton h-80" />}><TaskForm /></Suspense></VerifiedOnly>
+          <Suspense fallback={<div className="skeleton h-80" />}><TaskForm /></Suspense>
         </Screen>
       )}
     </RequireAuth>

@@ -1403,7 +1403,6 @@ export type Database = {
         Args: { p_user_id: string };
         Returns: undefined;
       };
-      _require_verified: { Args: { p_user_id: string }; Returns: undefined };
       _search_text: { Args: { p: string }; Returns: string };
       _sync_role_ratings: { Args: { p_user: string }; Returns: undefined };
       accept_bid: {

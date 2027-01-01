@@ -111,13 +111,17 @@ export function demoApi(): Api {
     const p = load().profiles.find((x) => x.id === userId);
     return p ? { full_name: p.full_name } : null;
   };
+  const poster = (userId: string) => {
+    const p = load().profiles.find((x) => x.id === userId);
+    return p ? { full_name: p.full_name, verified: p.verified } : null;
+  };
   const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.round(distanceKm(a, b) * 10) / 10;
   // As the database does: from the viewer's saved position to the approximate point.
   const distanceTo = (t: DemoDb["tasks"][number]) => {
     const me = load().userLocations.find((l) => l.user_id === sessionId());
     return me?.lat != null && t.approx_lat != null ? km({ lat: me.lat, lng: me.lng! }, { lat: t.approx_lat, lng: t.approx_lng! }) : null;
   };
-  const withNames = (t: DemoDb["tasks"][number]): Task => ({ ...t, distance_km: distanceTo(t), poster: name(t.poster_id), helper: name(t.helper_id) });
+  const withNames = (t: DemoDb["tasks"][number]): Task => ({ ...t, distance_km: distanceTo(t), poster: poster(t.poster_id), helper: name(t.helper_id) });
   const withHelper = (b: DemoDb["bids"][number]): Bid => {
     const p = profileOf(b.helper_id);
     return { ...b, helper: { full_name: p.full_name, rating: p.helper_rating, completed_jobs: p.completed_jobs, verified: p.verified, photo_path: p.photo_path } };
@@ -480,7 +484,6 @@ export function demoApi(): Api {
         const uid = actor();
         if (profileOf(uid).role === "helper") fail("not_allowed");
         if (!secretOf(uid).address?.trim()) fail("location_required");
-        if (!profileOf(uid).verified) fail("verification_required");
         requirePolicy(uid);
         checkTask(draft);
         const { keep, files, location, ...row } = draft;
@@ -511,7 +514,6 @@ export function demoApi(): Api {
       tx((d) => {
         const me = actor();
         if (profileOf(me).role === "seeker") fail("not_allowed");
-        if (!profileOf(me).verified) fail("verification_required");
         requirePolicy(me);
         if (!secretOf(me).address?.trim()) fail("location_required");
         const t = taskOf(taskId);
@@ -529,7 +531,6 @@ export function demoApi(): Api {
     async updateBid(bidId, amount, hours, message) {
       tx((d) => {
         const me = actor();
-        if (!profileOf(me).verified) fail("verification_required");
         const b = d.bids.find((x) => x.id === bidId && x.helper_id === me) ?? fail("not_found");
         if (b.status !== "pending" || taskOf(b.task_id).status !== "open") fail("not_allowed");
         checkBid(amount, hours, message);

@@ -114,7 +114,7 @@ function Detail({ task, me }: { task: Task; me: Me | null }) {
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-4 text-muted">
               <span className="flex items-center gap-1.5"><Icon name="pin" />{place(task)}</span>
               {!isPoster && task.distance_km != null && <span className="font-semibold text-brand-ink">{t("kmFromYou", { km: task.distance_km })}</span>}
-              <Link href={`/people/${task.poster_id}`} className="flex items-center gap-1.5 hover:text-ink"><Icon name="user" />{t("postedBy", { name: task.poster?.full_name ?? "" })}</Link>
+              <Link href={`/people/${task.poster_id}`} className="flex items-center gap-1.5 hover:text-ink"><Icon name="user" />{t("postedBy", { name: task.poster?.full_name ?? "" })}{task.poster?.verified && <Icon name="badge_check" className="text-info" label={t("verifiedBadge")} />}</Link>
               <span className="flex items-center gap-1.5"><Icon name="calendar" />{date(task.created_at, lang)}</span>
             </div>
             <h2 className="mt-5 mb-1.5 font-semibold">{t("descriptionTitle")}</h2>
@@ -185,9 +185,7 @@ function PhoneDetail({ task, me, mine, bids, photos }: { task: Task; me: Me | nu
   let action: ReactNode = null;
   const canBid = !me || me.profile.role === "helper" || (me.profile.role === "both" && me.profile.active_mode === "helper");
   if (visitor && canBid && task.status === "open" && !mine) {
-    action = me && !me.profile.verified ? (
-      <LinkButton className="w-full" href="/verify"><Icon name="scan_face" />{t("verifyToBid")}</LinkButton>
-    ) : me ? (
+    action = me ? (
       <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
     ) : (
       <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}><Icon name="bid" />{t("signInToBid")}</LinkButton>
@@ -494,9 +492,7 @@ function Actions({ task, me, mine }: { task: Task; me: Me | null; mine?: Bid }) 
           )}
         </Panel>
       )}
-      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me && !me.profile.verified ? (
-        <LinkButton className="w-full" href="/verify"><Icon name="scan_face" />{t("verifyToBid")}</LinkButton>
-      ) : me ? (
+      {!mine && task.status === "open" && (me && (me.profile.role === "seeker" || (me.profile.role === "both" && me.profile.active_mode === "seeker")) ? null : me ? (
         <Button className="w-full" onClick={() => setBidding(true)}><Icon name="bid" />{t("placeBid")}</Button>
       ) : (
         <LinkButton className="w-full" href={`/login?next=/tasks/${task.id}`}>{t("signInToBid")}</LinkButton>

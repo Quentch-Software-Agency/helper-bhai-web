@@ -22,7 +22,7 @@ export type AuditEntry = Row<"audit_log">;
 export type Earning = Row<"platform_earnings">;
 
 export type Name = { full_name: string } | null;
-export type Task = Row<"tasks"> & { poster: Name; helper: Name };
+export type Task = Row<"tasks"> & { poster: { full_name: string; verified: boolean } | null; helper: Name };
 export type BidHelper = Pick<Profile, "full_name" | "rating" | "completed_jobs" | "verified" | "photo_path"> | null;
 export type Bid = Row<"bids"> & { helper: BidHelper };
 export type MyBid = Bid & { task: Task };
