@@ -82,6 +82,9 @@ const navTabs = (me: Me | null | undefined, list: typeof tabs) => {
   const hidden = modeOf(me) === "seeker" ? "/browse" : "/post";
   return list.filter((tab) => tab.href !== hidden);
 };
+/** Admins and staff also get the console in the header and its menu. */
+const adminTabs = (me: Me | null | undefined): typeof tabs =>
+  me?.details.is_admin || me?.details.is_staff ? [{ href: "/admin", label: "adminPanel", icon: "shield_check" }] : [];
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 /** The site's header. Below `lg` the links and settings move into its menu. */
@@ -98,7 +101,7 @@ export function Header() {
         <Logo />
         <nav className="relative ml-4 hidden items-center gap-1 lg:flex">
           <SlidingPill className="rounded-full bg-brand-soft" />
-          {navTabs(me, tabs.slice(0, 4)).map((tab) => (
+          {[...navTabs(me, tabs.slice(0, 4)), ...adminTabs(me)].map((tab) => (
             <Link key={tab.href} href={tab.href} data-active={isActive(path, tab.href)} aria-current={isActive(path, tab.href) ? "page" : undefined} className={`relative rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-300 ${isActive(path, tab.href) ? "text-brand-ink" : "text-muted hover:bg-surface-alt hover:text-ink"}`}>
               {t(tab.label)}
             </Link>
@@ -150,7 +153,7 @@ function SiteMenu({ path, me, buttonClass }: { path: string; me: Me | null; butt
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [open]);
-  const links = [...navTabs(me, tabs), { href: "/messages", label: "chatTitle" as Key, icon: "chat", active: undefined }, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }];
+  const links = [...navTabs(me, tabs), { href: "/messages", label: "chatTitle" as Key, icon: "chat", active: undefined }, { href: "/support", label: "helpSupport" as Key, icon: "support", active: undefined }, ...adminTabs(me)];
   return (
     <div className="lg:hidden">
       <button ref={button} type="button" onClick={() => setOpen(!open)} className={`${buttonClass} grid h-10 w-10 place-items-center rounded-full text-lg`} aria-label={t("menu")} aria-expanded={open} aria-controls={id}>

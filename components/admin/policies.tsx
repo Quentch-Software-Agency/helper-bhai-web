@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PolicyText } from "@/components/policy-text";
-import { useShowError, useT } from "@/components/providers";
+import { useSettings, useShowError, useT } from "@/components/providers";
 import { Badge, Button, Field, Input, Loaded, PageHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Policy, PolicyDocument } from "@/lib/api/types";
@@ -18,11 +18,27 @@ const filled = (d: PolicyDocument) => languages.every((l) => d.title[l].trim() &
 export function PoliciesPage() {
   const { t } = useT();
   const query = useQuery({ queryKey: ["admin", "policy"], queryFn: () => api.policy() });
+  const settings = useSettings();
   return (
     <>
       <PageHeader title={t("policiesTitle")} />
+      <div className="mb-5 max-w-5xl">
+        <Loaded query={settings}>{(data) => <Enforce key={data.updated_at} saved={data.enforce_policy_acceptance} />}</Loaded>
+      </div>
       <Loaded query={query}>{(current) => <Editor current={current} />}</Loaded>
     </>
+  );
+}
+
+function Enforce({ saved }: { saved: boolean }) {
+  const { t } = useT();
+  const [on, setOn] = useState(saved);
+  return (
+    <div className="card space-y-3 p-5 sm:p-6">
+      <Toggle checked={on} onChange={setOn} label={t("settingEnforcePolicy")} />
+      {on && <p className="rounded-xl bg-error/10 p-3 text-[13px] text-error">{t("settingEnforcePolicyWarn")}</p>}
+      {on !== saved && <AdminAction label={t("save")} variant="primary" run={() => api.admin.saveSettings({ enforce_policy_acceptance: on })} />}
+    </div>
   );
 }
 
